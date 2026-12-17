@@ -37,10 +37,10 @@ Planned stack: Kotlin, Jetpack Compose, Room (SQLite), Android 8.0 or newer.
 
 ## Getting the app
 
-The app is built only by GitHub Actions, never on a local PC. Once the first builds land:
+The app is built only by GitHub Actions, never on a local PC, and only when a release is published or a build is started by hand. No release is out yet; the first will be version 0.1.
 
 - every published [release](../../releases) has the APK attached under **Assets**;
-- every CI run offers a debug APK on its page under **Artifacts**.
+- a build started by hand (**Actions** → **Android app** → **Run workflow**) offers a debug APK on its page under **Artifacts**.
 
 Installation and release-signing instructions will follow here with the first build.
 

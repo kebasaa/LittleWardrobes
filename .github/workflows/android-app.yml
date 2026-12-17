@@ -1,13 +1,11 @@
-# Builds and checks the app on every push and pull request: unit tests, lint and
-# the debug APK, which every run offers under Artifacts. When a GitHub Release is
-# published it also builds the release APK and attaches it to the release.
+# Builds and checks the app: unit tests, lint and the debug APK, which every run
+# offers under Artifacts. Nothing starts it by itself: it runs when a GitHub
+# Release is published (then it also builds the release APK and attaches it to
+# the release), or by hand: Actions tab -> "Android app" -> Run workflow.
 # The app is never built locally (work_plan.md B0): this workflow is the build.
 name: Android app
 
 on:
-  push:
-    branches: ["**"]
-  pull_request:
   release:
     types: [published]
   workflow_dispatch:
@@ -21,8 +19,6 @@ concurrency:
 
 jobs:
   build:
-    # A pull request from a branch of this repository is already built by its push.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
