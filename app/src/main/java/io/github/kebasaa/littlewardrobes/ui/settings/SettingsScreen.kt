@@ -1,0 +1,31 @@
+package io.github.kebasaa.littlewardrobes.ui.settings
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
+import io.github.kebasaa.littlewardrobes.ui.settings.appearance.AppearanceSection
+
+/**
+ * The Settings screen: one section per settings package. Extension point: a work package
+ * with its own settings (e.g. ui/settings/notifications/, WP-6.3) adds one line here.
+ */
+@Composable
+fun SettingsScreen(onBack: () -> Unit) {
+    SecondaryScreenScaffold(title = stringResource(R.string.settings_title), onBack = onBack) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            AppearanceSection()
+        }
+    }
+}

@@ -1,0 +1,89 @@
+package io.github.kebasaa.littlewardrobes.ui.about
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import io.github.kebasaa.littlewardrobes.BuildConfig
+import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.time.format.FormatStyle
+
+/** Version, release date, licence and the privacy promise (work_plan.md GEN-07). */
+@Composable
+fun AboutScreen(onBack: () -> Unit) {
+    SecondaryScreenScaffold(title = stringResource(R.string.about_title), onBack = onBack) { padding ->
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+        ) {
+            // The launcher icon's foreground: the logo illustration on its cream card.
+            Image(
+                painter = painterResource(R.mipmap.ic_launcher_foreground),
+                contentDescription = null,
+                modifier = Modifier.size(160.dp),
+            )
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = stringResource(R.string.about_released, formatReleaseDate(BuildConfig.RELEASE_DATE)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            AboutParagraph(R.string.about_privacy_title, R.string.about_privacy)
+            AboutParagraph(R.string.about_license_title, R.string.about_license)
+            AboutParagraph(R.string.about_credits_title, R.string.about_credits)
+        }
+    }
+}
+
+@Composable
+private fun AboutParagraph(@StringRes title: Int, @StringRes body: Int) {
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
+        Text(
+            text = stringResource(title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(text = stringResource(body), style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** The build's ISO date (BuildConfig.RELEASE_DATE) in the user's locale, e.g. "17 December 2026". */
+internal fun formatReleaseDate(isoDate: String): String = try {
+    LocalDate.parse(isoDate).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG))
+} catch (e: DateTimeParseException) {
+    isoDate
+}

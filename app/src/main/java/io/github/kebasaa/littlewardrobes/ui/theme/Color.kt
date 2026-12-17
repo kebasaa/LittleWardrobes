@@ -1,0 +1,95 @@
+package io.github.kebasaa.littlewardrobes.ui.theme
+
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
+
+// Brand colours, sampled from img/logo.png and img/banner.png (work_plan.md B2 "Branding").
+// For illustrations and accents; text and controls use the schemes below, whose tones are
+// derived from these hues so that every text/background pair meets WCAG AA (ContrastTest).
+val BrandCream = Color(0xFFF7EFE3)
+val BrandBlue = Color(0xFF608696)
+val BrandSage = Color(0xFF7C9469)
+val BrandMustard = Color(0xFFE9B556)
+val BrandBrown = Color(0xFF745842)
+
+/** Blue primary, sage secondary, mustard tertiary, cream surfaces, warm brown text. */
+internal val LightColors: ColorScheme = lightColorScheme(
+    primary = Color(0xFF42697A),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFCFE3EC),
+    onPrimaryContainer = Color(0xFF0F3040),
+    inversePrimary = Color(0xFFA6CBDC),
+    secondary = Color(0xFF53663C),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFD9E6C3),
+    onSecondaryContainer = Color(0xFF18280B),
+    tertiary = Color(0xFF765710),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFF5D58F),
+    onTertiaryContainer = Color(0xFF271900),
+    background = BrandCream,
+    onBackground = Color(0xFF2B241D),
+    surface = BrandCream,
+    onSurface = Color(0xFF2B241D),
+    surfaceVariant = Color(0xFFEAE0D1),
+    onSurfaceVariant = Color(0xFF4E4539),
+    surfaceTint = Color(0xFF42697A),
+    inverseSurface = Color(0xFF3A322A),
+    inverseOnSurface = Color(0xFFFAF0E4),
+    error = Color(0xFFBA1A1A),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
+    outline = Color(0xFF7F7467),
+    outlineVariant = Color(0xFFD3C7B6),
+    scrim = Color(0xFF000000),
+    surfaceBright = Color(0xFFFDF7EF),
+    surfaceContainer = Color(0xFFEEE5D7),
+    surfaceContainerHigh = Color(0xFFE8DECF),
+    surfaceContainerHighest = Color(0xFFE2D8C9),
+    surfaceContainerLow = Color(0xFFF3EADD),
+    surfaceContainerLowest = Color(0xFFFFFAF3),
+    surfaceDim = Color(0xFFDCD2C3),
+)
+
+/** The same hues on warm dark brown-grey surfaces (not pure black), accents lightened. */
+internal val DarkColors: ColorScheme = darkColorScheme(
+    primary = Color(0xFFA6CBDC),
+    onPrimary = Color(0xFF0A3341),
+    primaryContainer = Color(0xFF2C5161),
+    onPrimaryContainer = Color(0xFFCFE3EC),
+    inversePrimary = Color(0xFF42697A),
+    secondary = Color(0xFFB7CD9A),
+    onSecondary = Color(0xFF253516),
+    secondaryContainer = Color(0xFF3C4F28),
+    onSecondaryContainer = Color(0xFFD9E6C3),
+    tertiary = Color(0xFFEEC46B),
+    onTertiary = Color(0xFF3F2E00),
+    tertiaryContainer = Color(0xFF5B4200),
+    onTertiaryContainer = Color(0xFFFFDF9E),
+    background = Color(0xFF1D1915),
+    onBackground = Color(0xFFEDE3D6),
+    surface = Color(0xFF1D1915),
+    onSurface = Color(0xFFEDE3D6),
+    surfaceVariant = Color(0xFF4E4539),
+    onSurfaceVariant = Color(0xFFD3C7B6),
+    surfaceTint = Color(0xFFA6CBDC),
+    inverseSurface = Color(0xFFEDE3D6),
+    inverseOnSurface = Color(0xFF352F29),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    outline = Color(0xFF9C9081),
+    outlineVariant = Color(0xFF4E4539),
+    scrim = Color(0xFF000000),
+    surfaceBright = Color(0xFF443D36),
+    surfaceContainer = Color(0xFF29241F),
+    surfaceContainerHigh = Color(0xFF342E28),
+    surfaceContainerHighest = Color(0xFF3F3933),
+    surfaceContainerLow = Color(0xFF25201B),
+    surfaceContainerLowest = Color(0xFF171310),
+    surfaceDim = Color(0xFF1D1915),
+)

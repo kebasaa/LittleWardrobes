@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window theme only: the UI is Compose (ui/theme). The window background is also the
+         splash screen background on Android 12+. Android 12+ follows the theme mode chosen in
+         the app (MainActivity sets the application night mode); Android 8-11 show the system's
+         light or dark here until the first frame. -->
+    <style name="Theme.LittleWardrobes" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+</resources>

@@ -85,6 +85,16 @@ jobs:
           path: app/schemas/
           if-no-files-found: ignore
 
+      # Screenshots of the app in light and dark, rendered by the Robolectric tests
+      # (ThemeScreenshotTest): the way to see the UI without installing the APK.
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: app/build/outputs/screenshots/
+          if-no-files-found: ignore
+
       - name: Collect the APKs
         id: apk
         env:
