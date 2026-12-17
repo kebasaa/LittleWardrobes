@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Auto Backup rules for Android 8-11 (manifest: android:fullBackupContent); the same as the
+     <cloud-backup> part of data_extraction_rules.xml: the database and the preferences, not
+     the media originals in files/media/ (25 MB quota, work_plan.md B4). -->
+<full-backup-content>
+    <include domain="database" path="." />
+    <include domain="file" path="datastore/" />
+    <exclude domain="database" path="androidx.work.workdb" />
+    <exclude domain="database" path="androidx.work.workdb-shm" />
+    <exclude domain="database" path="androidx.work.workdb-wal" />
+</full-backup-content>

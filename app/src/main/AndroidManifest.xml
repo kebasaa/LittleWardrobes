@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- allowBackup="false": no Android cloud backup, because no data leaves the household's
-         devices (work_plan.md SYNC-01, GEN-07). Backups are the app's own export (WP-8.2). -->
+    <!-- Android backup is on (the user's decision): cloud backup holds the database and the
+         preferences but not the media originals; device-to-device transfer holds everything
+         (res/xml/data_extraction_rules.xml for Android 12+, full_backup_content.xml before).
+         Keystore keys are never backed up (work_plan.md B8). -->
     <application
         android:name=".LittleWardrobesApp"
-        android:allowBackup="false"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/full_backup_content"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
