@@ -75,6 +75,16 @@ jobs:
           path: app/build/reports/lint-results-*.html
           if-no-files-found: ignore
 
+      # The Room schema JSON the build exported (app/build.gradle.kts): a new database
+      # version's file is downloaded from here and committed to app/schemas/.
+      - name: Room schemas
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: room-schemas
+          path: app/schemas/
+          if-no-files-found: ignore
+
       - name: Collect the APKs
         id: apk
         env:

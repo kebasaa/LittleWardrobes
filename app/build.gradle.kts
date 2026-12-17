@@ -3,6 +3,8 @@ import java.time.LocalDate
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
 }
 
 // Release signing comes from the CI (repository secrets, see the workflow). Without
@@ -70,12 +72,35 @@ android {
     }
 
     testOptions {
-        unitTests.isIncludeAndroidResources = true   // Robolectric
+        // Robolectric. Its SDK is set in src/test/resources/robolectric.properties.
+        unitTests.isIncludeAndroidResources = true
     }
 
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
+}
+
+// Room writes the schema of every database version to app/schemas/<database class>/<version>.json
+// (work_plan.md Part D: committed, never edited). Builds run only in CI, which offers the
+// folder as the "room-schemas" artifact so a new schema version can be committed.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+// Robolectric on Java 17+ needs these (robolectric.org, "Getting Started").
+tasks.withType<Test>().configureEach {
+    jvmArgs(
+        "--add-opens=java.base/java.lang=ALL-UNNAMED",
+        "--add-opens=java.base/java.util=ALL-UNNAMED",
+        "--add-opens=java.base/java.io=ALL-UNNAMED",
+        "--add-opens=java.base/java.net=ALL-UNNAMED",
+        "--add-opens=java.base/java.security=ALL-UNNAMED",
+        "--add-opens=java.base/java.text=ALL-UNNAMED",
+        "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
+        "--add-opens=java.desktop/java.awt.font=ALL-UNNAMED",
+        "--add-opens=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+    )
 }
 
 dependencies {
@@ -84,5 +109,15 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
 
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
+
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.room.testing)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.turbine)
 }
