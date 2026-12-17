@@ -1,0 +1,21 @@
+# Every version pinned (work_plan.md B1). New libraries only through the supervisor.
+[versions]
+agp = "9.5.3"
+# The Kotlin version AGP 9.5.3 ships (its kotlin-gradle-plugin dependency); the
+# Compose compiler, serialization plugin and KSP follow it.
+kotlin = "2.2.10"
+# 2026.06.01 = Compose UI 1.11.4, Material 3 1.4.0. Compose UI 1.12+ needs compileSdk 37.
+composeBom = "2026.06.01"
+activityCompose = "1.12.4"
+junit = "4.13.2"
+
+[libraries]
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+androidx-compose-ui = { module = "androidx.compose.ui:ui" }
+androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+junit = { module = "junit:junit", version.ref = "junit" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

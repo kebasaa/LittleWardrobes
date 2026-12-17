@@ -1,0 +1,18 @@
+# Gradle and Android build output
+.gradle/
+build/
+.kotlin/
+local.properties
+captures/
+*.apk
+*.aab
+
+# IDE
+.idea/
+*.iml
+
+# Signing keys: never committed...
+*.jks
+*.keystore
+# ...except the debug key: public values, committed so debug builds update in place
+!app/debug.keystore
