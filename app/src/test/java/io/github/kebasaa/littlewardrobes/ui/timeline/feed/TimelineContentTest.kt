@@ -78,6 +78,26 @@ class TimelineContentTest {
         assertEquals(listOf(0, 2, 5), years.map { years.headingIndex(it.year) })
     }
 
+    /** PREG-09: after the years, so that the year of the birth is not divided. */
+    @Test
+    fun thePregnancyHasAPartOfItsOwnAtTheEnd() {
+        val entries = listOf(
+            entry("walks", TimelineKind.MILESTONE, LocalDate.of(2026, 5, 1)),
+            // Entered after the birth; it belongs to the pregnancy all the same.
+            entry("last check-up", TimelineKind.PREGNANCY_ENTRY, LocalDate.of(2025, 4, 1)),
+            entry("birth size", TimelineKind.CLOTHING_SIZE, LocalDate.of(2025, 3, 10)),
+            entry("scan", TimelineKind.PREGNANCY_ENTRY, LocalDate.of(2024, 11, 1), picture = "a"),
+        )
+        val years = entries.byYear()
+        assertEquals(listOf(2026, 2025, null), years.map { it.year })
+        assertEquals(listOf("last check-up", "scan"), years.last().entries.ids())
+        assertEquals(listOf(0, 2, 4), years.map { years.headingIndex(it.year) })
+
+        assertEquals(listOf("last check-up", "scan"), entries.narrowedTo(setOf(TimelineFilter.PREGNANCY)).ids())
+        assertEquals(listOf("scan"), entries.narrowedTo(setOf(TimelineFilter.PHOTOS)).ids())
+        assertEquals(listOf(null), entries.narrowedTo(setOf(TimelineFilter.PREGNANCY)).byYear().map { it.year })
+    }
+
     @Test
     fun theAgesInAYear() {
         val birth = LocalDate.of(2025, 3, 10)

@@ -62,6 +62,7 @@ fun NavGraphBuilder.childrenGraph(
         ChildFormScreen(
             onBack = { navController.navigateUp() },
             onCreated = onOpenProfile,
+            onOpen = { route -> navController.navigate(route) { launchSingleTop = true } },
         )
     }
     composable<ManageChildrenRoute> {

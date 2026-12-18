@@ -53,12 +53,14 @@ import java.time.LocalDate
 /**
  * Adds a pregnancy or changes one (PREG-01). Nothing has to be filled in. [onCreated] gets the ID of a
  * new one. [onClose] leads to closing the record, which is never offered more prominently than here.
+ * [onEnterBirth] leads to the birth of a baby that was set aside when the others were born.
  */
 @Composable
 internal fun PregnancyFormScreen(
     onBack: () -> Unit,
     onCreated: (pregnancyId: String) -> Unit,
     onClose: () -> Unit,
+    onEnterBirth: () -> Unit,
     viewModel: PregnancyFormViewModel = viewModel(factory = PregnancyFormViewModel.Factory),
 ) {
     val result = viewModel.result
@@ -114,6 +116,16 @@ internal fun PregnancyFormScreen(
                     .heightIn(min = 48.dp),
             ) {
                 Text(stringResource(R.string.pregnancy_save))
+            }
+            if (viewModel.canEnterBirth) {
+                TextButton(
+                    onClick = onEnterBirth,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.birth_enter_another))
+                }
             }
             if (!viewModel.isNew && viewModel.status == PregnancyStatus.ONGOING) {
                 TextButton(

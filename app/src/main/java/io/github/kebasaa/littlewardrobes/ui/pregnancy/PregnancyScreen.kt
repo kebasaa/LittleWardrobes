@@ -66,8 +66,8 @@ import io.github.kebasaa.littlewardrobes.ui.pregnancy.entry.valueLines
  * @param navigationIcon the profile switcher of an ongoing pregnancy, or a back arrow.
  * @param actions at the end of the top bar, after "Edit".
  * @param onOpen shows the screen of a route.
- * @param cards below the header, while it is on the screen. Extension point: the wardrobe card of
- *   WP-5.5 and "The baby is born" of WP-5.4, filled in Navigation.kt.
+ * @param cards below the header, while it is on the screen. Extension point: the wardrobe card
+ *   and "The baby is born", filled in Navigation.kt.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

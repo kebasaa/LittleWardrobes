@@ -23,7 +23,7 @@
     <string name="timeline_ages">Age %1$d–%2$d</string>
     <string name="timeline_year_age">%1$s · %2$s</string>
     <!-- TalkBack: "Double-tap to …" -->
-    <string name="timeline_jump">jump to another year</string>
+    <string name="timeline_jump">jump to another part of the timeline</string>
     <string name="timeline_open">open</string>
 
     <!-- What an entry is, read out by TalkBack -->

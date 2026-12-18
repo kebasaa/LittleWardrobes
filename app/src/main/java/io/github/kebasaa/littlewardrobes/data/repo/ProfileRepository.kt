@@ -59,6 +59,11 @@ data class PregnancyProfile(
     val babies: List<ExpectedBaby>,
     /** The names of the babies that are set aside, by number. Entries can still have their values. */
     val otherNames: Map<Int, String> = emptyMap(),
+    /**
+     * Those whose birth can be entered. Usually all that are counted; once the pregnancy is completed by a
+     * birth, those that were set aside.
+     */
+    val unborn: List<ExpectedBaby> = emptyList(),
 ) : Profile {
     override val key: ProfileKey get() = ProfileKey(ProfileKind.PREGNANCY, pregnancy.id)
 

@@ -21,6 +21,8 @@ import io.github.kebasaa.littlewardrobes.ui.navigation.TopLevelDestination
 import io.github.kebasaa.littlewardrobes.ui.navigation.WardrobeRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyFormRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyRoute
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.BirthReminder
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.BirthRoute
 import io.github.kebasaa.littlewardrobes.ui.timeline.ChildPhotoFormRoute
 import kotlinx.coroutines.launch
 
@@ -32,6 +34,8 @@ import kotlinx.coroutines.launch
  * If the current profile changes while the app runs (another one chosen in the switcher, a child
  * archived, a pregnancy closed, something removed by a sync), the main sections and the page of the
  * pregnancy give way to whichever of these screens is right then.
+ *
+ * Around the due date, [BirthReminder] asks on top of these screens whether to enter the birth.
  *
  * @param photoRequest the ID of a child whose photo reminder was tapped: its empty photo form opens on
  *   top, as soon as there are screens. Not if the child was archived or removed since.
@@ -86,7 +90,17 @@ fun AppHome(
             }
         }
     }
+    BirthReminder(
+        isAtHome = destination?.isHome() == true,
+        isForSomethingElse = photoRequest != null,
+        onEnter = { pregnancyId -> navController.navigate(BirthRoute(pregnancyId)) { launchSingleTop = true } },
+    )
 }
+
+/** One of the screens where the app is at home, where nothing is being typed. */
+private fun NavDestination.isHome(): Boolean =
+    hasRoute<ProfileSelectionRoute>() || hasRoute<PregnancyRoute>() ||
+        TopLevelDestination.entries.any { hasRoute(it.route::class) }
 
 /** The first screen. With several profiles the parents choose, also if one was current before. */
 internal fun startRoute(home: ProfilesState): Any = when (home.profiles.size) {

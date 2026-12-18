@@ -67,6 +67,7 @@ import io.github.kebasaa.littlewardrobes.ui.growth.SizeFormRoute
 import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
 import io.github.kebasaa.littlewardrobes.ui.milestones.MilestoneFormRoute
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.rememberMilestoneTexts
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyEntryRoute
 import io.github.kebasaa.littlewardrobes.ui.timeline.ChildPhotoFormRoute
 import io.github.kebasaa.littlewardrobes.ui.timeline.ChildPhotosRoute
 import io.github.kebasaa.littlewardrobes.ui.timeline.EventFormRoute
@@ -107,7 +108,7 @@ class TimelineViewModel(
                 timeline.entries(child.id).map { entries ->
                     TimelineState(
                         child = child,
-                        entries = entries.filter { it.row.kind.hasCard },
+                        entries = entries,
                         slots = slots.await(),
                         milestones = milestones.await(),
                     )
@@ -138,7 +139,7 @@ class TimelineViewModel(
 
 /**
  * The Timeline tab (TL-01, TL-03): everything recorded for the current child, newest first, below the
- * year it was in. A tap opens the entry in its feature.
+ * year it was in, and at the end the pregnancy (PREG-09). A tap opens the entry in its feature.
  *
  * @param onOpen shows the screen of a route.
  * @param removals what each kind of form has removed. The undo is offered for one after the other.
@@ -190,7 +191,7 @@ private fun ChildTimeline(
     // A chosen one can have lost its last entry. It comes back with the entry, e.g. with the undo.
     val active = chosen intersect filters.toSet()
     val years = remember(state.entries, active) { state.entries.narrowedTo(active).byYear() }
-    val yearNames = years.associate { it.year to yearText(it.year, state.child.birthDate, today) }
+    val yearNames = years.associate { it.year to headingText(it.year, state.child.birthDate, today) }
 
     Column(Modifier.fillMaxSize()) {
         // One filter alone would show the same as none.
@@ -258,8 +259,8 @@ private fun routeOf(entry: TimelineEntry, state: TimelineState): Any? {
                 ChildPhotosRoute(childId, row.id)
             }
         TimelineKind.OTHER_EVENT -> EventFormRoute(childId, row.id)
-        // Its screen comes with WP-5.4.
-        TimelineKind.PREGNANCY_ENTRY -> null
+        TimelineKind.PREGNANCY_ENTRY ->
+            entry.pregnancy?.let { PregnancyEntryRoute(it.profile.pregnancy.id, row.id) }
     }
 }
 
@@ -299,9 +300,10 @@ private fun Filters(
     }
 }
 
-/** "2026 · Age 0–1" */
+/** "2026 · Age 0–1", or "Pregnancy" without a [year]. */
 @Composable
-private fun yearText(year: Int, birthDate: LocalDate?, today: LocalDate): String {
+private fun headingText(year: Int?, birthDate: LocalDate?, today: LocalDate): String {
+    if (year == null) return stringResource(R.string.pregnancy_title)
     val ages = birthDate?.let { agesIn(year, it, today) } ?: return year.toString()
     val ageText = if (ages.first == ages.last) {
         stringResource(R.string.timeline_age, ages.first)
@@ -312,11 +314,11 @@ private fun yearText(year: Int, birthDate: LocalDate?, today: LocalDate): String
 }
 
 /**
- * The year of the cards below it, with the child's age in it. It stays at the top while they scroll,
- * and a tap on it jumps to another of the years in [yearNames].
+ * The year of the cards below it, with the child's age in it, or the pregnancy. It stays at the top while
+ * they scroll, and a tap on it jumps to another one of [yearNames].
  */
 @Composable
-private fun YearHeading(name: String, yearNames: Map<Int, String>, onJump: (year: Int) -> Unit) {
+private fun YearHeading(name: String, yearNames: Map<Int?, String>, onJump: (year: Int?) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val canJump = yearNames.size > 1
     var isOpen by remember { mutableStateOf(false) }

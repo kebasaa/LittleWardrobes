@@ -31,6 +31,7 @@ import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneCatalogue
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneCatalogueLoader
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.common.media.createMediaImageLoader
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.BirthReminderStore
 import io.github.kebasaa.littlewardrobes.ui.settings.appearance.AppearanceStore
 import io.github.kebasaa.littlewardrobes.ui.settings.pregnancies.WeekCountStore
 import kotlinx.coroutines.CoroutineScope
@@ -122,7 +123,7 @@ class AppContainer(context: Context) {
 
     /** Everything recorded for a child in one list, read from the records of the features. */
     val timeline: TimelineRepository by lazy {
-        TimelineRepository(database, measurements, clothingSizes, milestones, timelineEvents)
+        TimelineRepository(database, measurements, clothingSizes, milestones, timelineEvents, pregnancies)
     }
 
     /** The pregnancies with their entries, and the expected babies. */
@@ -135,6 +136,9 @@ class AppContainer(context: Context) {
     val weekCount: StateFlow<WeekCount?> by lazy {
         weekCountStore.weekCount.stateIn(referenceScope, SharingStarted.Eagerly, initialValue = null)
     }
+
+    /** "Later" and "not again" for the reminder around the due date, only on this phone. */
+    val birthReminderStore: BirthReminderStore by lazy { BirthReminderStore.create(appContext) }
 
     /** Shows the photos of [mediaStore]; for the components in `ui/common/media`. */
     val mediaImageLoader: ImageLoader by lazy { createMediaImageLoader(appContext, mediaStore) }

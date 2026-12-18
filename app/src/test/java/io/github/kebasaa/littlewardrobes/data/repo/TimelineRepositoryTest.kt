@@ -5,6 +5,7 @@ import io.github.kebasaa.littlewardrobes.data.db.AppDatabaseRule
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
 import io.github.kebasaa.littlewardrobes.data.db.MilestoneRecordEntity
+import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntryKind
 import io.github.kebasaa.littlewardrobes.data.db.TimelineEventEntity
 import io.github.kebasaa.littlewardrobes.data.db.TimelineEventType
 import io.github.kebasaa.littlewardrobes.data.db.TimelineKind
@@ -39,6 +40,7 @@ class TimelineRepositoryTest {
     private lateinit var sizes: ClothingSizeRepository
     private lateinit var milestones: MilestoneRepository
     private lateinit var events: TimelineEventRepository
+    private lateinit var pregnancies: PregnancyRepository
     private lateinit var timeline: TimelineRepository
 
     private val birth = LocalDate.of(2025, 1, 10)
@@ -59,7 +61,8 @@ class TimelineRepositoryTest {
         sizes = ClothingSizeRepository(phone.db, phone.tables, phone.writer)
         milestones = MilestoneRepository(phone.db, phone.tables, phone.writer, mediaStore)
         events = TimelineEventRepository(phone.db, phone.tables, phone.writer, mediaStore)
-        timeline = TimelineRepository(phone.db, measurements, sizes, milestones, events)
+        pregnancies = PregnancyRepository(phone.db, phone.tables, phone.writer, mediaStore)
+        timeline = TimelineRepository(phone.db, measurements, sizes, milestones, events, pregnancies)
     }
 
     private suspend fun addChild(id: String = "anna") =
@@ -112,6 +115,57 @@ class TimelineRepositoryTest {
             assertEquals(68.5, awaitItem().single().measurement?.heightCm)
             measurements.update(created.id, measured, measured.copy(heightCm = 69.0))
             assertEquals(69.0, awaitItem().single().measurement?.heightCm)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** PREG-09, "Done when" of WP-5.4: twins share the entries, and each sees only its own values. */
+    @Test
+    fun thePregnancyIsThereWithTheValuesOfThisBaby() = runTest {
+        val dueDate = birth.plusDays(9)
+        val id = pregnancies.create(PregnancyDetails(dueDate, babyCount = 2)).id
+        val scan = PregnancyEntryDetails(
+            date = birth.minusDays(100),
+            kind = PregnancyEntryKind.ULTRASOUND,
+            motherWeightKg = 64.2,
+            babies = mapOf(1 to BabyValues(heartRateBpm = 148), 2 to BabyValues(heartRateBpm = 152)),
+        )
+        val entry = pregnancies.addEntry(id, scan)
+        val (first, second) =
+            pregnancies.recordBirth(id, mapOf(1 to BabyBirth(birth), 2 to BabyBirth(birth))).map { it.id }
+        val measurement = measurements.create(first, measured)
+
+        assertEquals(listOf(measurement.id, entry.id), entries(first).map { it.row.id })
+        val ofFirst = checkNotNull(entries(first).last().pregnancy)
+        assertEquals(dueDate, ofFirst.profile.pregnancy.dueDate)
+        assertEquals(scan.copy(babies = mapOf(1 to BabyValues(heartRateBpm = 148))), ofFirst.details)
+        val ofSecond = checkNotNull(entries(second).single().pregnancy)
+        assertEquals(scan.copy(babies = mapOf(2 to BabyValues(heartRateBpm = 152))), ofSecond.details)
+
+        pregnancies.removeEntry(entry.id)
+        assertEquals(listOf(measurement.id), entries(first).map { it.row.id })
+        assertTrue(timeline.restore(entry.id))
+        assertEquals(listOf(entry.id), entries(second).map { it.row.id })
+    }
+
+    /** They are in another table than the entry, and the due date is in a third one. */
+    @Test
+    fun aCorrectedValueOfThePregnancyArrives() = runTest {
+        val details = PregnancyDetails(birth)
+        val id = pregnancies.create(details).id
+        val checkup = PregnancyEntryDetails(birth.minusDays(30), PregnancyEntryKind.CHECKUP)
+        val entry = pregnancies.addEntry(id, checkup)
+        val child = pregnancies.recordBirth(id, mapOf(1 to BabyBirth(birth))).single().id
+        timeline.entries(child).test {
+            assertEquals(checkup, awaitItem().single().pregnancy?.details)
+
+            val corrected = checkup.copy(babies = mapOf(1 to BabyValues(estimatedWeightG = 2400)))
+            pregnancies.updateEntry(entry.id, checkup, corrected)
+            var latest = awaitItem().single().pregnancy
+            while (latest?.details != corrected) latest = awaitItem().single().pregnancy
+
+            pregnancies.update(id, details, details.copy(dueDate = birth.plusDays(3)))
+            while (latest?.profile?.pregnancy?.dueDate != birth.plusDays(3)) latest = awaitItem().single().pregnancy
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -98,7 +98,7 @@ data class ChildForm(
 
 class ChildFormViewModel(
     /** Null: a new child. */
-    private val childId: String?,
+    val childId: String?,
     private val savedState: SavedStateHandle,
     private val children: ChildRepository,
     private val pregnancies: PregnancyRepository,

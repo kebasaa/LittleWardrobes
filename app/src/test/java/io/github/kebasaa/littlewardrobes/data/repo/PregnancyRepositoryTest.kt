@@ -243,6 +243,208 @@ class PregnancyRepositoryTest {
         assertEquals(1, babies(id).size)
     }
 
+    // The birth
+
+    private val birth = LocalDate.of(2027, 4, 2)
+
+    private suspend fun pregnancy(id: String): PregnancyEntity = checkNotNull(phone.db.pregnancyDao().findById(id))
+
+    private suspend fun children(): List<ChildEntity> = phone.db.childDao().observeChildren().first()
+
+    /** "Done when" of WP-5.4: the same profile, with everything that was prepared. */
+    @Test
+    fun aBirthCompletesTheProfileOfTheBaby() = runTest {
+        phone.writer.add(phone.tables.children, ChildEntity("anna", birthDate = day, sortOrder = 4))
+        val id = pregnancies.create(PregnancyDetails(dueDate)).id
+        val baby = FixedIds.expectedBaby(id, 1)
+        val line = phone.writer.add(phone.tables.inventoryLines, InventoryLineEntity("line", baby, "item", "eu56"))
+        val scan = addAsset("aa")
+        pregnancies.choosePhoto(id, 1, scan)
+        phone.writer.update(phone.tables.children, baby) { it.copy(fourSeasons = true) }
+        val before = babies(id).single()
+
+        val born = pregnancies.recordBirth(id, mapOf(1 to BabyBirth(birth, "Mia", Gender.GIRL, 3400, 51.0))).single()
+
+        assertEquals(
+            before.copy(
+                name = "Mia",
+                birthDate = birth,
+                birthWeightG = 3400,
+                birthLengthCm = 51.0,
+                gender = Gender.GIRL,
+                sortOrder = 5,
+                sync = born.sync,
+            ),
+            born,
+        )
+        assertEquals(scan, born.photoAssetId)
+        assertEquals(listOf("anna", baby), children().map { it.id })
+        assertEquals(line, phone.db.inventoryLineDao().findById("line"))
+        assertEquals(PregnancyStatus.BORN, pregnancy(id).status)
+        assertEquals(birth, pregnancy(id).endDate)
+        assertEquals(emptyList<PregnancyProfile>(), pregnancies.ongoing.first())
+        assertEquals(listOf("Mia"), profile(id).names)
+        assertEquals(emptyList<ExpectedBaby>(), profile(id).unborn)
+    }
+
+    @Test
+    fun theDateOfBirthIsEnough() = runTest {
+        val id = pregnancies.create(PregnancyDetails()).id
+        val born = pregnancies.recordBirth(id, mapOf(1 to BabyBirth(birth))).single()
+        assertEquals(birth, born.birthDate)
+        assertEquals(listOf(null, null, null), listOf(born.name, born.birthWeightG, born.birthLengthCm))
+        assertEquals(Gender.NEUTRAL, born.gender)
+    }
+
+    @Test
+    fun twinsCanBeBornOnDifferentDays() = runTest {
+        val id = pregnancies.create(PregnancyDetails(babyCount = 2, names = listOf(null, "Mia"))).id
+        pregnancies.recordBirth(id, mapOf(2 to BabyBirth(birth.plusDays(1), "Mia"), 1 to BabyBirth(birth)))
+
+        assertEquals(listOf(birth, birth.plusDays(1)), children().map { it.birthDate })
+        assertEquals(listOf(null, "Mia"), children().map { it.name })
+        assertEquals(birth, profile(id).pregnancy.endDate)
+        // Both stay "Baby 1" and "Mia".
+        assertEquals(listOf(1, 2), profile(id).babyNumbers)
+
+        // The page of the pregnancy follows a correction in the profile of the child.
+        phone.writer.update(phone.tables.children, children()[0].id) { it.copy(birthDate = birth.minusDays(1)) }
+        assertEquals(birth.minusDays(1), profile(id).pregnancy.endDate)
+    }
+
+    /** Nobody has to enter all of them. The other one is set aside, and can still be entered later. */
+    @Test
+    fun oneOfTwoBabiesCanBeEnteredAndTheOtherOneLater() = runTest {
+        val id = pregnancies.create(PregnancyDetails(babyCount = 2, names = listOf("Ben", "Mia"))).id
+        val mia = FixedIds.expectedBaby(id, 2)
+        val line = phone.writer.add(phone.tables.inventoryLines, InventoryLineEntity("line", mia, "item", "eu56"))
+
+        pregnancies.recordBirth(id, mapOf(1 to BabyBirth(birth, "Ben")))
+        assertEquals(PregnancyStatus.BORN, pregnancy(id).status)
+        assertEquals(listOf(1), profile(id).babyNumbers)
+        assertEquals(listOf(2 to "Mia"), profile(id).unborn.map { it.number to it.name })
+        assertEquals(listOf(1), counted(id))
+        assertNull(babies(id)[1].birthDate)
+
+        pregnancies.recordBirth(id, mapOf(2 to BabyBirth(birth.plusDays(20), "Mia")))
+        assertEquals(listOf(1, 2), profile(id).babyNumbers)
+        assertEquals(listOf(1, 2), counted(id))
+        assertEquals(listOf("Ben", "Mia"), children().map { it.name })
+        assertEquals(listOf(birth, birth.plusDays(20)), children().map { it.birthDate })
+        assertEquals(birth, pregnancy(id).endDate)
+        assertEquals(line, phone.db.inventoryLineDao().findById("line"))
+    }
+
+    /** The numbers of the babies can have gaps. */
+    @Test
+    fun aBabySetAsideBeforeTheBirthStaysSetAside() = runTest {
+        val two = PregnancyDetails(babyCount = 2, names = listOf(null, null))
+        val id = pregnancies.create(two).id
+        pregnancies.update(id, two, PregnancyDetails(names = listOf(null), setAside = setOf(1)))
+        assertEquals(listOf(2), profile(id).unborn.map { it.number })
+
+        pregnancies.recordBirth(id, mapOf(2 to BabyBirth(birth)))
+        assertEquals(listOf(FixedIds.expectedBaby(id, 2)), children().map { it.id })
+        assertEquals(listOf(2), counted(id))
+        assertNull(babies(id)[0].birthDate)
+        assertEquals(listOf(2), profile(id).babyNumbers)
+    }
+
+    @Test
+    fun aBirthNeedsAPregnancyAndABaby() = runTest {
+        assertEquals(emptyList<ChildEntity>(), pregnancies.recordBirth("none", mapOf(1 to BabyBirth(birth))))
+        assertEquals(emptyList<ChildEntity>(), children())
+        val id = pregnancies.create(PregnancyDetails()).id
+        try {
+            pregnancies.recordBirth(id, emptyMap())
+            fail("Accepted")
+        } catch (_: IllegalArgumentException) {
+            // As it should be.
+        }
+        assertEquals(PregnancyStatus.ONGOING, pregnancy(id).status)
+    }
+
+    // A child who already has a profile
+
+    private suspend fun addChild(id: String = "anna", name: String? = "Anna") =
+        phone.writer.add(phone.tables.children, ChildEntity(id, name = name, birthDate = birth))
+
+    private suspend fun child(id: String = "anna"): ChildEntity = checkNotNull(phone.db.childDao().findById(id))
+
+    /** PREG-08: the profile stays as it is, and there is never an ongoing pregnancy. */
+    @Test
+    fun aPregnancyIsAddedAfterwards() = runTest {
+        val anna = addChild()
+        val id = checkNotNull(pregnancies.createFor("anna", dueDate)).id
+
+        assertEquals(anna.copy(pregnancyId = id, babyIndex = 1, sync = child().sync), child())
+        assertFalse(child().beganAsPregnancy())
+        assertEquals(PregnancyStatus.BORN, pregnancy(id).status)
+        assertEquals(birth, pregnancy(id).endDate)
+        assertEquals(dueDate, pregnancy(id).dueDate)
+        assertEquals(listOf("anna"), babies(id).map { it.id })
+        assertEquals(listOf("Anna"), profile(id).names)
+        assertEquals(emptyList<PregnancyProfile>(), pregnancies.ongoing.first())
+        // Only one.
+        assertNull(pregnancies.createFor("anna"))
+        assertNull(pregnancies.createFor("nobody"))
+
+        pregnancies.unlink("anna")
+        assertEquals(anna.copy(sync = child().sync), child())
+        // Not lost: a closed record in Settings.
+        assertEquals(PregnancyStatus.CLOSED, pregnancy(id).status)
+        assertEquals(listOf(id), pregnancies.notOngoing.first().map { it.pregnancy.id })
+        assertTrue(pregnancies.link("anna", id, 1))
+        assertEquals(PregnancyStatus.BORN, pregnancy(id).status)
+    }
+
+    @Test
+    fun twinsWithProfilesShareAPregnancy() = runTest {
+        addChild()
+        addChild("ben", "Ben")
+        val id = checkNotNull(pregnancies.createFor("anna")).id
+        assertTrue(pregnancies.link("ben", id, 2))
+        assertEquals(listOf("Anna", "Ben"), profile(id).names)
+
+        pregnancies.unlink("anna")
+        assertEquals(PregnancyStatus.BORN, pregnancy(id).status)
+        assertEquals(listOf("Ben"), profile(id).names)
+        assertNull(child().pregnancyId)
+    }
+
+    /** The child takes the place of the profile that was prepared, which is kept. */
+    @Test
+    fun aChildIsLinkedToAnOngoingPregnancy() = runTest {
+        addChild(name = null)
+        val id = pregnancies.create(PregnancyDetails(dueDate, babyCount = 2, names = listOf("Ben", "Mia"))).id
+        val mia = FixedIds.expectedBaby(id, 2)
+
+        assertTrue(pregnancies.link("anna", id, 2))
+        assertEquals(PregnancyStatus.BORN, pregnancy(id).status)
+        assertEquals(listOf(2), profile(id).babyNumbers)
+        // Not the name of the profile that was prepared.
+        assertEquals(listOf(null), profile(id).names)
+        assertEquals(listOf(1), profile(id).unborn.map { it.number })
+        assertEquals(listOf("anna"), babies(id).filter { it.archivedAt == null }.map { it.id })
+
+        pregnancies.unlink("anna")
+        assertEquals(PregnancyStatus.CLOSED, pregnancy(id).status)
+        assertEquals(listOf("Mia"), profile(id).names)
+        assertEquals(listOf(mia), babies(id).filter { it.archivedAt == null }.map { it.id })
+    }
+
+    /** The profile of such a child is that of the pregnancy; there is nothing to undo. */
+    @Test
+    fun aChildStaysWithThePregnancyItBeganAs() = runTest {
+        val id = pregnancies.create(PregnancyDetails()).id
+        val baby = pregnancies.recordBirth(id, mapOf(1 to BabyBirth(birth))).single()
+        pregnancies.unlink(baby.id)
+        assertEquals(baby, child(baby.id))
+        val other = pregnancies.create(PregnancyDetails()).id
+        assertFalse(pregnancies.link(baby.id, other, 1))
+        assertEquals(PregnancyStatus.ONGOING, pregnancy(other).status)
+    }
+
     // Two phones
 
     /**
@@ -370,6 +572,44 @@ class PregnancyRepositoryTest {
         pregnancies.alignBabies(id)
         otherPregnancies.alignBabies(id)
         listOf(phone, otherPhone).forEach { assertEquals(listOf(2), counted(id, it)) }
+    }
+
+    /** Each parent enters what they know: one child, and nothing that only one of them typed is lost. */
+    @Test
+    fun twoPhonesThatEnterTheSameBirthMeanTheSameChild() = runTest {
+        val id = pregnancies.create(PregnancyDetails()).id
+        val baby = FixedIds.expectedBaby(id, 1)
+        sync(id)
+
+        phone.wall.now += 1_000
+        pregnancies.recordBirth(id, mapOf(1 to BabyBirth(birth, weightG = 3400)))
+        otherPhone.wall.now = phone.wall.now + 1_000
+        otherPregnancies.recordBirth(id, mapOf(1 to BabyBirth(birth, name = "Mia", lengthCm = 51.0)))
+        sync(id)
+
+        listOf(phone, otherPhone).forEach { on ->
+            val child = on.db.childDao().observeChildren().first().single()
+            assertEquals(baby, child.id)
+            assertEquals(listOf(birth, "Mia"), listOf(child.birthDate, child.name))
+            assertEquals(listOf(3400, 51.0), listOf<Number?>(child.birthWeightG, child.birthLengthCm))
+            assertEquals(PregnancyStatus.BORN, on.db.pregnancyDao().findById(id)?.status)
+        }
+    }
+
+    /** No one who was born disappears from the pregnancy, whichever phone was later. */
+    @Test
+    fun everyBornBabyIsCountedIfTheOtherPhoneEnteredOnlyOne() = runTest {
+        val id = pregnancies.create(PregnancyDetails(babyCount = 2)).id
+        sync(id)
+
+        phone.wall.now += 1_000
+        pregnancies.recordBirth(id, mapOf(1 to BabyBirth(birth), 2 to BabyBirth(birth)))
+        otherPhone.wall.now = phone.wall.now + 1_000
+        otherPregnancies.recordBirth(id, mapOf(1 to BabyBirth(birth)))
+        sync(id)
+
+        assertEquals(listOf(1, 2), profile(id).babyNumbers)
+        assertEquals(listOf(birth, birth), babies(id).map { it.birthDate })
     }
 
     @Test

@@ -67,6 +67,7 @@ import io.github.kebasaa.littlewardrobes.data.db.SizeSystem
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.domain.children.ageOn
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.ChildPregnancySection
 import io.github.kebasaa.littlewardrobes.ui.settings.SettingsSwitchRow
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -79,11 +80,13 @@ import kotlin.math.roundToInt
  * future is the due date of a pregnancy instead (CHD-09).
  *
  * @param onCreated gets the new child, or the new pregnancy.
+ * @param onOpen shows the screen of a route, on top of the form.
  */
 @Composable
 fun ChildFormScreen(
     onBack: () -> Unit,
     onCreated: (ProfileKey) -> Unit,
+    onOpen: (route: Any) -> Unit,
     viewModel: ChildFormViewModel = viewModel(factory = ChildFormViewModel.Factory),
 ) {
     val result = viewModel.result
@@ -140,7 +143,9 @@ fun ChildFormScreen(
             ) {
                 Text(stringResource(R.string.child_form_save))
             }
-            if (!viewModel.isNew) {
+            val childId = viewModel.childId
+            if (childId != null) {
+                ChildPregnancySection(childId, onOpen)
                 ArchiveButton(onArchive = viewModel::archive, modifier = Modifier.align(Alignment.CenterHorizontally))
             }
         }

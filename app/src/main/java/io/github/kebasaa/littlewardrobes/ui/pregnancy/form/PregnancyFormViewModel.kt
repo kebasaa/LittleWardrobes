@@ -52,6 +52,10 @@ internal class PregnancyFormViewModel(
     var status: PregnancyStatus? by mutableStateOf(null)
         private set
 
+    /** After a birth, if a baby was set aside: its birth can still be entered. */
+    var canEnterBirth: Boolean by mutableStateOf(false)
+        private set
+
     val isNew: Boolean get() = pregnancyId == null
 
     /** Null until everything has been read. Survives a rotation and the end of the process. */
@@ -85,6 +89,7 @@ internal class PregnancyFormViewModel(
             }
         }
         status = edited?.pregnancy?.status ?: PregnancyStatus.ONGOING
+        canEnterBirth = status == PregnancyStatus.BORN && edited?.unborn?.isNotEmpty() == true
     }
 
     fun edit(change: (PregnancyForm) -> PregnancyForm) {

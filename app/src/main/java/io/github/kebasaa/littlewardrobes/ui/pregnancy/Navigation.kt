@@ -24,6 +24,9 @@ import io.github.kebasaa.littlewardrobes.ui.children.ManageChildrenRoute
 import io.github.kebasaa.littlewardrobes.ui.common.ChildSwitcher
 import io.github.kebasaa.littlewardrobes.ui.common.Removal
 import io.github.kebasaa.littlewardrobes.ui.navigation.OverflowMenu
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.BirthCard
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.BirthRoute
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.birthGraph
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.close.ClosePregnancyScreen
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.entry.EntryFormScreen
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.form.PregnancyFormScreen
@@ -93,7 +96,10 @@ fun NavGraphBuilder.pregnancyGraph(
                         )
                     },
                     actions = { OverflowMenu { open(it.route) } },
-                    cards = { WardrobeCard(it.pregnancy.id, onOpen = open) },
+                    cards = {
+                        WardrobeCard(it.pregnancy.id, onOpen = open)
+                        BirthCard(it, onOpen = open)
+                    },
                 )
             }
         }
@@ -105,7 +111,10 @@ fun NavGraphBuilder.pregnancyGraph(
             onOpen = open,
             navigationIcon = { BackArrow(onBack = { navController.navigateUp() }) },
             // Also here, for a record that has just been reopened.
-            cards = { WardrobeCard(it.pregnancy.id, onOpen = open) },
+            cards = {
+                WardrobeCard(it.pregnancy.id, onOpen = open)
+                BirthCard(it, onOpen = open)
+            },
         )
     }
     composable<PregnancyFormRoute> { entry ->
@@ -114,6 +123,7 @@ fun NavGraphBuilder.pregnancyGraph(
             onBack = { navController.navigateUp() },
             onCreated = { id -> onOpenProfile(ProfileKey(ProfileKind.PREGNANCY, id)) },
             onClose = { if (pregnancyId != null) open(ClosePregnancyRoute(pregnancyId)) },
+            onEnterBirth = { if (pregnancyId != null) open(BirthRoute(pregnancyId)) },
         )
     }
     composable<ClosePregnancyRoute> {
@@ -137,6 +147,7 @@ fun NavGraphBuilder.pregnancyGraph(
         )
     }
     babyWardrobeGraph(navController)
+    birthGraph(navController, onOpenProfile)
 }
 
 @Composable

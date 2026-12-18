@@ -102,6 +102,15 @@ data class PregnancyEntry(
     val media: List<LinkedMedia>,
 )
 
+/** What the parents enter about the birth of a baby (PREG-07). Only the date is needed. */
+data class BabyBirth(
+    val birthDate: LocalDate,
+    val name: String? = null,
+    val gender: Gender = Gender.NEUTRAL,
+    val weightG: Int? = null,
+    val lengthCm: Double? = null,
+)
+
 /** A picture, video or report to attach to an entry. */
 data class NewMedia(val assetId: String, val role: MediaRole, val caption: String? = null)
 
@@ -121,6 +130,9 @@ data class EntryMediaChanges(
  * `FixedIds.expectedBaby(pregnancyId, index)`, so two phones always mean the same row. If the number is
  * lowered, the parents choose which baby is set aside: its row is archived with all its inventory, and
  * comes back if the number is raised again. Which babies are counted is in [countedBabies].
+ *
+ * A birth completes the pregnancy, also if only some of the babies are entered: the others are set aside in
+ * the same way, and their birth can be entered later ([recordBirth]).
  */
 class PregnancyRepository(
     private val database: AppDatabase,
@@ -300,6 +312,147 @@ class PregnancyRepository(
     }
 
     /**
+     * Completes the pregnancy by a birth (PREG-07). The profile that each baby has had since the pregnancy
+     * was added becomes that of a child: the same row, so its wardrobe, its options and the chosen photo
+     * carry on untouched. The children are placed after the others.
+     *
+     * Babies without an entry in [births] are set aside with everything recorded for them, as if the parents
+     * had lowered the number of babies. They can be entered later, also on this way.
+     *
+     * If another phone has entered the same birth, the rows are the same too, so there is one child each.
+     *
+     * @param births by the number of the baby.
+     * @return the children, in the order of their numbers; none if the pregnancy is no longer there.
+     */
+    suspend fun recordBirth(id: String, births: Map<Int, BabyBirth>): List<ChildEntity> {
+        require(births.isNotEmpty() && births.keys.all { it in 1..MAX_BABIES }) { "No possible baby" }
+        val babies = database.childDao().observeByPregnancy(id).first()
+        val last = database.childDao().observeChildren().first().maxOfOrNull { it.sortOrder } ?: -1
+        return writer.transaction {
+            complete(id, babies, births.mapValues { it.value.birthDate }) ?: return@transaction emptyList()
+            births.entries.sortedBy { it.key }.mapIndexedNotNull { position, (number, birth) ->
+                addBaby(id, number, birth.name, birth.gender)
+                writer.update(tables.children, FixedIds.expectedBaby(id, number)) { baby ->
+                    baby.copy(
+                        name = birth.name,
+                        birthDate = birth.birthDate,
+                        // The other phone may have entered them already.
+                        birthWeightG = birth.weightG ?: baby.birthWeightG,
+                        birthLengthCm = birth.lengthCm ?: baby.birthLengthCm,
+                        gender = birth.gender,
+                        sortOrder = if (baby.birthDate == null) last + 1 + position else baby.sortOrder,
+                        archivedAt = null,
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Adds a pregnancy afterwards, for a child who already has a profile (PREG-08). It is completed from the
+     * start, so it is never a profile of its own, and it has no expected babies.
+     *
+     * @return null if there is no such child, or if it has a pregnancy already.
+     */
+    suspend fun createFor(childId: String, dueDate: LocalDate? = null): PregnancyEntity? {
+        val child = linkableChild(childId) ?: return null
+        val last = database.pregnancyDao().observeAll().first().maxOfOrNull { it.sortOrder } ?: -1
+        return writer.transaction {
+            val added = writer.add(
+                tables.pregnancies,
+                PregnancyEntity(
+                    id = uuidV7(),
+                    dueDate = dueDate,
+                    status = PregnancyStatus.BORN,
+                    endDate = child.birthDate,
+                    sortOrder = last + 1,
+                ),
+            )
+            writer.update(tables.children, childId) { it.copy(pregnancyId = added.id, babyIndex = 1) }
+            added
+        }
+    }
+
+    /**
+     * Says that a child who already has a profile is baby [number] of a pregnancy (PREG-08), which completes
+     * it like a birth. A profile that was prepared for this baby is set aside: its wardrobe stays with the
+     * pregnancy.
+     *
+     * @return false if one of the two is no longer there, or the child has a pregnancy already.
+     */
+    suspend fun link(childId: String, pregnancyId: String, number: Int): Boolean {
+        require(number in 1..MAX_BABIES) { "No possible baby" }
+        val birthDate = linkableChild(childId)?.birthDate ?: return false
+        val babies = database.childDao().observeByPregnancy(pregnancyId).first()
+        return writer.transaction {
+            complete(pregnancyId, babies, mapOf(number to birthDate)) ?: return@transaction false
+            setCounted(pregnancyId, number, isCounted = false)
+            writer.update(tables.children, childId) { it.copy(pregnancyId = pregnancyId, babyIndex = number) }
+            true
+        }
+    }
+
+    /**
+     * Undoes [link] and [createFor]. Nothing is lost: if the pregnancy has no other child, it becomes a closed
+     * record, which can be reopened. A child whose profile began as this pregnancy stays with it.
+     */
+    suspend fun unlink(childId: String) {
+        val child = database.childDao().observeById(childId).first() ?: return
+        val pregnancyId = child.pregnancyId ?: return
+        val number = child.babyIndex ?: return
+        if (child.beganAsPregnancy()) return
+        val others = database.childDao().observeByPregnancy(pregnancyId).first()
+            .filter { it.birthDate != null && it.id != childId }
+        writer.transaction {
+            writer.update(tables.children, childId) { it.copy(pregnancyId = null, babyIndex = null) }
+            writer.update(tables.pregnancies, pregnancyId) { row ->
+                if (others.isEmpty()) {
+                    row.copy(status = PregnancyStatus.CLOSED, endDate = null, babyCount = 1)
+                } else {
+                    row.copy(endDate = others.mapNotNull { it.birthDate }.min(), babyCount = others.size)
+                }
+            }
+            // The profile that was prepared for this baby, if there is one.
+            if (others.isEmpty()) setCounted(pregnancyId, number, isCounted = true)
+        }
+    }
+
+    private suspend fun linkableChild(id: String): ChildEntity? {
+        val child = database.childDao().observeById(id).first() ?: return null
+        if (child.birthDate == null) return null
+        val linked = child.pregnancyId?.let { database.pregnancyDao().observeById(it).first() }
+        return child.takeIf { linked == null }
+    }
+
+    /**
+     * Sets the pregnancy to `BORN` with the babies in [born] and those born before; sets the others of
+     * [babies], which are all rows of this pregnancy, aside. Called inside a transaction.
+     *
+     * @param born the dates of birth by the number of the baby.
+     * @return null if the pregnancy is no longer there.
+     */
+    private suspend fun complete(
+        id: String,
+        babies: List<ChildEntity>,
+        born: Map<Int, LocalDate>,
+    ): PregnancyEntity? {
+        val dates = mutableMapOf<Int, LocalDate>()
+        for (baby in babies) {
+            val birthDate = baby.birthDate ?: continue
+            baby.babyIndex?.let { dates[it] = birthDate }
+        }
+        dates += born
+        val saved = writer.update(tables.pregnancies, id) {
+            it.copy(status = PregnancyStatus.BORN, endDate = dates.values.min(), babyCount = dates.size)
+        }
+        if (saved != null) {
+            babies.filter { it.birthDate == null }.mapNotNull { it.babyIndex }.filter { it !in dates }
+                .forEach { setCounted(id, it, isCounted = false) }
+        }
+        return saved
+    }
+
+    /**
      * Adds an entry with the values of each baby and its pictures and reports.
      *
      * Throws [IllegalArgumentException] if a value is not above 0.
@@ -432,26 +585,37 @@ class PregnancyRepository(
         database.childDao().observeByPregnancy(pregnancy.id),
         database.pictureDao().observeByPregnancy(pregnancy.id),
     ) { babies, photos ->
-        val names = mutableMapOf<Int, String>()
-        for (baby in babies) {
-            val number = baby.babyIndex ?: continue
-            val name = baby.name
-            if (!name.isNullOrBlank() && number !in names) names[number] = name
-        }
         val photoByBaby = photos.associate { it.childId to it.asset }
+        fun babyOf(number: Int): ExpectedBaby {
+            val rows = babies.filter { it.babyIndex == number }
+            // A child linked afterwards stands for the baby, before the profile that was prepared for it.
+            val row = rows.firstOrNull { it.birthDate != null } ?: rows.firstOrNull()
+            return ExpectedBaby(
+                number = number,
+                name = row?.name?.ifBlank { null },
+                gender = row?.gender ?: Gender.NEUTRAL,
+                photo = row?.let { photoByBaby[it.id] },
+            )
+        }
+        val numbers = babies.mapNotNull { it.babyIndex }.distinct()
+        val born = babies.filter { it.birthDate != null }
+        val bornNumbers = born.mapNotNull { it.babyIndex }.toSet()
         val counted = countedBabies(babies, pregnancy.babyCount)
+        val isCompleted = pregnancy.status == PregnancyStatus.BORN
         PregnancyProfile(
-            pregnancy = pregnancy,
-            babies = counted.map { number ->
-                val rows = babies.filter { it.babyIndex == number }
-                ExpectedBaby(
-                    number = number,
-                    name = names[number],
-                    gender = rows.firstOrNull()?.gender ?: Gender.NEUTRAL,
-                    photo = rows.firstNotNullOfOrNull { photoByBaby[it.id] },
-                )
+            // The date of birth may have been corrected in the child's own profile.
+            pregnancy = if (isCompleted && born.isNotEmpty()) {
+                pregnancy.copy(endDate = born.mapNotNull { it.birthDate }.min())
+            } else {
+                pregnancy
             },
-            otherNames = names - counted.toSet(),
+            babies = counted.map { babyOf(it) },
+            otherNames = (numbers - counted.toSet())
+                .mapNotNull { number -> babyOf(number).name?.let { number to it } }
+                .toMap(),
+            unborn = (if (isCompleted) numbers else counted)
+                .filter { it !in bornNumbers }
+                .map { babyOf(it) },
         )
     }
 
@@ -487,7 +651,7 @@ class PregnancyRepository(
 
 /**
  * The numbers of the [babies] of one pregnancy that are counted, in order. There are always [babyCount],
- * at least one.
+ * at least one, and never fewer than are born.
  *
  * Usually these are the babies that are not archived. Only after a merge there can be too many or too few
  * of them, if both phones changed the number. Then both have to come to the same result:
@@ -500,11 +664,12 @@ class PregnancyRepository(
 internal fun countedBabies(babies: List<ChildEntity>, babyCount: Int): List<Int> {
     // After the birth, "archived" is about the child's own profile.
     val (counted, setAside) = babies.partition { it.birthDate != null || it.archivedAt == null }
-    val known = counted.sortedBy { it.babyIndex } +
+    val bornCount = babies.filter { it.birthDate != null }.mapNotNull { it.babyIndex }.distinct().size
+    val known = counted.sortedWith(compareBy({ it.birthDate == null }, { it.babyIndex })) +
         setAside.sortedWith(compareBy({ it.sync.fieldClocks[ARCHIVED_AT] ?: it.sync.updatedAt }, { it.babyIndex }))
     return (known.asSequence().mapNotNull { it.babyIndex } + generateSequence(1) { it + 1 })
         .distinct()
-        .take(babyCount.coerceAtLeast(1))
+        .take(maxOf(babyCount, bornCount, 1))
         .sorted()
         .toList()
 }

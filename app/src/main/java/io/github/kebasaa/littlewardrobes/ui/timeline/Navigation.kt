@@ -13,6 +13,7 @@ import io.github.kebasaa.littlewardrobes.ui.common.Removal
 import io.github.kebasaa.littlewardrobes.ui.growth.removalFrom
 import io.github.kebasaa.littlewardrobes.ui.milestones.milestoneRemovalFrom
 import io.github.kebasaa.littlewardrobes.ui.navigation.TimelineRoute
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.entryRemovalFrom
 import io.github.kebasaa.littlewardrobes.ui.timeline.events.AddEntryButton
 import io.github.kebasaa.littlewardrobes.ui.timeline.events.EventFormScreen
 import io.github.kebasaa.littlewardrobes.ui.timeline.feed.TimelineScreen
@@ -51,7 +52,12 @@ fun NavGraphBuilder.timelineGraph(navController: NavController) {
     composable<TimelineRoute> { entry ->
         TimelineScreen(
             onOpen = open,
-            removals = listOf(removalFrom(entry), milestoneRemovalFrom(entry), timelineRemovalFrom(entry)),
+            removals = listOf(
+                removalFrom(entry),
+                milestoneRemovalFrom(entry),
+                timelineRemovalFrom(entry),
+                entryRemovalFrom(entry),
+            ),
             addButton = { child ->
                 AddEntryButton(
                     onAddPhoto = { open(ChildPhotoFormRoute(child.id)) },

@@ -25,6 +25,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,6 +46,7 @@ import io.github.kebasaa.littlewardrobes.ui.growth.sizes.sizeText
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.MilestoneTexts
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.achievedText
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.milestoneType
+import io.github.kebasaa.littlewardrobes.ui.timeline.pregnancy.pregnancyCardText
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -74,7 +76,9 @@ internal fun TimelineCard(
         stringResource(row.kind.label),
         text.spokenHeadline,
         text.time,
+        text.estimate,
         text.source,
+        *text.values.toTypedArray(),
         text.note,
         if (assetId == null || isPhoto) null else stringResource(R.string.timeline_with_picture),
     ).distinct().joinToString(", ")
@@ -118,8 +122,23 @@ internal fun TimelineCard(
                     if (text.headline != null) {
                         Text(text = text.headline, style = MaterialTheme.typography.titleMedium)
                     }
-                    listOfNotNull(text.time, text.source).forEach { line ->
-                        Text(text = line, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    Text(text.time, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    if (text.estimate != null) {
+                        Text(
+                            text = text.estimate,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                    if (text.source != null) {
+                        Text(text.source, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    }
+                    text.values.forEach { line ->
+                        Text(
+                            text = line,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
                     }
                     if (text.note != null) {
                         Text(
@@ -168,13 +187,17 @@ private fun EntryPicture(
  * @param time the date and the child's age on it, or only the approximate age (GEN-02).
  * @param source where the value comes from, if that is not plain.
  * @param spokenHeadline what TalkBack reads for [headline].
+ * @param estimate what the app has calculated, already marked as such (GEN-02).
+ * @param values what was entered, a line each, if it is not the headline.
  */
-private class CardText(
+internal class CardText(
     val headline: String?,
     val time: String,
     val note: String?,
     val source: String? = null,
     val spokenHeadline: String? = headline,
+    val estimate: String? = null,
+    val values: List<String> = emptyList(),
 )
 
 @Composable
@@ -225,14 +248,15 @@ private fun cardText(entry: TimelineEntry, state: TimelineState, milestoneTexts:
             time = time,
             note = if (title == null) null else note,
         )
-        // Pregnancy: see hasCard.
-        TimelineKind.OTHER_EVENT, TimelineKind.PREGNANCY_ENTRY -> CardText(
-            headline = title ?: stringResource(row.kind.label),
-            time = time,
-            note = note,
-        )
+        TimelineKind.OTHER_EVENT -> otherText(row.kind, title, time, note)
+        TimelineKind.PREGNANCY_ENTRY ->
+            entry.pregnancy?.let { pregnancyCardText(it) } ?: otherText(row.kind, title, time, note)
     }
 }
+
+@Composable
+private fun otherText(kind: TimelineKind, title: String?, time: String, note: String?) =
+    CardText(headline = title ?: stringResource(kind.label), time = time, note = note)
 
 /** "68.5 cm · 7.9 kg", or "Height 68.5 cm, Weight 7.9 kg" to be read out. */
 @Composable

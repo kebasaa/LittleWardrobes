@@ -20,10 +20,6 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
-import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntity
-import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntryEntity
-import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntryKind
-import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.db.TimelineEventType
 import io.github.kebasaa.littlewardrobes.data.repo.Achieved
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
@@ -218,34 +214,6 @@ class TimelineScreenTest {
             compose.waitFor(hasText(text(R.string.growth_size_unknown))).assertIsDisplayed().assertHasNoClickAction()
             compose.waitFor(card(text(R.string.milestones_unknown))).performClick()
             compose.waitFor(hasText(text(R.string.milestones_form_edit))).assertIsDisplayed()
-        }
-    }
-
-    /** WP-5.4 makes the cards of the linked pregnancy. */
-    @Test
-    fun thePregnancyIsLeftOutForNow() {
-        val anna = app.addChild("Anna").id
-        runBlocking {
-            val container = app.container
-            container.writer.add(
-                container.tables.pregnancies,
-                PregnancyEntity("pregnancy", status = PregnancyStatus.BORN),
-            )
-            container.writer.add(
-                container.tables.pregnancyEntries,
-                PregnancyEntryEntity(
-                    "scan",
-                    "pregnancy",
-                    birth.minusDays(100),
-                    PregnancyEntryKind.ULTRASOUND,
-                    title = "Week 20",
-                ),
-            )
-            container.writer.update(container.tables.children, anna) { it.copy(pregnancyId = "pregnancy") }
-        }
-        start {
-            compose.waitFor(hasText(text(R.string.timeline_empty_title))).assertIsDisplayed()
-            assertNotShown(hasText("Week 20"))
         }
     }
 

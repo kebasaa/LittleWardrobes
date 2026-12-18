@@ -11,12 +11,6 @@ import java.time.LocalDate
 
 // What the timeline shows and how it is divided: plain functions, without the screen.
 
-/**
- * Whether the timeline has a card for this kind. The entries of a linked pregnancy are left out until
- * WP-5.4 gives them a card, a heading and a [TimelineFilter]; it then removes this property.
- */
-internal val TimelineKind.hasCard: Boolean get() = this != TimelineKind.PREGNANCY_ENTRY
-
 /** What a card is about, for TalkBack and as the title of an event without one. */
 @get:StringRes
 internal val TimelineKind.label: Int
@@ -25,8 +19,8 @@ internal val TimelineKind.label: Int
         TimelineKind.CLOTHING_SIZE -> R.string.timeline_kind_size
         TimelineKind.MILESTONE -> R.string.timeline_kind_milestone
         TimelineKind.CHILD_PHOTO -> R.string.timeline_kind_photo
-        // Pregnancy: see hasCard.
-        TimelineKind.OTHER_EVENT, TimelineKind.PREGNANCY_ENTRY -> R.string.timeline_kind_event
+        TimelineKind.OTHER_EVENT -> R.string.timeline_kind_event
+        TimelineKind.PREGNANCY_ENTRY -> R.string.pregnancy_title
     }
 
 @get:DrawableRes
@@ -36,7 +30,8 @@ internal val TimelineKind.icon: Int
         TimelineKind.CLOTHING_SIZE -> R.drawable.ic_nav_wardrobe
         TimelineKind.MILESTONE -> R.drawable.ic_nav_milestones
         TimelineKind.CHILD_PHOTO -> R.drawable.ic_media_image
-        TimelineKind.OTHER_EVENT, TimelineKind.PREGNANCY_ENTRY -> R.drawable.ic_calendar_today
+        TimelineKind.OTHER_EVENT -> R.drawable.ic_calendar_today
+        TimelineKind.PREGNANCY_ENTRY -> R.drawable.ic_child_placeholder
     }
 
 /** What the timeline can be narrowed down to (TL-03). Several together show what any of them matches. */
@@ -46,6 +41,7 @@ internal enum class TimelineFilter(@param:StringRes val label: Int) {
     PHOTOS(R.string.timeline_filter_photos),
     SIZES(R.string.timeline_filter_sizes),
     EVENTS(R.string.timeline_filter_events),
+    PREGNANCY(R.string.pregnancy_title),
     ;
 
     fun matches(row: TimelineRow): Boolean = when (this) {
@@ -55,6 +51,7 @@ internal enum class TimelineFilter(@param:StringRes val label: Int) {
         PHOTOS -> row.kind == TimelineKind.CHILD_PHOTO || row.thumbnailAssetId != null
         SIZES -> row.kind == TimelineKind.CLOTHING_SIZE
         EVENTS -> row.kind == TimelineKind.OTHER_EVENT
+        PREGNANCY -> row.kind == TimelineKind.PREGNANCY_ENTRY
     }
 }
 
@@ -66,15 +63,21 @@ internal fun List<TimelineEntry>.usefulFilters(): List<TimelineFilter> =
 internal fun List<TimelineEntry>.narrowedTo(filters: Set<TimelineFilter>): List<TimelineEntry> =
     if (filters.isEmpty()) this else filter { entry -> filters.any { it.matches(entry.row) } }
 
-/** The entries of a calendar year, below their heading. */
-internal data class TimelineYear(val year: Int, val entries: List<TimelineEntry>)
+/** The entries of a calendar year, or of the pregnancy if [year] is null, below their heading. */
+internal data class TimelineYear(val year: Int?, val entries: List<TimelineEntry>)
 
-/** In the order of the entries: the newest year first. */
-internal fun List<TimelineEntry>.byYear(): List<TimelineYear> =
-    groupBy { it.row.date.year }.map { (year, entries) -> TimelineYear(year, entries) }
+/**
+ * In the order of the entries: the newest year first. The pregnancy comes after all years (PREG-09), so that
+ * the year of the birth is not divided, whatever its entries are dated.
+ */
+internal fun List<TimelineEntry>.byYear(): List<TimelineYear> {
+    val (ofPregnancy, others) = partition { it.row.kind == TimelineKind.PREGNANCY_ENTRY }
+    val years = others.groupBy { it.row.date.year }.map { (year, entries) -> TimelineYear(year, entries) }
+    return if (ofPregnancy.isEmpty()) years else years + TimelineYear(year = null, entries = ofPregnancy)
+}
 
 /** The position in the list of the heading of [year]; each heading is an item like its entries. */
-internal fun List<TimelineYear>.headingIndex(year: Int): Int =
+internal fun List<TimelineYear>.headingIndex(year: Int?): Int =
     takeWhile { it.year != year }.sumOf { it.entries.size + 1 }
 
 /** The child's ages in completed years during [year], until [today]; null for a year before the birth. */
