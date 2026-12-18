@@ -1,4 +1,4 @@
-package io.github.kebasaa.littlewardrobes.ui.growth
+package io.github.kebasaa.littlewardrobes.ui.common
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
@@ -39,6 +39,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.ui.growth.ageAt
+import io.github.kebasaa.littlewardrobes.ui.growth.formatDate
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle

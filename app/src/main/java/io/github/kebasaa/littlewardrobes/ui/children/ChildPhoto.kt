@@ -31,6 +31,7 @@ fun ChildPhotoSection(
     isNew: Boolean,
     hasFixedPhoto: Boolean,
     onPhotoChange: (assetId: String?) -> Unit,
+    onAddingChange: (Boolean) -> Unit,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -41,7 +42,7 @@ fun ChildPhotoSection(
         ChildAvatar(picture, size = 88.dp)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            ChildPhotoPicker(onPicked = { onPhotoChange(it.id) })
+            ChildPhotoPicker(onPicked = { onPhotoChange(it.id) }, onAddingChange = onAddingChange)
             if (hasFixedPhoto) {
                 TextButton(onClick = { onPhotoChange(null) }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(if (isNew) R.string.child_photo_remove else R.string.child_photo_newest))
@@ -69,10 +70,11 @@ fun ChildPhoto(picture: MediaAssetEntity, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ChildPhotoPicker(onPicked: (MediaAssetEntity) -> Unit) {
+private fun ChildPhotoPicker(onPicked: (MediaAssetEntity) -> Unit, onAddingChange: (Boolean) -> Unit) {
     MediaPickerButton(
         onAdded = { onPicked(it.last()) },
         multiple = false,
         allowVideo = false,
+        onImportingChange = onAddingChange,
     )
 }

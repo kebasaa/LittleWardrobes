@@ -54,9 +54,11 @@ class ClothingViewModel(
         children.child(childId).filterNotNull(),
         inventory.recordedSize(childId),
         inventory.sections(childId),
-        savedState.getStateFlow<String?>(SIZE, null),
+        savedState.getStateFlow<Pair<String, String?>?>(SIZE, null),
         savedState.getStateFlow(SEASON, Season.YEAR_ROUND),
-    ) { child, recordedSize, sections, chosenSize, chosenSeason ->
+    ) { child, recordedSize, sections, choice, chosenSeason ->
+        // A size recorded after the parents tapped one is the newer wish (GRO-06).
+        val chosenSize = choice?.takeIf { (_, recordedThen) -> recordedThen == recordedSize }?.first
         clothingOverview(slots.await(), child, recordedSize, sections, chosenSize, chosenSeason, today())
     }.distinctUntilChanged().shareIn(viewModelScope, SharingStarted.WhileSubscribed(), replay = 1)
 
@@ -78,7 +80,7 @@ class ClothingViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = null)
 
     fun selectSize(size: SizeSlot) {
-        savedState[SIZE] = size.key
+        savedState[SIZE] = size.key to state.value?.overview?.recordedSize
     }
 
     fun selectSeason(season: Season) {
@@ -90,6 +92,7 @@ class ClothingViewModel(
     fun changeWant(lineId: String, by: Int) = launchChange { inventory.changeWant(lineId, by) }
 
     companion object {
+        /** The size the parents tapped, with the latest recorded size at that moment. */
         private const val SIZE = "size"
         private const val SEASON = "season"
 

@@ -20,8 +20,8 @@ import io.github.kebasaa.littlewardrobes.data.repo.ClothingSizeRepository
 import io.github.kebasaa.littlewardrobes.data.repo.details
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlot
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
+import io.github.kebasaa.littlewardrobes.ui.common.dateProblem
 import io.github.kebasaa.littlewardrobes.ui.growth.SizeFormRoute
-import io.github.kebasaa.littlewardrobes.ui.growth.dateProblem
 import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
 import io.github.kebasaa.littlewardrobes.ui.inventory.startingSize
 import java.time.LocalDate

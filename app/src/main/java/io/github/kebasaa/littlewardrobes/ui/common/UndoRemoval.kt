@@ -1,4 +1,4 @@
-package io.github.kebasaa.littlewardrobes.ui.growth
+package io.github.kebasaa.littlewardrobes.ui.common
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope

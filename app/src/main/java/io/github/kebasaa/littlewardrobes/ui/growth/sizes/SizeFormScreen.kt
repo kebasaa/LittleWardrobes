@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
+import io.github.kebasaa.littlewardrobes.ui.common.DateField
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
-import io.github.kebasaa.littlewardrobes.ui.growth.DateField
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.SizeOption
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.SizeSelector
 

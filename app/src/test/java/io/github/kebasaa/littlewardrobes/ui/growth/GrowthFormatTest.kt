@@ -1,5 +1,7 @@
 package io.github.kebasaa.littlewardrobes.ui.growth
 
+import io.github.kebasaa.littlewardrobes.ui.common.DateProblem
+import io.github.kebasaa.littlewardrobes.ui.common.dateProblem
 import java.time.LocalDate
 import java.util.Locale
 import org.junit.After

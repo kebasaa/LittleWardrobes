@@ -19,6 +19,8 @@ data class ClothingOverview(
     /** The seasons shown for [size]. */
     val seasons: List<SeasonOption>,
     val season: Season,
+    /** The latest size the parents recorded, null without one. */
+    val recordedSize: String?,
 )
 
 /** Shown only with the four-season view or if they hold lines (SEA-02). */
@@ -69,5 +71,6 @@ internal fun clothingOverview(
         size = size,
         seasons = seasons,
         season = if (seasons.any { it.season == chosenSeason }) chosenSeason else Season.YEAR_ROUND,
+        recordedSize = recordedSize,
     )
 }

@@ -54,6 +54,8 @@ import io.github.kebasaa.littlewardrobes.domain.ids.uuidV7
  * granted (`MediaStore.ACTION_IMAGE_CAPTURE` of Android): ask for it here then.
  *
  * @param multiple whether several files can be chosen at once.
+ * @param onImportingChange whether files are being added. [onAdded] has not got them until then, so
+ *   a form saved in the meantime would lose them: disable its "Save" button.
  */
 @Composable
 fun MediaPickerButton(
@@ -63,6 +65,7 @@ fun MediaPickerButton(
     multiple: Boolean = true,
     allowVideo: Boolean = role == MediaRole.PICTURE,
     enabled: Boolean = true,
+    onImportingChange: (Boolean) -> Unit = {},
 ) {
     val store = appContainer().mediaStore
     // A screen can have several of these buttons, each with its own import.
@@ -78,6 +81,11 @@ fun MediaPickerButton(
             currentOnAdded(added)
         }
     }
+
+    // Until the files have been handed over, not only until they are stored.
+    val importing = state.isImporting || state.added.isNotEmpty()
+    val currentOnImportingChange by rememberUpdatedState(onImportingChange)
+    LaunchedEffect(importing) { currentOnImportingChange(importing) }
 
     // Saved, because Android may end the app while the camera is open.
     var capture by rememberSaveable { mutableStateOf<String?>(null) }

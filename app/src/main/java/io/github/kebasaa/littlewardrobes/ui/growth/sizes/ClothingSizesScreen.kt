@@ -31,12 +31,12 @@ import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ClothingSizeRepository
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlot
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
+import io.github.kebasaa.littlewardrobes.ui.common.Removal
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
+import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
 import io.github.kebasaa.littlewardrobes.ui.growth.AddButton
 import io.github.kebasaa.littlewardrobes.ui.growth.EmptyHistory
-import io.github.kebasaa.littlewardrobes.ui.growth.Removal
 import io.github.kebasaa.littlewardrobes.ui.growth.SizeFormRoute
-import io.github.kebasaa.littlewardrobes.ui.growth.UndoRemoval
 import io.github.kebasaa.littlewardrobes.ui.growth.dateAndAge
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.HistoryRow
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.sizeLabel

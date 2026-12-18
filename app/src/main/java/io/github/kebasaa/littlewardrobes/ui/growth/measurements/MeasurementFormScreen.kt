@@ -37,11 +37,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
+import io.github.kebasaa.littlewardrobes.ui.common.DateField
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
 import io.github.kebasaa.littlewardrobes.ui.common.media.GalleryItem
 import io.github.kebasaa.littlewardrobes.ui.common.media.MediaGallery
 import io.github.kebasaa.littlewardrobes.ui.common.media.MediaPickerButton
-import io.github.kebasaa.littlewardrobes.ui.growth.DateField
 import io.github.kebasaa.littlewardrobes.ui.growth.formatDate
 import io.github.kebasaa.littlewardrobes.ui.growth.formatNumber
 import io.github.kebasaa.littlewardrobes.ui.growth.numberCharacters
@@ -74,6 +74,7 @@ fun MeasurementFormScreen(
         val photos by viewModel.photos.collectAsStateWithLifecycle()
         val scroll = rememberScrollState()
         val today = rememberToday()
+        var addingPhotos by remember { mutableStateOf(false) }
         // What has to be filled in is at the top; show it if it is missing.
         LaunchedEffect(viewModel.failedSaves) {
             if (viewModel.failedSaves > 0) scroll.animateScrollTo(0)
@@ -111,9 +112,15 @@ fun MeasurementFormScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
             )
-            MeasurementPhotos(form = form, photos = photos, onEdit = viewModel::edit)
+            MeasurementPhotos(
+                form = form,
+                photos = photos,
+                onEdit = viewModel::edit,
+                onAddingChange = { addingPhotos = it },
+            )
             Button(
                 onClick = viewModel::save,
+                enabled = !addingPhotos,
                 modifier = Modifier
                     .padding(16.dp)
                     .fillMaxWidth()
@@ -238,6 +245,7 @@ private fun MeasurementPhotos(
     form: MeasurementForm,
     photos: List<GalleryItem>,
     onEdit: ((MeasurementForm) -> MeasurementForm) -> Unit,
+    onAddingChange: (Boolean) -> Unit,
 ) {
     MediaGallery(
         items = photos,
@@ -260,5 +268,6 @@ private fun MeasurementPhotos(
         onAdded = { added -> onEdit { form -> form.withPhotos(added.map { it.id }) } },
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         allowVideo = false,
+        onImportingChange = onAddingChange,
     )
 }

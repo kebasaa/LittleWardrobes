@@ -93,6 +93,7 @@ fun ChildFormScreen(
         val picture by viewModel.picture.collectAsStateWithLifecycle()
         val scroll = rememberScrollState()
         val today = rememberToday()
+        var addingPhoto by remember { mutableStateOf(false) }
         // What has to be filled in is at the top; show it if it is missing.
         val requiredMissing = viewModel.showErrors && (!form.isBirthDateValid(today) || form.gender == null)
         LaunchedEffect(requiredMissing) {
@@ -115,9 +116,11 @@ fun ChildFormScreen(
                 isNew = viewModel.isNew,
                 showErrors = viewModel.showErrors,
                 onEdit = viewModel::edit,
+                onAddingPhotoChange = { addingPhoto = it },
             )
             Button(
                 onClick = viewModel::save,
+                enabled = !addingPhoto,
                 modifier = Modifier
                     .padding(horizontal = 16.dp, vertical = 16.dp)
                     .fillMaxWidth()
@@ -140,12 +143,14 @@ private fun ChildFormFields(
     isNew: Boolean,
     showErrors: Boolean,
     onEdit: ((ChildForm) -> ChildForm) -> Unit,
+    onAddingPhotoChange: (Boolean) -> Unit,
 ) {
     ChildPhotoSection(
         picture = picture,
         isNew = isNew,
         hasFixedPhoto = form.photoAssetId != null,
         onPhotoChange = { assetId -> onEdit { it.copy(photoAssetId = assetId) } },
+        onAddingChange = onAddingPhotoChange,
     )
     OutlinedTextField(
         value = form.name,

@@ -220,6 +220,21 @@ class GrowthScreenTest {
         }
     }
 
+    /** Also if the parents looked at another size in the wardrobe before. */
+    @Test
+    fun aNewSizeWinsOverAnEarlierTapInTheWardrobe() {
+        val anna = app.addChild("Anna").id
+        app.addSize(anna, day, "eu68")
+        start {
+            compose.waitForWardrobe().performClick()
+            compose.waitFor(size("62", "1–3 months")).performClick()
+            compose.waitFor(size("62", "1–3 months") and isSelected())
+
+            app.addSize(anna, day.plusMonths(2), "eu74")
+            compose.waitFor(size("74", "6–9 months") and isSelected()).assertIsDisplayed()
+        }
+    }
+
     @Test
     fun aSizeIsRemovedAndBroughtBack() {
         val anna = app.addChild("Anna").id

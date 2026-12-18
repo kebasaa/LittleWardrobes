@@ -4,9 +4,9 @@ import io.github.kebasaa.littlewardrobes.data.db.LinkedMedia
 import io.github.kebasaa.littlewardrobes.data.db.LocalDateSerializer
 import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
 import io.github.kebasaa.littlewardrobes.data.repo.MeasurementDetails
+import io.github.kebasaa.littlewardrobes.ui.common.dateProblem
 import io.github.kebasaa.littlewardrobes.ui.common.media.GalleryItem
 import io.github.kebasaa.littlewardrobes.ui.common.media.asGalleryItem
-import io.github.kebasaa.littlewardrobes.ui.growth.dateProblem
 import io.github.kebasaa.littlewardrobes.ui.growth.formatNumber
 import io.github.kebasaa.littlewardrobes.ui.growth.parseNumber
 import java.time.LocalDate
