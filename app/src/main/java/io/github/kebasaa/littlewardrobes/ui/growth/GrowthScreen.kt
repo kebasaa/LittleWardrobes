@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +51,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.MeasurementRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.children.ChildFormRoute
+import io.github.kebasaa.littlewardrobes.ui.common.AddButton
 import io.github.kebasaa.littlewardrobes.ui.common.Removal
 import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.BirthRow
@@ -311,15 +311,4 @@ internal fun EmptyHistory(
         Spacer(Modifier.height(24.dp))
         Button(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(button) }
     }
-}
-
-/** The floating button over a history that has entries already. */
-@Composable
-internal fun AddButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    ExtendedFloatingActionButton(
-        text = { Text(text) },
-        icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
-        onClick = onClick,
-        modifier = modifier,
-    )
 }

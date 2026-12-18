@@ -99,8 +99,10 @@ private fun TextDialog(
     val focus = remember { FocusRequester() }
     AlertDialog(
         onDismissRequest = onDismiss,
-        // A tap beside the dialog would lose what was typed.
-        properties = DialogProperties(dismissOnClickOutside = false),
+        // A tap beside the dialog would lose what was typed. The width is the dialog's own: with the one of the
+        // platform, a text field in a dialog never comes to rest in the tests (robolectric/robolectric#8460).
+        properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false),
+        modifier = Modifier.padding(horizontal = 24.dp),
         title = { Text(title) },
         text = {
             // Scrolls if the keyboard and large text leave little room.

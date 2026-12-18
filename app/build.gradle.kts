@@ -90,6 +90,10 @@ ksp {
 
 // Robolectric on Java 17+ needs these (robolectric.org, "Getting Started").
 tasks.withType<Test>().configureEach {
+    // Gradle gives the test process 512 MB, too little for the Compose tests under Robolectric. What they leave
+    // in memory adds up from class to class, so a new process takes over now and then.
+    maxHeapSize = "2g"
+    forkEvery = 40
     jvmArgs(
         "--add-opens=java.base/java.lang=ALL-UNNAMED",
         "--add-opens=java.base/java.util=ALL-UNNAMED",

@@ -15,7 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import io.github.kebasaa.littlewardrobes.R
-import io.github.kebasaa.littlewardrobes.ui.growth.AddButton
+import io.github.kebasaa.littlewardrobes.ui.common.AddButton
 
 /** The floating button of the timeline, for what has no place in another section. */
 @Composable

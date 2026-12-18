@@ -47,13 +47,13 @@ import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyEntry
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
+import io.github.kebasaa.littlewardrobes.ui.common.AddButton
 import io.github.kebasaa.littlewardrobes.ui.common.EstimateText
 import io.github.kebasaa.littlewardrobes.ui.common.Removal
 import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
 import io.github.kebasaa.littlewardrobes.ui.common.media.GalleryItem
 import io.github.kebasaa.littlewardrobes.ui.common.media.MediaGallery
 import io.github.kebasaa.littlewardrobes.ui.common.media.asGalleryItem
-import io.github.kebasaa.littlewardrobes.ui.growth.AddButton
 import io.github.kebasaa.littlewardrobes.ui.growth.formatDate
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.entry.label
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.entry.valueLines

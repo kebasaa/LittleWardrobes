@@ -59,9 +59,9 @@ import io.github.kebasaa.littlewardrobes.data.repo.MilestoneRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
 import io.github.kebasaa.littlewardrobes.data.repo.achieved
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneCatalogue
+import io.github.kebasaa.littlewardrobes.ui.common.AddButton
 import io.github.kebasaa.littlewardrobes.ui.common.Removal
 import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
-import io.github.kebasaa.littlewardrobes.ui.growth.AddButton
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.CategoryHeader
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryAction
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryMenu

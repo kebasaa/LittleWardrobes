@@ -7,18 +7,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.ui.common.AddButton
 
 /**
  * In place of the lines while there are none: says what belongs here and leads to the catalogue.
@@ -60,10 +58,5 @@ internal fun EmptyInventory(illustration: String, text: String, onAddItems: (() 
 /** The floating button over a list that has lines already. */
 @Composable
 internal fun AddItemsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    ExtendedFloatingActionButton(
-        text = { Text(stringResource(R.string.inventory_add_items)) },
-        icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
-        onClick = onClick,
-        modifier = modifier,
-    )
+    AddButton(text = stringResource(R.string.inventory_add_items), onClick = onClick, modifier = modifier)
 }
