@@ -20,6 +20,7 @@ rest is listed with the reason.
 |---|---|---|---|
 | `cdc_ltsae_2022` | CDC, "Learn the Signs. Act Early." milestone checklists | US Government work, free to use with attribution and a notice | **Bundled** as `MOST_BY` |
 | `who_mgrs_2006` | WHO Motor Development Study (MGRS), 2006 | © Taylor & Francis; WHO pages: non-commercial use only | **Bundled** as `WINDOW`: the bare numbers, by decision of the publisher |
+| `ertem_2018` | Ertem et al. 2018, Lancet Global Health | CC BY 4.0 | **Bundled** as `MEDIAN_ONLY`, 19 milestones |
 | `who_gsed_2023` | WHO Global Scales for Early Development, v1.0 | CC BY-NC-SA 3.0 IGO | **Not bundled**: not compatible with the GPL |
 | `wordbank` | Wordbank (MacArthur-Bates CDI data) | CC BY 4.0, some datasets CC BY-NC 4.0 | **Not bundled**: no published value that fits |
 
@@ -152,8 +153,7 @@ is on two lists in similar words (eating with the fingers), the earlier one is u
 | `cognitive.count_to_ten` | 60 | Counts to 10 |
 
 **Without a value from any source:**
-`gross.roll_back_to_tummy`, `gross.belly_crawl`, `gross.pedal`, `fine.use_scissors`, `language.first_sentence`,
-`cognitive.use_potty`, `cognitive.brush_teeth`.
+`gross.roll_back_to_tummy`, `gross.belly_crawl`, `gross.pedal`, `fine.use_scissors`, `cognitive.use_potty`, `cognitive.brush_teeth`.
 
 ## WHO Motor Development Study: `who_mgrs_2006`
 
@@ -222,11 +222,51 @@ milestone such as the first word is reached. Such an age would be our own calcul
 [calls its curves](https://langcog.github.io/wordbank-datapage/norms.html) a description of a convenience
 sample and not norms. **Option:** a separate feature that compares the number of words.
 
-## Found on the way, not bundled
+## Ertem et al.: `ertem_2018`
 
-Ertem et al. (2018). Similarities and differences in child development from birth to age 3 years by sex and
-across four countries. Lancet Global Health 6(3), e279-e291,
-https://doi.org/10.1016/S2214-109X(18)30003-2. CC BY 4.0, so compatible with the GPL. Table 2 gives the median
-age for 106 milestones of healthy children in Argentina, India, South Africa and Turkey, in all domains,
-also for boys and girls. It would be `MEDIAN_ONLY`. Not one of the sources planned in B6, so not used
-without a decision.
+Ertem IO, Krishnamurthy V, Mulaudzi MC, et al. (2018). Similarities and differences in child development from
+birth to age 3 years by sex and across four countries: a cross-sectional, observational study. Lancet Global
+Health 6(3), e279-e291, https://doi.org/10.1016/S2214-109X(18)30003-2. Not one of the sources planned in B6;
+added on 2026-12-18 by decision of the user.
+
+**Terms.** "Copyright © The Author(s). Published by Elsevier Ltd. This is an Open Access article under the CC BY
+4.0 license." (page e279). CC BY 4.0 is
+[compatible with the GPL](https://www.gnu.org/licenses/license-list.html#ccby). It asks for the authors, the
+source, the licence and a note of changes: the string `milestone_source_note_ertem_2018`.
+
+**What the values mean.** Medians of 4949 healthy children in Argentina, India, South Africa and Turkey, from
+interviews with their caregivers. Half of the children do it earlier, half later. The paper gives no
+percentiles for the range of children: the intervals in its Table 2 say how exact the median is. They must
+not be shown as a window, so they are not in the file.
+
+**Changed here:** a selection. Taken from Table 2 (pages e284 to e287), column "Total", unchanged, if
+
+- the milestone means the same as ours, and
+- the paper marks no difference between sexes or countries for it. With such a mark one median does not stand
+  for all (taking off clothes: 9 months in South Africa, 24 in Argentina).
+
+Left out for the meaning, for example: "one meaningful word" (may be a name for a parent, ours may not),
+"stands alone momentarily" (ours is for several seconds) and "toilet trained during the day" (ours is using the
+potty at all).
+
+| Key | Median (months) | No. in Table 2 | The study's milestone, in our words |
+|---|---|---|---|
+| `gross.head_steady` | 2.1 | 45 | Head held steady and upright |
+| `gross.sit_alone` | 6.5 | 50 | Sitting without support |
+| `gross.pull_to_stand` | 8.5 | 51 | Pulling up to stand by holding on |
+| `gross.walk_holding` | 9.7 | 52 | Walking while holding on |
+| `gross.walk_alone` | 12.9 | 54 | Walking alone |
+| `gross.kick_ball` | 13.9 | 55 | Kicking a ball or something else |
+| `fine.pass_hands` | 5.6 | 63 | Moving objects from hand to hand |
+| `fine.pincer_grip` | 9.4 | 65 | Picking up small things with thumb and index finger only |
+| `fine.scribble` | 13.5 | 66 | Scribbling, pencil or stick held in any way |
+| `language.coo` | 1.1 | 3 | Vowel sounds |
+| `language.babble` | 6.3 | 7 | Repeating syllables |
+| `language.two_words` | 21.1 | 17 | Two-word sentences |
+| `language.first_sentence` | 24.9 | 19 | Sentences of at least three words |
+| `social.first_smile` | 0.6 | 70 | Smiling back when a caregiver approaches playfully |
+| `social.laugh` | 2.8 | 4 | Laughing aloud |
+| `social.shy_with_strangers` | 6.0 | 75 | Recognising strangers: caution, shyness, turning away |
+| `cognitive.explore_mouth` | 3.6 | 83 | Bringing toys or objects to the mouth |
+| `cognitive.discover_hands` | 3.9 | 84 | Looking at their own hands |
+| `cognitive.finger_feed` | 8.6 | 98 | Feeding themselves with the fingers |

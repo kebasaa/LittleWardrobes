@@ -144,13 +144,32 @@ class MilestoneCatalogueTest {
         )
     }
 
-    /** Two sources about the same milestone stay two references of different kinds. */
+    /** Three sources about the same milestone stay three references of different kinds. */
     @Test
-    fun walkingAloneHasAWindowAndAMostByAge() {
-        val (first, second) = catalogue.references("gross.walk_alone", ReferenceSex.BOTH)
+    fun walkingAloneHasOneReferenceOfEachKind() {
+        val (first, second, third) = catalogue.references("gross.walk_alone", ReferenceSex.BOTH)
 
         assertTrue(first is MilestoneReference.Window)
         assertTrue(second is MilestoneReference.MostBy)
+        assertTrue(third is MilestoneReference.MedianOnly)
+    }
+
+    /** The paper's intervals say how exact a median is, so there is nothing to show as a range. */
+    @Test
+    fun ertemValuesAreOnlyMedians() {
+        val ertem = catalogue.references.filter { it.sourceId == "ertem_2018" }
+
+        assertTrue(ertem.isNotEmpty())
+        ertem.forEach { reference ->
+            reference as MilestoneReference.MedianOnly
+            assertEquals(MilestoneSex.ALL, reference.sex)
+            val row = "| `${reference.milestoneKey}` | ${reference.medianMonths} |"
+            assertTrue("SOURCES.md has no $row", row in sources)
+        }
+        assertEquals(
+            listOf(MilestoneReference.MedianOnly("language.first_sentence", "ertem_2018", MilestoneSex.ALL, 24.9)),
+            catalogue.references("language.first_sentence", ReferenceSex.BOTH),
+        )
     }
 
     private fun usedTwice(texts: List<String>): Set<String> =

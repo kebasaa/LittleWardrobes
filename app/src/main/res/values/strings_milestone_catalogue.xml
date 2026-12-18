@@ -12,6 +12,8 @@
     <string name="milestone_source_note_who_mgrs_2006">Ages from: WHO Multicentre Growth Reference Study Group. WHO Motor Development Study: Windows of achievement for six gross motor development milestones. Acta Paediatrica Supplement 2006;450:86–95. Names and descriptions are our own. The World Health Organization does not endorse this app.</string>
     <string name="milestone_source_cdc_ltsae_2022">CDC “Learn the Signs. Act Early.”</string>
     <string name="milestone_source_note_cdc_ltsae_2022">Ages from the milestone checklists of “Learn the Signs. Act Early.”, developed by the US Centers for Disease Control and Prevention (CDC) and available free of charge at cdc.gov/act-early. Names and descriptions are our own. Using this material does not mean that the CDC, the US Department of Health and Human Services or the US Government endorses this app.</string>
+    <string name="milestone_source_ertem_2018">Ertem et al. 2018</string>
+    <string name="milestone_source_note_ertem_2018">Median ages from: Ertem IO, Krishnamurthy V, Mulaudzi MC, et al. Similarities and differences in child development from birth to age 3 years by sex and across four countries: a cross-sectional, observational study. Lancet Global Health 2018;6:e279–e291, doi.org/10.1016/S2214-109X(18)30003-2. © The Authors, licence CC BY 4.0 (creativecommons.org/licenses/by/4.0). This app shows a selection of the medians for all children. Names and descriptions are our own. The authors do not endorse this app.</string>
 
     <!-- Gross motor -->
     <string name="milestone_gross_head_lift">Lifting the head</string>
