@@ -1,6 +1,8 @@
 package io.github.kebasaa.littlewardrobes.ui.pregnancy.wardrobe
 
+import androidx.activity.compose.setContent
 import androidx.annotation.StringRes
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -33,9 +35,11 @@ import io.github.kebasaa.littlewardrobes.ui.children.addChild
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
+import io.github.kebasaa.littlewardrobes.ui.inventory.InventoryLinks
 import io.github.kebasaa.littlewardrobes.ui.inventory.addClothes
 import io.github.kebasaa.littlewardrobes.ui.inventory.essentials.addEssential
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.addPregnancy
+import io.github.kebasaa.littlewardrobes.ui.theme.LittleWardrobesTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -328,5 +332,40 @@ class BabyWardrobeTest {
         runBlocking { app.container.children.unarchive(baby(id, 1)) }
         assertEquals(listOf(null, "Mia"), wardrobes(id).map { it.baby.name })
         assertEquals(listOf(4, 4), wardrobes(id).map { it.neededCount })
+    }
+
+    /** The card alone: the rest of the page does not matter here. */
+    @Test
+    fun theCardLeadsToTheWardrobeOfBabyTwoIfBabyOneIsSetAside() {
+        app.addChild("Anna") // The app then starts with the selection, not on the page of the pregnancy.
+        val id = app.addPregnancy(twins)
+        app.addClothes(baby(id, 1), "clothing.sleepsuit_footed", have = 1, want = 3, sizeKey = "eu56")
+        fillWardrobe(baby(id, 2))
+        runBlocking { app.container.children.archive(baby(id, 1)) }
+        val opened = mutableStateOf<Any?>(null)
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.setContent {
+                    LittleWardrobesTheme {
+                        when (val route = opened.value) {
+                            is BabyWardrobeRoute -> BabyWardrobeScreen(
+                                childId = route.childId,
+                                links = InventoryLinks(onStillNeeded = {}),
+                                onOptions = {},
+                                onBack = {},
+                            )
+                            else -> WardrobeCard(id, onOpen = { opened.value = it })
+                        }
+                    }
+                }
+            }
+            // One row, so it needs no name.
+            compose.waitFor(hasText(needed(4)) and hasClickAction()).assertIsDisplayed()
+            compose.onNode(button(R.string.pregnancy_wardrobe)).performClick()
+
+            compose.waitFor(hasText("4/6")).assertIsDisplayed()
+            compose.onNode(hasText(text(R.string.pregnancy_wardrobe_of, "Mia"))).assertIsDisplayed()
+            assertEquals(BabyWardrobeRoute(baby(id, 2)), opened.value)
+        }
     }
 }
