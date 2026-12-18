@@ -25,6 +25,8 @@ sealed interface Profile {
 data class ChildProfile(
     val child: ChildEntity,
     override val picture: MediaAssetEntity?,
+    /** How many babies the linked pregnancy has; 1 without a pregnancy. */
+    val babyCount: Int = 1,
 ) : Profile {
     override val key: ProfileKey get() = ProfileKey(ProfileKind.CHILD, child.id)
 }
@@ -44,10 +46,10 @@ class ProfileRepository(
     private val repository: ChildRepository,
     private val store: CurrentProfileStore,
 ) {
-    /** The children in the parents' order, with their pictures. */
-    val children: Flow<List<ChildProfile>> = repository.children.withPictures()
+    /** The children in the parents' order, with what is needed to show them. */
+    val children: Flow<List<ChildProfile>> = profilesOf(repository.children)
 
-    val archivedChildren: Flow<List<ChildProfile>> = repository.archivedChildren.withPictures()
+    val archivedChildren: Flow<List<ChildProfile>> = profilesOf(repository.archivedChildren)
 
     /** Emits for the first time when everything has been read, never a half-empty list. */
     val state: Flow<ProfilesState> =
@@ -64,12 +66,20 @@ class ProfileRepository(
 
     suspend fun select(key: ProfileKey) = store.set(key)
 
+    private fun profilesOf(list: Flow<List<ChildEntity>>): Flow<List<ChildProfile>> =
+        combine(withPictures(list), repository.babyCounts) { profiles, babyCounts ->
+            profiles.map { it.copy(babyCount = babyCounts[it.child.pregnancyId] ?: 1) }
+        }.distinctUntilChanged()
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun Flow<List<ChildEntity>>.withPictures(): Flow<List<ChildProfile>> = flatMapLatest { list ->
-        if (list.isEmpty()) {
-            flowOf(emptyList<ChildProfile>())
-        } else {
-            combine(list.map { child -> repository.picture(child.id).map { ChildProfile(child, it) } }) { it.toList() }
+    private fun withPictures(list: Flow<List<ChildEntity>>): Flow<List<ChildProfile>> =
+        list.flatMapLatest { children ->
+            if (children.isEmpty()) {
+                flowOf(emptyList<ChildProfile>())
+            } else {
+                combine(children.map { child -> repository.picture(child.id).map { ChildProfile(child, it) } }) {
+                    it.toList()
+                }
+            }
         }
-    }
 }

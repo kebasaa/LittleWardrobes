@@ -6,7 +6,10 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.kebasaa.littlewardrobes.data.db.AppDatabaseRule
+import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.Gender
+import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntity
+import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
 import java.io.File
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
@@ -102,6 +105,22 @@ class ProfileRepositoryTest {
 
         children.unarchive(c)
         assertEquals(c, currentId())
+    }
+
+    /** "Baby" becomes "Baby 1" when a second baby is added to the pregnancy. */
+    @Test
+    fun aChildKnowsHowManyBabiesThePregnancyHas() = runBlocking {
+        suspend fun babyCounts() = profiles.children.first().map { it.babyCount }
+        phone.writer.add(phone.tables.pregnancies, PregnancyEntity("p"))
+        phone.writer.add(
+            phone.tables.children,
+            ChildEntity(FixedIds.expectedBaby("p", 1), birthDate = details.birthDate, pregnancyId = "p", babyIndex = 1),
+        )
+        children.create(details)
+        assertEquals(listOf(1, 1), babyCounts())
+
+        phone.writer.update(phone.tables.pregnancies, "p") { it.copy(babyCount = 2) }
+        assertEquals(listOf(2, 1), babyCounts())
     }
 
     @Test

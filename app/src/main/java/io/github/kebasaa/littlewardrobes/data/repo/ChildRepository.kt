@@ -14,6 +14,7 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 
 /** What the parents enter about a child (CHD-02…CHD-05). */
@@ -46,6 +47,10 @@ class ChildRepository(
 
     /** The child's fixed photo, else the newest picture, else null (CHD-08). */
     fun picture(childId: String): Flow<MediaAssetEntity?> = database.pictureDao().observeByChild(childId)
+
+    /** The number of babies of every pregnancy, by its ID: twins without a name are numbered. */
+    val babyCounts: Flow<Map<String, Int>> = database.pregnancyDao().observeAll()
+        .map { pregnancies -> pregnancies.associate { it.id to it.babyCount } }
 
     /** A photo chosen in the form but not saved yet. */
     fun photo(assetId: String): Flow<MediaAssetEntity?> = database.mediaAssetDao().observeById(assetId)

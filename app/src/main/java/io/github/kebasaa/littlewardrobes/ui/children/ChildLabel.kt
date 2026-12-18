@@ -21,10 +21,21 @@ import java.time.LocalDate
 /**
  * What a child is called (CHD-06, PREG-14): the name; without one "Baby" if the profile began as a
  * pregnancy, else gender and age ("Girl, 14 months"). Only for display, never stored.
+ *
+ * With several babies in the pregnancy ([babyCount]) it is "Baby 1", "Baby 2", by `babyIndex`. So
+ * "Baby" becomes "Baby 1" when a second one is added, and giving one of them a name does not
+ * renumber the others.
  */
-fun childLabel(resources: Resources, child: ChildEntity, today: LocalDate): String {
+fun childLabel(resources: Resources, child: ChildEntity, babyCount: Int, today: LocalDate): String {
     if (!child.name.isNullOrBlank()) return child.name
-    if (child.beganAsPregnancy()) return resources.getString(R.string.child_label_baby)
+    if (child.beganAsPregnancy()) {
+        val number = child.babyIndex ?: 1
+        return if (babyCount > 1 || number > 1) {
+            resources.getString(R.string.child_label_baby_number, number)
+        } else {
+            resources.getString(R.string.child_label_baby)
+        }
+    }
     val gender = resources.getString(
         when (child.gender) {
             Gender.GIRL -> R.string.child_label_girl
@@ -63,12 +74,13 @@ fun ChildEntity.beganAsPregnancy(): Boolean {
 }
 
 @Composable
-fun childLabel(child: ChildEntity): String = childLabel(LocalResources.current, child, rememberToday())
+fun childLabel(profile: ChildProfile): String =
+    childLabel(LocalResources.current, profile.child, profile.babyCount, rememberToday())
 
 /** What a profile is called in the selection, the switcher and the top bar. */
 @Composable
 fun profileLabel(profile: Profile): String = when (profile) {
-    is ChildProfile -> childLabel(profile.child)
+    is ChildProfile -> childLabel(profile)
 }
 
 /** The line below [profileLabel]: a child's age, unless the label says it already. */
