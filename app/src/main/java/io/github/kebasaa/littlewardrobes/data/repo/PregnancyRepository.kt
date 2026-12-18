@@ -38,12 +38,17 @@ data class PregnancyDetails(
     @Serializable(with = LocalDateSerializer::class) val dueDate: LocalDate? = null,
     val dueDateBasis: DueDateBasis? = null,
     val babyCount: Int = 1,
-    /** The names of the babies, the first one for baby 1. Those left out have none. */
+    /** The names of the babies, in the order of [babyNumbers]. Those left out have none. */
     val names: List<String?> = emptyList(),
     val note: String? = null,
+    /** The numbers of the babies the parents have set aside. */
+    val setAside: Set<Int> = emptySet(),
 ) {
-    /** @param index from 1. */
-    fun nameOf(index: Int): String? = names.getOrNull(index - 1)
+    /** The babies that are counted: the first [babyCount] numbers from 1 that are not [setAside]. */
+    val babyNumbers: List<Int>
+        get() = generateSequence(1) { it + 1 }.filter { it !in setAside }.take(babyCount).toList()
+
+    fun nameOf(number: Int): String? = names.getOrNull(babyNumbers.indexOf(number))
 }
 
 /** What is in the record of [PregnancyProfile]. */
@@ -54,6 +59,7 @@ val PregnancyProfile.details: PregnancyDetails
         babyCount = names.size,
         names = names,
         note = pregnancy.note,
+        setAside = (1..(babyNumbers.maxOrNull() ?: 0)).toSet() - babyNumbers.toSet(),
     )
 
 /** The values of one baby in an entry, as entered and never assessed (PREG-05, PREG-12). */
@@ -112,8 +118,9 @@ data class EntryMediaChanges(
  * The pregnancies with their entries, and the profiles of the expected babies (work_plan.md B11).
  *
  * `Pregnancy.babyCount` says how many babies there are. Each has a `Child` row with the ID
- * `FixedIds.expectedBaby(pregnancyId, index)`, so two phones always mean the same row. One that is no
- * longer counted is archived with all its inventory, and comes back if the number is raised again.
+ * `FixedIds.expectedBaby(pregnancyId, index)`, so two phones always mean the same row. If the number is
+ * lowered, the parents choose which baby is set aside: its row is archived with all its inventory, and
+ * comes back if the number is raised again. Which babies are counted is in [countedBabies].
  */
 class PregnancyRepository(
     private val database: AppDatabase,
@@ -180,8 +187,8 @@ class PregnancyRepository(
                     sortOrder = last + 1,
                 ),
             )
-            for (index in 1..details.babyCount) {
-                addBaby(added.id, index, details.nameOf(index), genders.getOrNull(index - 1) ?: Gender.NEUTRAL)
+            details.babyNumbers.forEachIndexed { position, number ->
+                addBaby(added.id, number, details.nameOf(number), genders.getOrNull(position) ?: Gender.NEUTRAL)
             }
             added
         }
@@ -208,14 +215,21 @@ class PregnancyRepository(
                 )
             }
             if (saved != null && saved.status != PregnancyStatus.BORN) {
-                if (after.babyCount != before.babyCount) {
-                    for (index in 1..saved.babyCount) addBaby(id, index, after.nameOf(index))
+                if (after.babyNumbers != before.babyNumbers) {
+                    for (number in after.babyNumbers) {
+                        addBaby(id, number, after.nameOf(number))
+                        setCounted(id, number, isCounted = true)
+                    }
+                    for (number in before.babyNumbers - after.babyNumbers.toSet()) {
+                        setCounted(id, number, isCounted = false)
+                    }
+                    // For a baby that another phone has added since the form was opened.
+                    alignBabies(saved)
                 }
-                alignBabies(saved)
-                for (index in 1..after.babyCount) {
-                    val name = after.nameOf(index)
-                    if (name != before.nameOf(index)) {
-                        writer.update(tables.children, FixedIds.expectedBaby(id, index)) { it.copy(name = name) }
+                for (number in after.babyNumbers) {
+                    val name = after.nameOf(number)
+                    if (name != before.nameOf(number)) {
+                        writer.update(tables.children, FixedIds.expectedBaby(id, number)) { it.copy(name = name) }
                     }
                 }
             }
@@ -224,13 +238,16 @@ class PregnancyRepository(
     }
 
     /**
-     * Brings the profiles of the expected babies in line with the number of babies. Needed after a
-     * merge: if one phone lowered the number and the other one raised it, the later number counts, but
-     * the profile of a baby may still be archived, or still be there.
+     * Brings the profiles of the expected babies in line with the number of babies, as [countedBabies]
+     * says. Needed after a merge: if both phones changed the number, the later one counts, but the
+     * profiles may have been archived for the other one. Both phones come to the same result.
      *
-     * It changes nothing but `archivedAt`, and nothing at all if everything fits. So it can run as
-     * often as needed, also while a sync has brought only a part of the rows. It adds no profile: the
-     * phone that raised the number has done so, and an empty one added here could hide its name.
+     * Only to be called once **all** changes have arrived: while some are missing, it could set aside
+     * another baby than the parents chose. Until it has run, [PregnancyProfile.babyNumbers] is right
+     * already.
+     *
+     * It changes nothing but `archivedAt`, and nothing at all if everything fits. It adds no profile:
+     * the phone that raised the number has done so, and an empty one added here could hide its name.
      */
     suspend fun alignBabies(pregnancyId: String) {
         writer.transaction {
@@ -345,15 +362,24 @@ class PregnancyRepository(
     /** Called inside a transaction, where only single rows can be read. */
     private suspend fun alignBabies(pregnancy: PregnancyEntity) {
         if (pregnancy.status == PregnancyStatus.BORN) return
-        for (index in 1..maxOf(MAX_BABIES, pregnancy.babyCount)) {
-            // Whole milliseconds, as they are stored.
-            val now = Instant.ofEpochMilli(System.currentTimeMillis())
-            writer.update(tables.children, FixedIds.expectedBaby(pregnancy.id, index)) { baby ->
-                when {
-                    baby.birthDate != null -> baby
-                    index <= pregnancy.babyCount -> baby.copy(archivedAt = null)
-                    else -> baby.copy(archivedAt = baby.archivedAt ?: now)
-                }
+        val babies = (1..maxOf(MAX_BABIES, pregnancy.babyCount))
+            .mapNotNull { tables.children.dao.findById(FixedIds.expectedBaby(pregnancy.id, it)) }
+            .filter { it.sync.deletedAt == null }
+        val counted = countedBabies(babies, pregnancy.babyCount)
+        for (number in babies.mapNotNull { it.babyIndex }) {
+            setCounted(pregnancy.id, number, isCounted = number in counted)
+        }
+    }
+
+    /** Sets the profile of a baby aside or brings it back, with everything in it. */
+    private suspend fun setCounted(pregnancyId: String, number: Int, isCounted: Boolean) {
+        // Whole milliseconds, as they are stored.
+        val now = Instant.ofEpochMilli(System.currentTimeMillis())
+        writer.update(tables.children, FixedIds.expectedBaby(pregnancyId, number)) { baby ->
+            when {
+                baby.birthDate != null -> baby
+                isCounted -> baby.copy(archivedAt = null)
+                else -> baby.copy(archivedAt = baby.archivedAt ?: now)
             }
         }
     }
@@ -393,11 +419,20 @@ class PregnancyRepository(
         database.childDao().observeByPregnancy(pregnancy.id),
         database.pictureDao().observeByPregnancy(pregnancy.id),
     ) { babies, picture ->
-        val names = List(pregnancy.babyCount.coerceAtLeast(1)) { position ->
-            babies.filter { it.babyIndex == position + 1 }
-                .firstNotNullOfOrNull { baby -> baby.name?.takeIf { it.isNotBlank() } }
+        val names = mutableMapOf<Int, String>()
+        for (baby in babies) {
+            val number = baby.babyIndex ?: continue
+            val name = baby.name
+            if (!name.isNullOrBlank() && number !in names) names[number] = name
         }
-        PregnancyProfile(pregnancy, names, picture)
+        val counted = countedBabies(babies, pregnancy.babyCount)
+        PregnancyProfile(
+            pregnancy = pregnancy,
+            names = counted.map { names[it] },
+            picture = picture,
+            babyNumbers = counted,
+            otherNames = names - counted.toSet(),
+        )
     }
 
     private fun requireValid(details: PregnancyDetails) =
@@ -429,6 +464,33 @@ class PregnancyRepository(
         const val MAX_BABIES = 8
     }
 }
+
+/**
+ * The numbers of the [babies] of one pregnancy that are counted, in order. There are always [babyCount],
+ * at least one.
+ *
+ * Usually these are the babies that are not archived. Only after a merge there can be too many or too few
+ * of them, if both phones changed the number. Then both have to come to the same result:
+ * - Too many: those with the lowest numbers are counted.
+ * - Too few, e.g. because each parent set aside another baby: the one that was set aside first is counted
+ *   again. So the later choice counts.
+ *
+ * A baby whose row has not arrived yet is counted if no other one is left.
+ */
+internal fun countedBabies(babies: List<ChildEntity>, babyCount: Int): List<Int> {
+    // After the birth, "archived" is about the child's own profile.
+    val (counted, setAside) = babies.partition { it.birthDate != null || it.archivedAt == null }
+    val known = counted.sortedBy { it.babyIndex } +
+        setAside.sortedWith(compareBy({ it.sync.fieldClocks[ARCHIVED_AT] ?: it.sync.updatedAt }, { it.babyIndex }))
+    return (known.asSequence().mapNotNull { it.babyIndex } + generateSequence(1) { it + 1 })
+        .distinct()
+        .take(babyCount.coerceAtLeast(1))
+        .sorted()
+        .toList()
+}
+
+/** The field of `Child`, as in `SyncMeta.fieldClocks`. */
+private const val ARCHIVED_AT = "archivedAt"
 
 /** What to store in a field: the value from the form only if it was changed there. */
 private fun <T> merged(before: T, after: T, now: T): T = if (after != before) after else now

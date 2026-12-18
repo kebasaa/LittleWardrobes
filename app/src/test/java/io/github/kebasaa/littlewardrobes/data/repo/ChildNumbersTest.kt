@@ -60,6 +60,18 @@ class ChildNumbersTest {
         assertEquals(mapOf(baby(2).id to 2), childNumbers(listOf(baby(1), baby(2)), none))
     }
 
+    /** The parents choose which baby is set aside (B11), so the numbers can have gaps. */
+    @Test
+    fun theBabiesThatRemainAreNotRenumbered() {
+        val firstAndThird = mapOf(baby(1).id to 1, baby(3).id to 3)
+        assertEquals(firstAndThird, childNumbers(listOf(baby(1), baby(3)), mapOf("p" to 2)))
+
+        // The only one is "Baby", before and after the birth.
+        assertEquals(none, childNumbers(listOf(baby(2)), mapOf("p" to 1)))
+        val born = baby(2).copy(birthDate = LocalDate.of(2026, 1, 1))
+        assertEquals(none, childNumbers(listOf(born), mapOf("p" to 1)))
+    }
+
     @Test
     fun babiesAndOtherChildrenAreCountedApart() {
         val girl = child("girl", added = 1)

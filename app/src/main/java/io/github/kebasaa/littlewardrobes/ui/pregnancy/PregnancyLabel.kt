@@ -21,22 +21,23 @@ import java.time.LocalDate
  * What an expected baby is called (PREG-14): its name; without one "Baby", or "Baby 2" if there are
  * several. `childLabel` says the same after the birth.
  *
- * @param index which baby, from 1; also one that is no longer counted.
+ * @param index which baby, from 1; also one that is no longer counted, which keeps its name or number.
  */
 fun babyLabel(resources: Resources, profile: PregnancyProfile, index: Int): String {
-    val name = profile.names.getOrNull(index - 1)
+    val isOnlyOne = profile.babyNumbers.singleOrNull() == index
+    return babyLabel(resources, profile.nameOf(index), number = index.takeUnless { isOnlyOne })
+}
+
+/** @param number null for the only baby. */
+internal fun babyLabel(resources: Resources, name: String?, number: Int?): String {
     if (!name.isNullOrBlank()) return name
     val baby = resources.getString(R.string.child_label_baby)
-    return if (profile.names.size > 1 || index > 1) {
-        resources.getString(R.string.child_label_number, baby, index)
-    } else {
-        baby
-    }
+    return if (number == null) baby else resources.getString(R.string.child_label_number, baby, number)
 }
 
 /** All babies of a pregnancy: "Baby", "Mia", "Baby 1 and Baby 2". */
 fun pregnancyLabel(resources: Resources, profile: PregnancyProfile): String {
-    val labels = profile.names.indices.map { babyLabel(resources, profile, it + 1) }
+    val labels = profile.babyNumbers.map { babyLabel(resources, profile, it) }
     if (labels.size < 2) return labels.joinToString()
     val others = labels.dropLast(1).reduce { before, next ->
         resources.getString(R.string.pregnancy_names_more, before, next)

@@ -57,9 +57,9 @@ internal class PregnancyFormViewModel(
     /** Null until everything has been read. Survives a rotation and the end of the process. */
     val form: PregnancyForm? get() = draft?.form?.takeIf { status != null }
 
-    /** There are fewer babies in the form than when it was opened. */
-    val hasFewerBabies: Boolean
-        get() = draft?.let { it.original != null && it.form.babyCount < it.original.babyCount } ?: false
+    /** A baby that was counted when the form was opened is set aside now. */
+    val hasSetAside: Boolean
+        get() = draft?.let { it.original != null && !it.form.babies.containsAll(it.original.babyNumbers) } ?: false
 
     var result: Result? by mutableStateOf(null)
         private set

@@ -36,12 +36,22 @@ data class ChildProfile(
  */
 data class PregnancyProfile(
     val pregnancy: PregnancyEntity,
-    /** One for each baby, the first for baby 1; null while it has no name. Never empty. */
+    /** One for each baby that is counted, as in [babyNumbers]; null while it has no name. Never empty. */
     val names: List<String?>,
     /** The newest picture of the pregnancy, usually an ultrasound image; never a report. */
     override val picture: MediaAssetEntity?,
+    /**
+     * Which babies are counted, in order, by the number each one keeps for good (`Child.babyIndex`).
+     * There can be gaps: the parents choose which baby is set aside.
+     */
+    val babyNumbers: List<Int> = names.indices.map { it + 1 },
+    /** The names of the babies that are set aside, by number. Entries can still have their values. */
+    val otherNames: Map<Int, String> = emptyMap(),
 ) : Profile {
     override val key: ProfileKey get() = ProfileKey(ProfileKind.PREGNANCY, pregnancy.id)
+
+    /** Also of a baby that is set aside. */
+    fun nameOf(number: Int): String? = names.getOrNull(babyNumbers.indexOf(number)) ?: otherNames[number]
 }
 
 /** [current] is one of [profiles], or null if there is none or the parents have to choose. */

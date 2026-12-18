@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 /** @property entries oldest first. */
 internal data class PregnancyPageState(val profile: PregnancyProfile, val entries: List<PregnancyEntry>)
@@ -30,13 +29,6 @@ internal class PregnancyViewModel(
         combine(pregnancies.pregnancy(pregnancyId), pregnancies.entries(pregnancyId)) { profile, entries ->
             profile?.let { PregnancyPageState(it, entries) }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = null)
-
-    init {
-        // Another phone may have changed the number of babies.
-        viewModelScope.launch {
-            pregnancies.pregnancy(pregnancyId).collect { if (it != null) pregnancies.alignBabies(pregnancyId) }
-        }
-    }
 
     fun undoRemoval(entryId: String) = launchChange { pregnancies.restoreEntry(entryId) }
 

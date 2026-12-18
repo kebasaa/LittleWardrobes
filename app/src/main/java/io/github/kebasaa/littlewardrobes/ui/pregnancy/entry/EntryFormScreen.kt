@@ -192,7 +192,7 @@ private fun EntryValues(
     )
     val resources = LocalResources.current
     // Also a baby that is no longer counted, if it has values here.
-    val babies = (1..pregnancy.names.size).toSortedSet().apply { addAll(form.babies.keys) }
+    val babies = pregnancy.babyNumbers.toSortedSet().apply { addAll(form.babies.keys) }
     babies.forEach { index ->
         val baby = form.babyOf(index)
         ValueSection(

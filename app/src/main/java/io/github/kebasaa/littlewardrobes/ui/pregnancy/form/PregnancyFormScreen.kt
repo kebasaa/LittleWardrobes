@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -21,8 +22,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -41,6 +47,7 @@ import io.github.kebasaa.littlewardrobes.ui.growth.formatDate
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.CountStepper
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.OptionalDateField
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancySectionTitle
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.babyLabel
 import java.time.LocalDate
 
 /**
@@ -87,7 +94,7 @@ internal fun PregnancyFormScreen(
             }
             // After a birth the babies are children: their names are in their own profiles.
             if (viewModel.status != PregnancyStatus.BORN) {
-                Babies(form, viewModel.hasFewerBabies, onEdit = viewModel::edit)
+                Babies(form, viewModel.isNew, viewModel.hasSetAside, onEdit = viewModel::edit)
             }
             DueDate(form, rememberToday(), onEdit = viewModel::edit)
             OutlinedTextField(
@@ -122,19 +129,32 @@ internal fun PregnancyFormScreen(
     }
 }
 
+/** The names and the number of babies. With fewer babies, the parents choose which one is set aside. */
 @Composable
 private fun Babies(
     form: PregnancyForm,
-    hasFewerBabies: Boolean,
+    isNew: Boolean,
+    hasSetAside: Boolean,
     onEdit: ((PregnancyForm) -> PregnancyForm) -> Unit,
 ) {
-    for (index in 1..form.babyCount) {
+    var isChoosing by rememberSaveable { mutableStateOf(false) }
+    if (isChoosing) {
+        SetAsideDialog(
+            form = form,
+            onChoose = { number ->
+                isChoosing = false
+                onEdit { it.without(number) }
+            },
+            onDismiss = { isChoosing = false },
+        )
+    }
+    for (index in form.babies) {
         OutlinedTextField(
             value = form.nameOf(index),
             onValueChange = { name -> onEdit { it.withName(index, name) } },
             label = {
                 Text(
-                    if (form.babyCount == 1) {
+                    if (form.babies.size == 1) {
                         stringResource(R.string.pregnancy_name)
                     } else {
                         stringResource(R.string.pregnancy_name_of, index)
@@ -157,19 +177,27 @@ private fun Babies(
     ) {
         Text(stringResource(R.string.pregnancy_babies), style = MaterialTheme.typography.bodyLarge)
         CountStepper(
-            count = form.babyCount,
-            onChange = { by -> onEdit { it.withBabies(by) } },
+            // Minus ends at 1.
+            count = form.babies.size - 1,
+            onChange = { by ->
+                when {
+                    by > 0 -> onEdit { it.withOneMore() }
+                    // Nothing is recorded for any of them yet.
+                    isNew -> onEdit { it.without(it.babies.last()) }
+                    else -> isChoosing = true
+                }
+            },
             lessDescription = stringResource(R.string.pregnancy_babies_less),
             moreDescription = stringResource(R.string.pregnancy_babies_more),
         ) {
             Text(
-                text = form.babyCount.toString(),
+                text = form.babies.size.toString(),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
     }
-    if (hasFewerBabies) {
+    if (hasSetAside) {
         Text(
             text = stringResource(R.string.pregnancy_babies_kept),
             style = MaterialTheme.typography.bodyMedium,
@@ -179,6 +207,37 @@ private fun Babies(
                 .semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
+}
+
+/**
+ * Asks which baby is no longer counted, without asking why (PREG-11). A tap on one is the answer; none is
+ * suggested.
+ */
+@Composable
+private fun SetAsideDialog(form: PregnancyForm, onChoose: (number: Int) -> Unit, onDismiss: () -> Unit) {
+    val resources = LocalResources.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.pregnancy_babies_choose)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.pregnancy_babies_kept))
+                form.babies.forEach { number ->
+                    TextButton(
+                        onClick = { onChoose(number) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                    ) {
+                        Text(babyLabel(resources, form.nameOf(number).trim(), number))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.pregnancy_cancel)) }
+        },
+    )
 }
 
 private val DueDateBasis.label: Int

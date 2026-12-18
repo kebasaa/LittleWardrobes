@@ -63,6 +63,8 @@
     <string name="pregnancy_babies">Number of babies</string>
     <string name="pregnancy_babies_less">One baby less</string>
     <string name="pregnancy_babies_more">One baby more</string>
+    <!-- Asked when the number is lowered. As neutral as the texts about closing: no reason, no judgement -->
+    <string name="pregnancy_babies_choose">Which profile should no longer be shown?</string>
     <string name="pregnancy_babies_kept">Nothing is deleted. What you recorded comes back if you raise the number again.</string>
     <string name="pregnancy_note">Note (optional)</string>
     <string name="pregnancy_save">Save</string>

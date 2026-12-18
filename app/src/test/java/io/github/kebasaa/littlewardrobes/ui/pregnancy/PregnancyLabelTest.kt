@@ -42,6 +42,20 @@ class PregnancyLabelTest {
     fun aBabyThatIsNoLongerCountedKeepsItsNumber() {
         assertEquals("Baby", babyLabel(resources, pregnancy(null), 1))
         assertEquals("Baby 2", babyLabel(resources, pregnancy(null), 2))
+        assertEquals("Mia", babyLabel(resources, pregnancy(null).copy(otherNames = mapOf(2 to "Mia")), 2))
+    }
+
+    /** The only one that is left is "Baby", whatever its number; the others keep theirs. */
+    @Test
+    fun theBabiesNeedNotBeNumberedWithoutGaps() {
+        val second = pregnancy(null).copy(babyNumbers = listOf(2))
+        assertEquals("Baby", pregnancyLabel(resources, second))
+        assertEquals("Baby", babyLabel(resources, second, 2))
+        assertEquals("Baby 1", babyLabel(resources, second, 1))
+
+        val firstAndThird = pregnancy(null, "Mia").copy(babyNumbers = listOf(1, 3))
+        assertEquals("Baby 1 and Mia", pregnancyLabel(resources, firstAndThird))
+        assertEquals("Baby 1 and Baby 3", pregnancyLabel(resources, firstAndThird.copy(names = listOf(null, null))))
     }
 
     @Test

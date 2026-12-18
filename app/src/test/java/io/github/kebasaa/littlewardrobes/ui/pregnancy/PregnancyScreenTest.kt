@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -239,12 +240,28 @@ class PregnancyScreenTest {
             compose.waitFor(hasText("Baby 1 and Mia")).assertIsDisplayed()
 
             compose.onNode(hasContentDescription(text(R.string.pregnancy_edit))).performClick()
+            // Minus asks which one, also if it was tapped by mistake.
             compose.waitFor(hasContentDescription(text(R.string.pregnancy_babies_less)))
                 .performScrollTo()
                 .performClick()
+            compose.waitFor(hasText(text(R.string.pregnancy_babies_choose))).assertIsDisplayed()
+            compose.onNode(button(R.string.pregnancy_cancel)).performClick()
+            assertNotShown(hasText(text(R.string.pregnancy_babies_choose)))
+            assertNotShown(hasText(text(R.string.pregnancy_babies_kept)))
+
+            // Baby 1 of 2 is set aside, and Mia stays Mia.
+            compose.onNode(hasContentDescription(text(R.string.pregnancy_babies_less)))
+                .performScrollTo()
+                .performClick()
+            compose.waitFor(hasText("Baby 1") and hasClickAction()).performClick()
+            assertNotShown(hasText(text(R.string.pregnancy_babies_choose)))
             compose.waitFor(hasText(text(R.string.pregnancy_babies_kept)))
+            // There is no baby less than one.
+            compose.onNode(hasContentDescription(text(R.string.pregnancy_babies_less))).assertIsNotEnabled()
             save()
-            compose.waitFor(hasText("Baby")).assertIsDisplayed()
+            // The form has the name too, in a text field.
+            compose.waitFor(hasText("Mia") and !hasSetTextAction()).assertIsDisplayed()
+            assertEquals(listOf(2), profile().babyNumbers)
         }
     }
 

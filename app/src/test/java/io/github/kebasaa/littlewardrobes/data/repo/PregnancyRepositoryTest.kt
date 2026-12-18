@@ -16,6 +16,7 @@ import io.github.kebasaa.littlewardrobes.data.media.MediaFiles
 import io.github.kebasaa.littlewardrobes.data.media.MediaStore
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedTable
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
+import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -155,6 +156,55 @@ class PregnancyRepositoryTest {
         assertEquals(line, phone.db.inventoryLineDao().findById("line"))
     }
 
+    /** B11: the parents choose, and everything stays with the baby it belongs to. */
+    @Test
+    fun theFirstOfTwoBabiesCanBeSetAsideAndBroughtBack() = runTest {
+        val two = PregnancyDetails(babyCount = 2, names = listOf("Ben", "Mia"))
+        val onlyMia = PregnancyDetails(babyCount = 1, names = listOf("Mia"), setAside = setOf(1))
+        val id = pregnancies.create(two).id
+        val ben = FixedIds.expectedBaby(id, 1)
+        val line = phone.writer.add(phone.tables.inventoryLines, InventoryLineEntity("line", ben, "item", "eu56"))
+        val mia = babies(id)[1]
+
+        pregnancies.update(id, two, onlyMia)
+        assertEquals(onlyMia, profile(id).details)
+        assertEquals(listOf(2), profile(id).babyNumbers)
+        assertEquals("Ben", profile(id).nameOf(1))
+        assertEquals(listOf(2), counted(id))
+        assertEquals(mia, babies(id)[1])
+        assertEquals(listOf(mia), phone.db.childDao().observeExpectedBabies().first())
+        // Nothing left to do after a merge either.
+        pregnancies.alignBabies(id)
+        assertEquals(listOf(2), counted(id))
+
+        // The form shows an empty name for the baby that comes back.
+        pregnancies.update(id, onlyMia, PregnancyDetails(babyCount = 2, names = listOf(null, "Mia")))
+        assertEquals(two, profile(id).details)
+        assertEquals(line, phone.db.inventoryLineDao().findById("line"))
+    }
+
+    @Test
+    fun theMiddleOfThreeBabiesCanBeSetAside() = runTest {
+        val three = PregnancyDetails(babyCount = 3, names = listOf(null, "Mia", null))
+        val id = pregnancies.create(three).id
+        val two = PregnancyDetails(babyCount = 2, names = listOf(null, "Ben"), setAside = setOf(2))
+        pregnancies.update(id, three, two)
+        assertEquals(two, profile(id).details)
+        assertEquals(listOf(null, "Mia", "Ben"), babies(id).map { it.name })
+        assertEquals(listOf(1, 3), counted(id))
+    }
+
+    /** The number stays the same, so the stored one says nothing about the change. */
+    @Test
+    fun theOtherBabyCanBeChosenInstead() = runTest {
+        val id = pregnancies.create(PregnancyDetails(babyCount = 2)).id
+        val second = PregnancyDetails(setAside = setOf(1))
+        pregnancies.update(id, PregnancyDetails(babyCount = 2), second)
+        pregnancies.update(id, second, PregnancyDetails())
+        assertEquals(listOf(1), profile(id).babyNumbers)
+        assertEquals(listOf(1), counted(id))
+    }
+
     @Test
     fun onlyWhatWasChangedIsSaved() = runTest {
         val before = PregnancyDetails(dueDate, DueDateBasis.LAST_PERIOD, names = listOf(null), note = "a")
@@ -230,10 +280,19 @@ class PregnancyRepositoryTest {
         }
     }
 
-    private suspend fun change(phone: AppDatabaseRule, id: String, from: Int, to: Int, name: String? = null) {
+    /** @param setAside the babies set aside afterwards. */
+    private suspend fun change(
+        phone: AppDatabaseRule,
+        id: String,
+        from: Int,
+        to: Int,
+        name: String? = null,
+        setAside: Set<Int> = emptySet(),
+    ) {
         val repository = if (phone === otherPhone) otherPregnancies else pregnancies
         val before = PregnancyDetails(babyCount = from, names = List(from) { null })
-        val after = PregnancyDetails(babyCount = to, names = List(to) { index -> name.takeIf { index == to - 1 } })
+        val names = List(to) { index -> name.takeIf { index == to - 1 } }
+        val after = PregnancyDetails(babyCount = to, names = names, setAside = setAside)
         // Later than everything before on either phone.
         phone.wall.now = maxOf(this.phone.wall.now, otherPhone.wall.now) + 1_000
         repository.update(id, before, after)
@@ -267,6 +326,7 @@ class PregnancyRepositoryTest {
         sync(id)
         // The first phone has archived baby 2, and the other one has not touched it.
         assertEquals(listOf(1, 3), counted(id))
+        assertEquals(listOf(1, 2, 3), profile(id).babyNumbers)
         pregnancies.alignBabies(id)
         assertEquals(listOf(1, 2, 3), counted(id))
 
@@ -277,6 +337,63 @@ class PregnancyRepositoryTest {
         otherPregnancies.alignBabies(id)
         assertEquals(listOf(1), counted(id, otherPhone))
         assertEquals(4, babies(id, otherPhone).size)
+    }
+
+    /** Each phone has set aside the baby that the other one kept. The later choice counts on both. */
+    @Test
+    fun theLaterChoiceCountsIfTwoPhonesSetAsideDifferentBabies() = runTest {
+        val id = pregnancies.create(PregnancyDetails(babyCount = 2)).id
+        sync(id)
+
+        change(phone, id, from = 2, to = 1, setAside = setOf(2))
+        change(otherPhone, id, from = 2, to = 1, setAside = setOf(1))
+        sync(id)
+        assertEquals(emptyList<Int?>(), counted(id))
+        // The right baby is shown even before anything is aligned.
+        assertEquals(listOf(2), profile(id).babyNumbers)
+
+        pregnancies.alignBabies(id)
+        otherPregnancies.alignBabies(id)
+        listOf(phone, otherPhone).forEach { assertEquals(listOf(2), counted(id, it)) }
+        sync(id)
+        listOf(phone, otherPhone).forEach { assertEquals(listOf(2), counted(id, it)) }
+    }
+
+    @Test
+    fun theChosenBabyStaysIfTheOtherPhoneAddedOne() = runTest {
+        val id = pregnancies.create(PregnancyDetails(babyCount = 2)).id
+        sync(id)
+
+        change(otherPhone, id, from = 2, to = 3)
+        change(phone, id, from = 2, to = 1, setAside = setOf(1))
+        sync(id)
+        pregnancies.alignBabies(id)
+        otherPregnancies.alignBabies(id)
+        listOf(phone, otherPhone).forEach { assertEquals(listOf(2), counted(id, it)) }
+    }
+
+    @Test
+    fun babiesWhoseProfilesHaveNotArrivedYetAreCounted() {
+        assertEquals(listOf(1, 2), countedBabies(emptyList(), babyCount = 2))
+        assertEquals(listOf(1), countedBabies(emptyList(), babyCount = 0))
+        val second = ChildEntity(FixedIds.expectedBaby("p", 2), pregnancyId = "p", babyIndex = 2)
+        assertEquals(listOf(2), countedBabies(listOf(second), babyCount = 1))
+        assertEquals(listOf(1, 2, 3), countedBabies(listOf(second), babyCount = 3))
+    }
+
+    /** A child can be archived after its birth, which is no statement about the pregnancy. */
+    @Test
+    fun aBornBabyIsCountedEvenIfItsProfileIsArchived() {
+        val first = ChildEntity(FixedIds.expectedBaby("p", 1), pregnancyId = "p", babyIndex = 1)
+        val born = ChildEntity(
+            FixedIds.expectedBaby("p", 2),
+            birthDate = dueDate,
+            pregnancyId = "p",
+            babyIndex = 2,
+            archivedAt = Instant.EPOCH,
+        )
+        val setAside = first.copy(archivedAt = Instant.EPOCH)
+        assertEquals(listOf(2), countedBabies(listOf(setAside, born), babyCount = 1))
     }
 
     @Test

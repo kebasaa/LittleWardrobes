@@ -14,8 +14,9 @@ import kotlinx.serialization.Serializable
 internal data class PregnancyForm(
     @Serializable(with = LocalDateSerializer::class) val dueDate: LocalDate? = null,
     val basis: DueDateBasis? = null,
-    val babyCount: Int = 1,
-    /** By the number of the baby, from 1. Those above [babyCount] are kept, in case it is raised again. */
+    /** The numbers of the babies that are counted, in order. Never empty. */
+    val babies: List<Int> = listOf(1),
+    /** By the number of the baby. Those not in [babies] are kept, in case they come back. */
     val names: Map<Int, String> = emptyMap(),
     val note: String = "",
 ) {
@@ -24,9 +25,10 @@ internal data class PregnancyForm(
             dueDate = dueDate,
             // Says nothing without a date.
             dueDateBasis = basis.takeIf { dueDate != null },
-            babyCount = babyCount,
-            names = (1..babyCount).map { nameOf(it).trim().ifEmpty { null } },
+            babyCount = babies.size,
+            names = babies.map { nameOf(it).trim().ifEmpty { null } },
             note = note.trim().ifEmpty { null },
+            setAside = (1..babies.max()).toSet() - babies.toSet(),
         )
 
     /** Only the due date is kept; the first day of the last period follows from it. */
@@ -38,14 +40,20 @@ internal data class PregnancyForm(
 
     fun withLastPeriod(date: LocalDate?): PregnancyForm = copy(dueDate = date?.let { dueDateFrom(it) })
 
-    fun withBabies(by: Int): PregnancyForm =
-        copy(babyCount = (babyCount + by).coerceIn(1, PregnancyRepository.MAX_BABIES))
+    /** One baby more: one that was set aside comes back first. */
+    fun withOneMore(): PregnancyForm {
+        val next = (1..PregnancyRepository.MAX_BABIES).firstOrNull { it !in babies } ?: return this
+        return copy(babies = (babies + next).sorted())
+    }
+
+    /** One baby less; the last one always stays. */
+    fun without(number: Int): PregnancyForm = if (babies.size > 1) copy(babies = babies - number) else this
 }
 
 internal fun PregnancyDetails.toForm(): PregnancyForm = PregnancyForm(
     dueDate = dueDate,
     basis = dueDateBasis,
-    babyCount = babyCount,
-    names = (1..babyCount).associateWith { nameOf(it).orEmpty() },
+    babies = babyNumbers,
+    names = babyNumbers.associateWith { nameOf(it).orEmpty() },
     note = note.orEmpty(),
 )
