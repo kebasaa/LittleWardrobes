@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+  <path
+      android:fillColor="#F7EFE3"
+      android:pathData="M11,0L37,0Q48,0,48,11L48,37Q48,48,37,48L11,48Q0,48,0,37L0,11Q0,0,11,0Z"/>
+  <path
+      android:fillColor="#FDF7EF"
+      android:strokeColor="#745842"
+      android:strokeWidth="1.2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M9.6,8.6Q24,6,38.4,8.6Q40.6,9,40.2,11.4L39.4,18.6Q39,21,36.6,20.6L11.4,20.6Q9,21,8.6,18.6L7.8,11.4Q7.4,9,9.6,8.6Z"/>
+  <path
+      android:fillColor="#E9B556"
+      android:pathData="M16,11.6L16.63,13.13L18.28,13.26L17.03,14.33L17.41,15.94L16,15.08L14.59,15.94L14.97,14.33L13.72,13.26L15.37,13.13ZM24,11L24.63,12.53L26.28,12.66L25.03,13.73L25.41,15.34L24,14.48L22.59,15.34L22.97,13.73L21.72,12.66L23.37,12.53ZM32,11.6L32.63,13.13L34.28,13.26L33.03,14.33L33.41,15.94L32,15.08L30.59,15.94L30.97,14.33L29.72,13.26L31.37,13.13Z"/>
+  <path
+      android:fillColor="#608696"
+      android:strokeColor="#745842"
+      android:strokeWidth="1.2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M7,19.4L41,19.4Q43,19.4,43,21.4L43,39Q43,42,40,42L8,42Q5,42,5,39L5,21.4Q5,19.4,7,19.4Z"/>
+  <path
+      android:fillColor="#A6CBDC"
+      android:strokeColor="#745842"
+      android:strokeWidth="1.2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M5.2,20.4Q5.2,19.4,7,19.4L41,19.4Q43,19.4,42.8,21L42.8,26L5.2,26Z"/>
+  <path
+      android:fillColor="#F5D58F"
+      android:pathData="M12,29.6L12.63,31.13L14.28,31.26L13.03,32.33L13.41,33.94L12,33.08L10.59,33.94L10.97,32.33L9.72,31.26L11.37,31.13ZM24,28.2L24.63,29.73L26.28,29.86L25.03,30.93L25.41,32.54L24,31.68L22.59,32.54L22.97,30.93L21.72,29.86L23.37,29.73ZM36,29.6L36.63,31.13L38.28,31.26L37.03,32.33L37.41,33.94L36,33.08L34.59,33.94L34.97,32.33L33.72,31.26L35.37,31.13ZM18,35.2L18.63,36.73L20.28,36.86L19.03,37.93L19.41,39.54L18,38.68L16.59,39.54L16.97,37.93L15.72,36.86L17.37,36.73ZM30,35.2L30.63,36.73L32.28,36.86L31.03,37.93L31.41,39.54L30,38.68L28.59,39.54L28.97,37.93L27.72,36.86L29.37,36.73Z"/>
+</vector>

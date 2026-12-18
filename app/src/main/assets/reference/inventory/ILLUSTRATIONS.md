@@ -125,170 +125,170 @@ booster seat (shell with handle / harness seat / seat with a high back and no ha
 
 ## Categories
 
-- [ ] `ill_category_bodysuits`: Bodysuits & vests
-- [ ] `ill_category_one_pieces`: One-pieces
-- [ ] `ill_category_tops`: Tops
-- [ ] `ill_category_knitwear`: Knitwear & sweatshirts
-- [ ] `ill_category_bottoms`: Bottoms
-- [ ] `ill_category_dresses`: Dresses & skirts
-- [ ] `ill_category_sleepwear`: Sleepwear
-- [ ] `ill_category_outerwear`: Outerwear
-- [ ] `ill_category_underwear`: Underwear
-- [ ] `ill_category_socks`: Socks & tights
-- [ ] `ill_category_accessories`: Headwear & accessories
-- [ ] `ill_category_swimwear`: Swimwear
-- [ ] `ill_category_bath`: Bath time
-- [ ] `ill_category_sleep`: Bedtime and sleep
-- [ ] `ill_category_play`: Playtime
-- [ ] `ill_category_feeding`: Feeding
-- [ ] `ill_category_outings`: Travel and outings
-- [ ] `ill_category_care`: Healthcare and hygiene
+- [x] `ill_category_bodysuits`: Bodysuits & vests
+- [x] `ill_category_one_pieces`: One-pieces
+- [x] `ill_category_tops`: Tops
+- [x] `ill_category_knitwear`: Knitwear & sweatshirts
+- [x] `ill_category_bottoms`: Bottoms
+- [x] `ill_category_dresses`: Dresses & skirts
+- [x] `ill_category_sleepwear`: Sleepwear
+- [x] `ill_category_outerwear`: Outerwear
+- [x] `ill_category_underwear`: Underwear
+- [x] `ill_category_socks`: Socks & tights
+- [x] `ill_category_accessories`: Headwear & accessories
+- [x] `ill_category_swimwear`: Swimwear
+- [x] `ill_category_bath`: Bath time
+- [x] `ill_category_sleep`: Bedtime and sleep
+- [x] `ill_category_play`: Playtime
+- [x] `ill_category_feeding`: Feeding
+- [x] `ill_category_outings`: Travel and outings
+- [x] `ill_category_care`: Healthcare and hygiene
 
 A category drawing is a simple motif of its own, not a copy of one of its items. It also stands in for
 the essentials items that have no drawing of their own.
 
-- [ ] `ill_custom`: a neutral clothes tag, for the parents' own items (`NEUTRAL_ILLUSTRATION`).
+- [x] `ill_custom`: a neutral clothes tag, for the parents' own items (`NEUTRAL_ILLUSTRATION`).
 
 ## Clothing items
 
 ### Bodysuits & vests
 
-- [ ] `clothing.bodysuit_short` → `ill_bodysuit_short`, Bodysuit (short-sleeved): one_piece, short_sleeves, no_legs, envelope_neck, crotch_poppers
-- [ ] `clothing.bodysuit_long` → `ill_bodysuit_long`, Bodysuit (long-sleeved): one_piece, long_sleeves, no_legs, envelope_neck, crotch_poppers
-- [ ] `clothing.bodysuit_sleeveless` → `ill_bodysuit_sleeveless`, Bodysuit (sleeveless): one_piece, sleeveless, no_legs, crotch_poppers
-- [ ] `clothing.bodysuit_wrap` → `ill_bodysuit_wrap`, Wrap bodysuit (kimono): one_piece, long_sleeves, no_legs, wrap_front, side_poppers, crotch_poppers
-- [ ] `clothing.vest` → `ill_vest`, Vest (singlet): sleeveless, wide_straps, straight_hem
+- [x] `clothing.bodysuit_short` → `ill_bodysuit_short`, Bodysuit (short-sleeved): one_piece, short_sleeves, no_legs, envelope_neck, crotch_poppers
+- [x] `clothing.bodysuit_long` → `ill_bodysuit_long`, Bodysuit (long-sleeved): one_piece, long_sleeves, no_legs, envelope_neck, crotch_poppers
+- [x] `clothing.bodysuit_sleeveless` → `ill_bodysuit_sleeveless`, Bodysuit (sleeveless): one_piece, sleeveless, no_legs, crotch_poppers
+- [x] `clothing.bodysuit_wrap` → `ill_bodysuit_wrap`, Wrap bodysuit (kimono): one_piece, long_sleeves, no_legs, wrap_front, side_poppers, crotch_poppers
+- [x] `clothing.vest` → `ill_vest`, Vest (singlet): sleeveless, wide_straps, straight_hem
 
 ### One-pieces
 
-- [ ] `clothing.sleepsuit_footed` → `ill_sleepsuit_footed`, Sleepsuit (footed): one_piece, long_sleeves, long_legs, closed_feet, front_poppers
-- [ ] `clothing.sleepsuit_footless` → `ill_sleepsuit_footless`, Sleepsuit (footless): one_piece, long_sleeves, long_legs, open_feet, ankle_cuffs, front_poppers
-- [ ] `clothing.romper` → `ill_romper`, Romper (short legs): one_piece, short_sleeves, short_legs, open_feet, crotch_poppers
-- [ ] `clothing.romper_footed` → `ill_romper_footed`, Dungaree romper (sleeveless, footed): one_piece, sleeveless, long_legs, closed_feet, shoulder_fastening
-- [ ] `clothing.jumpsuit` → `ill_jumpsuit`, Jumpsuit: one_piece, long_sleeves, long_legs, open_feet, waist_seam, front_buttons, collar
-- [ ] `clothing.playsuit` → `ill_playsuit`, Playsuit: one_piece, sleeveless, short_legs, open_feet, thin_straps, waist_seam
-- [ ] `clothing.pramsuit` → `ill_pramsuit`, Pramsuit: one_piece, long_sleeves, long_legs, closed_feet, hood, quilted, front_zip, fold_over_mitts
+- [x] `clothing.sleepsuit_footed` → `ill_sleepsuit_footed`, Sleepsuit (footed): one_piece, long_sleeves, long_legs, closed_feet, front_poppers
+- [x] `clothing.sleepsuit_footless` → `ill_sleepsuit_footless`, Sleepsuit (footless): one_piece, long_sleeves, long_legs, open_feet, ankle_cuffs, front_poppers
+- [x] `clothing.romper` → `ill_romper`, Romper (short legs): one_piece, short_sleeves, short_legs, open_feet, crotch_poppers
+- [x] `clothing.romper_footed` → `ill_romper_footed`, Dungaree romper (sleeveless, footed): one_piece, sleeveless, long_legs, closed_feet, shoulder_fastening
+- [x] `clothing.jumpsuit` → `ill_jumpsuit`, Jumpsuit: one_piece, long_sleeves, long_legs, open_feet, waist_seam, front_buttons, collar
+- [x] `clothing.playsuit` → `ill_playsuit`, Playsuit: one_piece, sleeveless, short_legs, open_feet, thin_straps, waist_seam
+- [x] `clothing.pramsuit` → `ill_pramsuit`, Pramsuit: one_piece, long_sleeves, long_legs, closed_feet, hood, quilted, front_zip, fold_over_mitts
 
 ### Tops
 
-- [ ] `clothing.t_shirt` → `ill_t_shirt`, T-shirt: short_sleeves, round_neck, straight_hem
-- [ ] `clothing.long_sleeved_top` → `ill_long_sleeved_top`, Long-sleeved top: long_sleeves, round_neck, straight_hem
-- [ ] `clothing.wrap_top` → `ill_wrap_top`, Wrap top (kimono): long_sleeves, wrap_front, side_ties, straight_hem
-- [ ] `clothing.vest_top` → `ill_vest_top`, Vest top: sleeveless, thin_straps, scoop_neck, straight_hem
-- [ ] `clothing.polo_shirt` → `ill_polo_shirt`, Polo shirt: short_sleeves, collar, button_placket
-- [ ] `clothing.roll_neck_top` → `ill_roll_neck_top`, Roll-neck top: long_sleeves, roll_neck, straight_hem
-- [ ] `clothing.shirt` → `ill_shirt`, Shirt: long_sleeves, collar, full_button_front, chest_pocket
-- [ ] `clothing.blouse` → `ill_blouse`, Blouse: long_sleeves, round_collar, full_button_front, gathered_cuffs
+- [x] `clothing.t_shirt` → `ill_t_shirt`, T-shirt: short_sleeves, round_neck, straight_hem
+- [x] `clothing.long_sleeved_top` → `ill_long_sleeved_top`, Long-sleeved top: long_sleeves, round_neck, straight_hem
+- [x] `clothing.wrap_top` → `ill_wrap_top`, Wrap top (kimono): long_sleeves, wrap_front, side_ties, straight_hem
+- [x] `clothing.vest_top` → `ill_vest_top`, Vest top: sleeveless, thin_straps, scoop_neck, straight_hem
+- [x] `clothing.polo_shirt` → `ill_polo_shirt`, Polo shirt: short_sleeves, collar, button_placket
+- [x] `clothing.roll_neck_top` → `ill_roll_neck_top`, Roll-neck top: long_sleeves, roll_neck, straight_hem
+- [x] `clothing.shirt` → `ill_shirt`, Shirt: long_sleeves, collar, full_button_front, chest_pocket
+- [x] `clothing.blouse` → `ill_blouse`, Blouse: long_sleeves, round_collar, full_button_front, gathered_cuffs
 
 ### Knitwear & sweatshirts
 
-- [ ] `clothing.jumper` → `ill_jumper`, Jumper: long_sleeves, round_neck, knitted, ribbed_hem
-- [ ] `clothing.baby_cardigan` → `ill_baby_cardigan`, Baby cardigan (matinée jacket): long_sleeves, round_neck, knitted, full_button_front, short_body
-- [ ] `clothing.cardigan` → `ill_cardigan`, Cardigan: long_sleeves, v_neck, knitted, full_button_front, ribbed_hem
-- [ ] `clothing.sweatshirt` → `ill_sweatshirt`, Sweatshirt: long_sleeves, round_neck, sweat_fabric, neck_triangle, ribbed_hem
-- [ ] `clothing.hoodie` → `ill_hoodie`, Hoodie: long_sleeves, hood, sweat_fabric, front_pouch_pocket, drawstring
-- [ ] `clothing.zip_hoodie` → `ill_zip_hoodie`, Zip-up hoodie: long_sleeves, hood, sweat_fabric, front_zip, side_pockets
-- [ ] `clothing.fleece_top` → `ill_fleece_top`, Fleece top: long_sleeves, stand_collar, fleece, half_zip
-- [ ] `clothing.knitted_vest` → `ill_knitted_vest`, Knitted vest: sleeveless, v_neck, knitted, ribbed_hem
-- [ ] `clothing.tracksuit` → `ill_tracksuit`, Tracksuit: two_piece, long_sleeves, long_legs, open_feet, front_zip, side_stripes
+- [x] `clothing.jumper` → `ill_jumper`, Jumper: long_sleeves, round_neck, knitted, ribbed_hem
+- [x] `clothing.baby_cardigan` → `ill_baby_cardigan`, Baby cardigan (matinée jacket): long_sleeves, round_neck, knitted, full_button_front, short_body
+- [x] `clothing.cardigan` → `ill_cardigan`, Cardigan: long_sleeves, v_neck, knitted, full_button_front, ribbed_hem
+- [x] `clothing.sweatshirt` → `ill_sweatshirt`, Sweatshirt: long_sleeves, round_neck, sweat_fabric, neck_triangle, ribbed_hem
+- [x] `clothing.hoodie` → `ill_hoodie`, Hoodie: long_sleeves, hood, sweat_fabric, front_pouch_pocket, drawstring
+- [x] `clothing.zip_hoodie` → `ill_zip_hoodie`, Zip-up hoodie: long_sleeves, hood, sweat_fabric, front_zip, side_pockets
+- [x] `clothing.fleece_top` → `ill_fleece_top`, Fleece top: long_sleeves, stand_collar, fleece, half_zip
+- [x] `clothing.knitted_vest` → `ill_knitted_vest`, Knitted vest: sleeveless, v_neck, knitted, ribbed_hem
+- [x] `clothing.tracksuit` → `ill_tracksuit`, Tracksuit: two_piece, long_sleeves, long_legs, open_feet, front_zip, side_stripes
 
 ### Bottoms
 
-- [ ] `clothing.trousers` → `ill_trousers`, Trousers: long_legs, open_feet, straight_legs, waistband_button, side_pockets
-- [ ] `clothing.footed_trousers` → `ill_footed_trousers`, Footed trousers: long_legs, closed_feet, elastic_waist
-- [ ] `clothing.harem_trousers` → `ill_harem_trousers`, Harem trousers (baby pull-ons): long_legs, open_feet, wide_waistband, loose_legs, wide_ankle_cuffs
-- [ ] `clothing.leggings` → `ill_leggings`, Leggings: long_legs, open_feet, tight_legs, elastic_waist
-- [ ] `clothing.cropped_leggings` → `ill_cropped_leggings`, Cropped leggings: calf_legs, open_feet, tight_legs, elastic_waist
-- [ ] `clothing.joggers` → `ill_joggers`, Joggers: long_legs, open_feet, drawstring, ankle_cuffs, sweat_fabric
-- [ ] `clothing.jeans` → `ill_jeans`, Jeans: long_legs, open_feet, straight_legs, denim, contrast_stitching, pockets
-- [ ] `clothing.shorts` → `ill_shorts`, Shorts: short_legs, open_feet, elastic_waist, side_pockets
-- [ ] `clothing.cycling_shorts` → `ill_cycling_shorts`, Cycling shorts: short_legs, open_feet, tight_legs, elastic_waist
-- [ ] `clothing.bloomers` → `ill_bloomers`, Bloomers: no_legs, elastic_waist, gathered_leg_openings, wide_seat
-- [ ] `clothing.dungarees` → `ill_dungarees`, Dungarees: bib_front, shoulder_straps, long_legs, open_feet, buckles
-- [ ] `clothing.dungaree_shorts` → `ill_dungaree_shorts`, Dungaree shorts: bib_front, shoulder_straps, short_legs, open_feet, buckles
+- [x] `clothing.trousers` → `ill_trousers`, Trousers: long_legs, open_feet, straight_legs, waistband_button, side_pockets
+- [x] `clothing.footed_trousers` → `ill_footed_trousers`, Footed trousers: long_legs, closed_feet, elastic_waist
+- [x] `clothing.harem_trousers` → `ill_harem_trousers`, Harem trousers (baby pull-ons): long_legs, open_feet, wide_waistband, loose_legs, wide_ankle_cuffs
+- [x] `clothing.leggings` → `ill_leggings`, Leggings: long_legs, open_feet, tight_legs, elastic_waist
+- [x] `clothing.cropped_leggings` → `ill_cropped_leggings`, Cropped leggings: calf_legs, open_feet, tight_legs, elastic_waist
+- [x] `clothing.joggers` → `ill_joggers`, Joggers: long_legs, open_feet, drawstring, ankle_cuffs, sweat_fabric
+- [x] `clothing.jeans` → `ill_jeans`, Jeans: long_legs, open_feet, straight_legs, denim, contrast_stitching, pockets
+- [x] `clothing.shorts` → `ill_shorts`, Shorts: short_legs, open_feet, elastic_waist, side_pockets
+- [x] `clothing.cycling_shorts` → `ill_cycling_shorts`, Cycling shorts: short_legs, open_feet, tight_legs, elastic_waist
+- [x] `clothing.bloomers` → `ill_bloomers`, Bloomers: no_legs, elastic_waist, gathered_leg_openings, wide_seat
+- [x] `clothing.dungarees` → `ill_dungarees`, Dungarees: bib_front, shoulder_straps, long_legs, open_feet, buckles
+- [x] `clothing.dungaree_shorts` → `ill_dungaree_shorts`, Dungaree shorts: bib_front, shoulder_straps, short_legs, open_feet, buckles
 
 ### Dresses & skirts
 
-- [ ] `clothing.dress_short_sleeved` → `ill_dress_short_sleeved`, Dress (short-sleeved): one_piece, short_sleeves, skirt, waist_seam
-- [ ] `clothing.dress_long_sleeved` → `ill_dress_long_sleeved`, Dress (long-sleeved): one_piece, long_sleeves, skirt, waist_seam
-- [ ] `clothing.sundress` → `ill_sundress`, Sundress: one_piece, sleeveless, thin_straps, skirt, tiered_skirt
-- [ ] `clothing.pinafore_dress` → `ill_pinafore_dress`, Pinafore dress: bib_front, shoulder_straps, skirt, buckles, worn_over_top
-- [ ] `clothing.tunic` → `ill_tunic`, Tunic: long_sleeves, thigh_length, flared_hem, no_waist_seam
-- [ ] `clothing.skirt` → `ill_skirt`, Skirt: skirt, elastic_waist, knee_length
-- [ ] `clothing.tutu_skirt` → `ill_tutu_skirt`, Tutu: skirt, elastic_waist, layered_tulle
+- [x] `clothing.dress_short_sleeved` → `ill_dress_short_sleeved`, Dress (short-sleeved): one_piece, short_sleeves, skirt, waist_seam
+- [x] `clothing.dress_long_sleeved` → `ill_dress_long_sleeved`, Dress (long-sleeved): one_piece, long_sleeves, skirt, waist_seam
+- [x] `clothing.sundress` → `ill_sundress`, Sundress: one_piece, sleeveless, thin_straps, skirt, tiered_skirt
+- [x] `clothing.pinafore_dress` → `ill_pinafore_dress`, Pinafore dress: bib_front, shoulder_straps, skirt, buckles, worn_over_top
+- [x] `clothing.tunic` → `ill_tunic`, Tunic: long_sleeves, thigh_length, flared_hem, no_waist_seam
+- [x] `clothing.skirt` → `ill_skirt`, Skirt: skirt, elastic_waist, knee_length
+- [x] `clothing.tutu_skirt` → `ill_tutu_skirt`, Tutu: skirt, elastic_waist, layered_tulle
 
 ### Sleepwear
 
-- [ ] `clothing.pyjamas_long` → `ill_pyjamas_long`, Pyjamas (long): two_piece, long_sleeves, long_legs, open_feet, matching_pattern
-- [ ] `clothing.pyjamas_short` → `ill_pyjamas_short`, Pyjamas (short): two_piece, short_sleeves, short_legs, open_feet, matching_pattern
-- [ ] `clothing.nightdress` → `ill_nightdress`, Nightdress: one_piece, long_sleeves, knee_length, loose_cut, no_waist_seam
-- [ ] `clothing.baby_gown` → `ill_baby_gown`, Baby gown: one_piece, long_sleeves, closed_gathered_bottom, fold_over_mitts
-- [ ] `clothing.onesie` → `ill_onesie`, Onesie (hooded all-in-one): one_piece, long_sleeves, long_legs, open_feet, hood, front_zip, ribbed_cuffs
+- [x] `clothing.pyjamas_long` → `ill_pyjamas_long`, Pyjamas (long): two_piece, long_sleeves, long_legs, open_feet, matching_pattern
+- [x] `clothing.pyjamas_short` → `ill_pyjamas_short`, Pyjamas (short): two_piece, short_sleeves, short_legs, open_feet, matching_pattern
+- [x] `clothing.nightdress` → `ill_nightdress`, Nightdress: one_piece, long_sleeves, knee_length, loose_cut, no_waist_seam
+- [x] `clothing.baby_gown` → `ill_baby_gown`, Baby gown: one_piece, long_sleeves, closed_gathered_bottom, fold_over_mitts
+- [x] `clothing.onesie` → `ill_onesie`, Onesie (hooded all-in-one): one_piece, long_sleeves, long_legs, open_feet, hood, front_zip, ribbed_cuffs
 
 ### Outerwear
 
-- [ ] `clothing.light_jacket` → `ill_light_jacket`, Light jacket: long_sleeves, front_zip, stand_collar, thin_fabric
-- [ ] `clothing.denim_jacket` → `ill_denim_jacket`, Denim jacket: long_sleeves, collar, denim, full_button_front, chest_pockets
-- [ ] `clothing.softshell_jacket` → `ill_softshell_jacket`, Softshell jacket: long_sleeves, hood, front_zip, smooth_fabric, chest_pocket
-- [ ] `clothing.fleece_jacket` → `ill_fleece_jacket`, Fleece jacket: long_sleeves, stand_collar, front_zip, fleece
-- [ ] `clothing.gilet` → `ill_gilet`, Gilet: sleeveless, front_zip, stand_collar, quilted
-- [ ] `clothing.winter_jacket` → `ill_winter_jacket`, Winter jacket / coat: long_sleeves, hood, front_zip, quilted, side_pockets
-- [ ] `clothing.snowsuit` → `ill_snowsuit`, Snowsuit: one_piece, long_sleeves, long_legs, open_feet, hood, quilted, front_zip, belted_waist
-- [ ] `clothing.snow_trousers` → `ill_snow_trousers`, Snow trousers: long_legs, open_feet, quilted, bib_front, shoulder_straps
-- [ ] `clothing.wool_overall` → `ill_wool_overall`, Wool overall: one_piece, long_sleeves, long_legs, open_feet, hood, boiled_wool, front_buttons, fold_over_cuffs
-- [ ] `clothing.fleece_overall` → `ill_fleece_overall`, Fleece overall: one_piece, long_sleeves, long_legs, open_feet, hood, fleece, ears_on_hood, front_zip
-- [ ] `clothing.rain_jacket` → `ill_rain_jacket`, Rain jacket: long_sleeves, hood, front_poppers, smooth_waterproof_fabric, thigh_length
-- [ ] `clothing.rain_trousers` → `ill_rain_trousers`, Rain trousers: long_legs, open_feet, smooth_waterproof_fabric, bib_front, shoulder_straps, foot_loops
-- [ ] `clothing.rain_suit` → `ill_rain_suit`, Rain suit (one-piece): one_piece, long_sleeves, long_legs, open_feet, hood, smooth_waterproof_fabric, front_zip, foot_loops
-- [ ] `clothing.rain_poncho` → `ill_rain_poncho`, Rain poncho: sleeveless, hood, cape_shape, smooth_waterproof_fabric
+- [x] `clothing.light_jacket` → `ill_light_jacket`, Light jacket: long_sleeves, front_zip, stand_collar, thin_fabric
+- [x] `clothing.denim_jacket` → `ill_denim_jacket`, Denim jacket: long_sleeves, collar, denim, full_button_front, chest_pockets
+- [x] `clothing.softshell_jacket` → `ill_softshell_jacket`, Softshell jacket: long_sleeves, hood, front_zip, smooth_fabric, chest_pocket
+- [x] `clothing.fleece_jacket` → `ill_fleece_jacket`, Fleece jacket: long_sleeves, stand_collar, front_zip, fleece
+- [x] `clothing.gilet` → `ill_gilet`, Gilet: sleeveless, front_zip, stand_collar, quilted
+- [x] `clothing.winter_jacket` → `ill_winter_jacket`, Winter jacket / coat: long_sleeves, hood, front_zip, quilted, side_pockets
+- [x] `clothing.snowsuit` → `ill_snowsuit`, Snowsuit: one_piece, long_sleeves, long_legs, open_feet, hood, quilted, front_zip, belted_waist
+- [x] `clothing.snow_trousers` → `ill_snow_trousers`, Snow trousers: long_legs, open_feet, quilted, bib_front, shoulder_straps
+- [x] `clothing.wool_overall` → `ill_wool_overall`, Wool overall: one_piece, long_sleeves, long_legs, open_feet, hood, boiled_wool, front_buttons, fold_over_cuffs
+- [x] `clothing.fleece_overall` → `ill_fleece_overall`, Fleece overall: one_piece, long_sleeves, long_legs, open_feet, hood, fleece, ears_on_hood, front_zip
+- [x] `clothing.rain_jacket` → `ill_rain_jacket`, Rain jacket: long_sleeves, hood, front_poppers, smooth_waterproof_fabric, thigh_length
+- [x] `clothing.rain_trousers` → `ill_rain_trousers`, Rain trousers: long_legs, open_feet, smooth_waterproof_fabric, bib_front, shoulder_straps, foot_loops
+- [x] `clothing.rain_suit` → `ill_rain_suit`, Rain suit (one-piece): one_piece, long_sleeves, long_legs, open_feet, hood, smooth_waterproof_fabric, front_zip, foot_loops
+- [x] `clothing.rain_poncho` → `ill_rain_poncho`, Rain poncho: sleeveless, hood, cape_shape, smooth_waterproof_fabric
 
 ### Underwear
 
-- [ ] `clothing.underpants` → `ill_underpants`, Underpants: no_legs, elastic_waist, brief_cut
-- [ ] `clothing.boxer_shorts` → `ill_boxer_shorts`, Boxer shorts: short_legs, open_feet, elastic_waist, front_seam
-- [ ] `clothing.undershirt` → `ill_undershirt`, Undershirt: sleeveless, wide_straps, ribbed_fabric, scoop_neck
-- [ ] `clothing.camisole` → `ill_camisole`, Camisole: sleeveless, thin_straps, small_bow, straight_hem
-- [ ] `clothing.training_pants` → `ill_training_pants`, Training pants: no_legs, elastic_waist, padded_crotch, thick_leg_bands
-- [ ] `clothing.thermal_set` → `ill_thermal_set`, Thermal underwear set: two_piece, long_sleeves, long_legs, open_feet, tight_fit, round_neck
-- [ ] `clothing.first_bra` → `ill_first_bra`, First bra / bralette: sleeveless, thin_straps, cropped, elastic_underband
+- [x] `clothing.underpants` → `ill_underpants`, Underpants: no_legs, elastic_waist, brief_cut
+- [x] `clothing.boxer_shorts` → `ill_boxer_shorts`, Boxer shorts: short_legs, open_feet, elastic_waist, front_seam
+- [x] `clothing.undershirt` → `ill_undershirt`, Undershirt: sleeveless, wide_straps, ribbed_fabric, scoop_neck
+- [x] `clothing.camisole` → `ill_camisole`, Camisole: sleeveless, thin_straps, small_bow, straight_hem
+- [x] `clothing.training_pants` → `ill_training_pants`, Training pants: no_legs, elastic_waist, padded_crotch, thick_leg_bands
+- [x] `clothing.thermal_set` → `ill_thermal_set`, Thermal underwear set: two_piece, long_sleeves, long_legs, open_feet, tight_fit, round_neck
+- [x] `clothing.first_bra` → `ill_first_bra`, First bra / bralette: sleeveless, thin_straps, cropped, elastic_underband
 
 ### Socks & tights
 
-- [ ] `clothing.socks` → `ill_socks`, Socks: pair, foot_shape, ankle_height, ribbed_cuff
-- [ ] `clothing.non_slip_socks` → `ill_non_slip_socks`, Non-slip socks: pair, foot_shape, ankle_height, ribbed_cuff, grip_dots_on_sole
-- [ ] `clothing.knee_socks` → `ill_knee_socks`, Knee socks: pair, foot_shape, knee_height, ribbed_cuff
-- [ ] `clothing.tights` → `ill_tights`, Tights: long_legs, closed_feet, tight_legs, elastic_waist, one_garment
-- [ ] `clothing.crawling_tights` → `ill_crawling_tights`, Crawling tights (non-slip): long_legs, closed_feet, tight_legs, elastic_waist, grip_dots_on_knees, grip_dots_on_sole
-- [ ] `clothing.booties` → `ill_booties`, Booties: pair, foot_shape, knitted, tie_at_ankle
-- [ ] `clothing.leg_warmers` → `ill_leg_warmers`, Leg warmers: pair, tube_shape, knitted, no_foot
+- [x] `clothing.socks` → `ill_socks`, Socks: pair, foot_shape, ankle_height, ribbed_cuff
+- [x] `clothing.non_slip_socks` → `ill_non_slip_socks`, Non-slip socks: pair, foot_shape, ankle_height, ribbed_cuff, grip_dots_on_sole
+- [x] `clothing.knee_socks` → `ill_knee_socks`, Knee socks: pair, foot_shape, knee_height, ribbed_cuff
+- [x] `clothing.tights` → `ill_tights`, Tights: long_legs, closed_feet, tight_legs, elastic_waist, one_garment
+- [x] `clothing.crawling_tights` → `ill_crawling_tights`, Crawling tights (non-slip): long_legs, closed_feet, tight_legs, elastic_waist, grip_dots_on_knees, grip_dots_on_sole
+- [x] `clothing.booties` → `ill_booties`, Booties: pair, foot_shape, knitted, tie_at_ankle
+- [x] `clothing.leg_warmers` → `ill_leg_warmers`, Leg warmers: pair, tube_shape, knitted, no_foot
 
 ### Headwear & accessories
 
-- [ ] `clothing.newborn_hat` → `ill_newborn_hat`, Newborn hat: close_fitting, thin_fabric, fold_up_brim
-- [ ] `clothing.bonnet` → `ill_bonnet`, Bonnet: covers_ears, chin_ties, thin_fabric
-- [ ] `clothing.sun_hat` → `ill_sun_hat`, Sun hat: wide_brim, round_crown
-- [ ] `clothing.legionnaire_hat` → `ill_legionnaire_hat`, Sun cap with neck flap: peak, neck_flap
-- [ ] `clothing.cap` → `ill_cap`, Cap: peak, round_crown, button_on_top
-- [ ] `clothing.beanie` → `ill_beanie`, Beanie: knitted, turned_up_cuff, bobble
-- [ ] `clothing.winter_hat` → `ill_winter_hat`, Winter hat with ear flaps: ear_flaps, fleece_lining, chin_ties
-- [ ] `clothing.balaclava` → `ill_balaclava`, Balaclava: covers_head_and_neck, face_opening
-- [ ] `clothing.headband` → `ill_headband`, Headband: band_shape, knitted, open_top
-- [ ] `clothing.scratch_mittens` → `ill_scratch_mittens`, Scratch mittens: pair, no_thumb, thin_fabric, elastic_wrist
-- [ ] `clothing.mittens` → `ill_mittens`, Mittens: pair, thumb, no_fingers, knitted, ribbed_cuff
-- [ ] `clothing.gloves` → `ill_gloves`, Gloves: pair, thumb, separate_fingers, ribbed_cuff
-- [ ] `clothing.scarf` → `ill_scarf`, Scarf: long_strip, knitted, fringe
-- [ ] `clothing.snood` → `ill_snood`, Snood: closed_loop, knitted
-- [ ] `clothing.belt` → `ill_belt`, Belt: long_strip, buckle, holes
+- [x] `clothing.newborn_hat` → `ill_newborn_hat`, Newborn hat: close_fitting, thin_fabric, fold_up_brim
+- [x] `clothing.bonnet` → `ill_bonnet`, Bonnet: covers_ears, chin_ties, thin_fabric
+- [x] `clothing.sun_hat` → `ill_sun_hat`, Sun hat: wide_brim, round_crown
+- [x] `clothing.legionnaire_hat` → `ill_legionnaire_hat`, Sun cap with neck flap: peak, neck_flap
+- [x] `clothing.cap` → `ill_cap`, Cap: peak, round_crown, button_on_top
+- [x] `clothing.beanie` → `ill_beanie`, Beanie: knitted, turned_up_cuff, bobble
+- [x] `clothing.winter_hat` → `ill_winter_hat`, Winter hat with ear flaps: ear_flaps, fleece_lining, chin_ties
+- [x] `clothing.balaclava` → `ill_balaclava`, Balaclava: covers_head_and_neck, face_opening
+- [x] `clothing.headband` → `ill_headband`, Headband: band_shape, knitted, open_top
+- [x] `clothing.scratch_mittens` → `ill_scratch_mittens`, Scratch mittens: pair, no_thumb, thin_fabric, elastic_wrist
+- [x] `clothing.mittens` → `ill_mittens`, Mittens: pair, thumb, no_fingers, knitted, ribbed_cuff
+- [x] `clothing.gloves` → `ill_gloves`, Gloves: pair, thumb, separate_fingers, ribbed_cuff
+- [x] `clothing.scarf` → `ill_scarf`, Scarf: long_strip, knitted, fringe
+- [x] `clothing.snood` → `ill_snood`, Snood: closed_loop, knitted
+- [x] `clothing.belt` → `ill_belt`, Belt: long_strip, buckle, holes
 
 ### Swimwear
 
-- [ ] `clothing.swimsuit` → `ill_swimsuit`, Swimsuit: one_piece, sleeveless, no_legs, scoop_neck
-- [ ] `clothing.two_piece_swimsuit` → `ill_two_piece_swimsuit`, Two-piece swimsuit: two_piece, sleeveless, no_legs, cropped
-- [ ] `clothing.swim_shorts` → `ill_swim_shorts`, Swim shorts: short_legs, open_feet, loose_legs, drawstring, wave_pattern
-- [ ] `clothing.swim_trunks` → `ill_swim_trunks`, Swim trunks: short_legs, open_feet, tight_legs, drawstring, wave_pattern
-- [ ] `clothing.swim_nappy` → `ill_swim_nappy`, Swim nappy: no_legs, elastic_waist, gathered_leg_openings, wave_pattern
-- [ ] `clothing.sun_suit` → `ill_sun_suit`, UV sun suit: one_piece, short_sleeves, short_legs, open_feet, front_zip, tight_fit
-- [ ] `clothing.rash_vest` → `ill_rash_vest`, Rash vest (UV top): long_sleeves, tight_fit, stand_collar, wave_pattern
+- [x] `clothing.swimsuit` → `ill_swimsuit`, Swimsuit: one_piece, sleeveless, no_legs, scoop_neck
+- [x] `clothing.two_piece_swimsuit` → `ill_two_piece_swimsuit`, Two-piece swimsuit: two_piece, sleeveless, no_legs, cropped
+- [x] `clothing.swim_shorts` → `ill_swim_shorts`, Swim shorts: short_legs, open_feet, loose_legs, drawstring, wave_pattern
+- [x] `clothing.swim_trunks` → `ill_swim_trunks`, Swim trunks: short_legs, open_feet, tight_legs, drawstring, wave_pattern
+- [x] `clothing.swim_nappy` → `ill_swim_nappy`, Swim nappy: no_legs, elastic_waist, gathered_leg_openings, wave_pattern
+- [x] `clothing.sun_suit` → `ill_sun_suit`, UV sun suit: one_piece, short_sleeves, short_legs, open_feet, front_zip, tight_fit
+- [x] `clothing.rash_vest` → `ill_rash_vest`, Rash vest (UV top): long_sleeves, tight_fit, stand_collar, wave_pattern
 
 ## Essentials items
 
@@ -297,129 +297,129 @@ item shows its category's drawing.
 
 ### Bath time
 
-- [ ] `essential.towel` → `ill_towel`, Towels
-- [ ] `essential.hooded_towel` → `ill_hooded_towel`, Hooded towels
-- [ ] `essential.poncho_towel` → `ill_poncho_towel`, Poncho towel
-- [ ] `essential.washcloth` → `ill_washcloth`, Washcloths
-- [ ] `essential.bathrobe` → `ill_bathrobe`, Bathrobe
-- [ ] `essential.baby_bath` → `ill_baby_bath`, Baby bath
+- [x] `essential.towel` → `ill_towel`, Towels
+- [x] `essential.hooded_towel` → `ill_hooded_towel`, Hooded towels
+- [x] `essential.poncho_towel` → `ill_poncho_towel`, Poncho towel
+- [x] `essential.washcloth` → `ill_washcloth`, Washcloths
+- [x] `essential.bathrobe` → `ill_bathrobe`, Bathrobe
+- [x] `essential.baby_bath` → `ill_baby_bath`, Baby bath
 - `essential.bath_support`, Bath support: category drawing
-- [ ] `essential.bath_thermometer` → `ill_bath_thermometer`, Bath thermometer
-- [ ] `essential.bath_toys` → `ill_bath_toys`, Bath toys
+- [x] `essential.bath_thermometer` → `ill_bath_thermometer`, Bath thermometer
+- [x] `essential.bath_toys` → `ill_bath_toys`, Bath toys
 - `essential.bath_mat`, Non-slip bath mat: category drawing
-- [ ] `essential.step_stool` → `ill_step_stool`, Step stool
+- [x] `essential.step_stool` → `ill_step_stool`, Step stool
 - `essential.bath_accessories`, Bathing accessories: category drawing
-- [ ] `essential.toiletries` → `ill_toiletries`, Toiletries
+- [x] `essential.toiletries` → `ill_toiletries`, Toiletries
 
 ### Bedtime and sleep
 
-- [ ] `essential.sleeping_bag` → `ill_sleeping_bag`, Sleeping bags
-- [ ] `essential.swaddle` → `ill_swaddle`, Swaddles
-- [ ] `essential.blanket` → `ill_blanket`, Blankets
-- [ ] `essential.fitted_sheet` → `ill_fitted_sheet`, Fitted sheets
-- [ ] `essential.bedding` → `ill_bedding`, Bedding sets
-- [ ] `essential.duvet` → `ill_duvet`, Duvet
-- [ ] `essential.pillow` → `ill_pillow`, Pillow
+- [x] `essential.sleeping_bag` → `ill_sleeping_bag`, Sleeping bags
+- [x] `essential.swaddle` → `ill_swaddle`, Swaddles
+- [x] `essential.blanket` → `ill_blanket`, Blankets
+- [x] `essential.fitted_sheet` → `ill_fitted_sheet`, Fitted sheets
+- [x] `essential.bedding` → `ill_bedding`, Bedding sets
+- [x] `essential.duvet` → `ill_duvet`, Duvet
+- [x] `essential.pillow` → `ill_pillow`, Pillow
 - `essential.mattress_protector`, Mattress protectors: category drawing
-- [ ] `essential.comforter` → `ill_comforter`, Comforters
-- [ ] `essential.cuddly_toy` → `ill_cuddly_toy`, Cuddly toys
-- [ ] `essential.dummy` → `ill_dummy`, Dummies
-- [ ] `essential.night_light` → `ill_night_light`, Night light
-- [ ] `essential.baby_monitor` → `ill_baby_monitor`, Baby monitor
-- [ ] `essential.moses_basket` → `ill_moses_basket`, Crib or Moses basket
-- [ ] `essential.cot` → `ill_cot`, Cot
-- [ ] `essential.bed` → `ill_bed`, Child's bed
+- [x] `essential.comforter` → `ill_comforter`, Comforters
+- [x] `essential.cuddly_toy` → `ill_cuddly_toy`, Cuddly toys
+- [x] `essential.dummy` → `ill_dummy`, Dummies
+- [x] `essential.night_light` → `ill_night_light`, Night light
+- [x] `essential.baby_monitor` → `ill_baby_monitor`, Baby monitor
+- [x] `essential.moses_basket` → `ill_moses_basket`, Crib or Moses basket
+- [x] `essential.cot` → `ill_cot`, Cot
+- [x] `essential.bed` → `ill_bed`, Child's bed
 - `essential.cot_mattress`, Mattress: category drawing
-- [ ] `essential.mobile` → `ill_mobile`, Mobile
+- [x] `essential.mobile` → `ill_mobile`, Mobile
 - `essential.room_thermometer`, Room thermometer: category drawing
 - `essential.blackout_blind`, Blackout blind: category drawing
 
 ### Playtime
 
-- [ ] `essential.toys` → `ill_toys`, Toys
-- [ ] `essential.rattle` → `ill_rattle`, Rattles and grasping toys
-- [ ] `essential.play_mat` → `ill_play_mat`, Play mat
-- [ ] `essential.play_gym` → `ill_play_gym`, Play gym
-- [ ] `essential.books` → `ill_books`, Books
-- [ ] `essential.building_blocks` → `ill_building_blocks`, Building blocks
-- [ ] `essential.puzzle` → `ill_puzzle`, Puzzles
-- [ ] `essential.dolls` → `ill_dolls`, Dolls and figures
-- [ ] `essential.toy_vehicles` → `ill_toy_vehicles`, Toy vehicles
-- [ ] `essential.push_along_toy` → `ill_push_along_toy`, Push-along or pull-along toy
-- [ ] `essential.musical_toys` → `ill_musical_toys`, Musical toys
-- [ ] `essential.craft_supplies` → `ill_craft_supplies`, Craft supplies
-- [ ] `essential.board_games` → `ill_board_games`, Games
-- [ ] `essential.outdoor_toys` → `ill_outdoor_toys`, Outdoor toys
-- [ ] `essential.ball` → `ill_ball`, Balls
-- [ ] `essential.sand_toys` → `ill_sand_toys`, Sand toys
-- [ ] `essential.ride_on` → `ill_ride_on`, Ride-on toys
-- [ ] `essential.balance_bike` → `ill_balance_bike`, Bike
-- [ ] `essential.play_equipment` → `ill_play_equipment`, Play equipment
-- [ ] `essential.bouncer` → `ill_bouncer`, Baby bouncer
+- [x] `essential.toys` → `ill_toys`, Toys
+- [x] `essential.rattle` → `ill_rattle`, Rattles and grasping toys
+- [x] `essential.play_mat` → `ill_play_mat`, Play mat
+- [x] `essential.play_gym` → `ill_play_gym`, Play gym
+- [x] `essential.books` → `ill_books`, Books
+- [x] `essential.building_blocks` → `ill_building_blocks`, Building blocks
+- [x] `essential.puzzle` → `ill_puzzle`, Puzzles
+- [x] `essential.dolls` → `ill_dolls`, Dolls and figures
+- [x] `essential.toy_vehicles` → `ill_toy_vehicles`, Toy vehicles
+- [x] `essential.push_along_toy` → `ill_push_along_toy`, Push-along or pull-along toy
+- [x] `essential.musical_toys` → `ill_musical_toys`, Musical toys
+- [x] `essential.craft_supplies` → `ill_craft_supplies`, Craft supplies
+- [x] `essential.board_games` → `ill_board_games`, Games
+- [x] `essential.outdoor_toys` → `ill_outdoor_toys`, Outdoor toys
+- [x] `essential.ball` → `ill_ball`, Balls
+- [x] `essential.sand_toys` → `ill_sand_toys`, Sand toys
+- [x] `essential.ride_on` → `ill_ride_on`, Ride-on toys
+- [x] `essential.balance_bike` → `ill_balance_bike`, Bike
+- [x] `essential.play_equipment` → `ill_play_equipment`, Play equipment
+- [x] `essential.bouncer` → `ill_bouncer`, Baby bouncer
 
 ### Feeding
 
-- [ ] `essential.bottle` → `ill_bottle`, Baby bottles
-- [ ] `essential.teat` → `ill_teat`, Bottle teats
+- [x] `essential.bottle` → `ill_bottle`, Baby bottles
+- [x] `essential.teat` → `ill_teat`, Bottle teats
 - `essential.bottle_brush`, Bottle brush: category drawing
-- [ ] `essential.steriliser` → `ill_steriliser`, Steriliser
+- [x] `essential.steriliser` → `ill_steriliser`, Steriliser
 - `essential.bottle_warmer`, Bottle warmer: category drawing
 - `essential.formula_dispenser`, Formula dispenser: category drawing
 - `essential.breast_pump`, Breast pump: category drawing
-- [ ] `essential.nursing_pillow` → `ill_nursing_pillow`, Nursing pillow
-- [ ] `essential.muslin` → `ill_muslin`, Muslin cloths
-- [ ] `essential.bib` → `ill_bib`, Bibs
-- [ ] `essential.weaning_bib` → `ill_weaning_bib`, Weaning bibs
-- [ ] `essential.plates_bowls` → `ill_plates_bowls`, Plates and bowls
-- [ ] `essential.cutlery` → `ill_cutlery`, Cutlery
-- [ ] `essential.cup` → `ill_cup`, Cups
-- [ ] `essential.water_bottle` → `ill_water_bottle`, Water bottle
-- [ ] `essential.high_chair` → `ill_high_chair`, High chair
+- [x] `essential.nursing_pillow` → `ill_nursing_pillow`, Nursing pillow
+- [x] `essential.muslin` → `ill_muslin`, Muslin cloths
+- [x] `essential.bib` → `ill_bib`, Bibs
+- [x] `essential.weaning_bib` → `ill_weaning_bib`, Weaning bibs
+- [x] `essential.plates_bowls` → `ill_plates_bowls`, Plates and bowls
+- [x] `essential.cutlery` → `ill_cutlery`, Cutlery
+- [x] `essential.cup` → `ill_cup`, Cups
+- [x] `essential.water_bottle` → `ill_water_bottle`, Water bottle
+- [x] `essential.high_chair` → `ill_high_chair`, High chair
 - `essential.food_storage`, Food storage pots: category drawing
-- [ ] `essential.lunch_box` → `ill_lunch_box`, Lunch box
+- [x] `essential.lunch_box` → `ill_lunch_box`, Lunch box
 - `essential.feeding_accessories`, Feeding accessories: category drawing
 
 ### Travel and outings
 
-- [ ] `essential.pram` → `ill_pram`, Pram
-- [ ] `essential.stroller` → `ill_stroller`, Stroller
-- [ ] `essential.baby_carrier` → `ill_baby_carrier`, Baby carrier or sling
-- [ ] `essential.infant_car_seat` → `ill_infant_car_seat`, Infant car seat
-- [ ] `essential.child_car_seat` → `ill_child_car_seat`, Child car seat
-- [ ] `essential.booster_seat` → `ill_booster_seat`, Booster seat
-- [ ] `essential.car_accessories` → `ill_car_accessories`, Car accessories
-- [ ] `essential.changing_bag` → `ill_changing_bag`, Changing bag
-- [ ] `essential.portable_changing_mat` → `ill_portable_changing_mat`, Portable changing mat
-- [ ] `essential.travel_cot` → `ill_travel_cot`, Travel cot
-- [ ] `essential.rain_cover` → `ill_rain_cover`, Rain cover
-- [ ] `essential.footmuff` → `ill_footmuff`, Footmuff
+- [x] `essential.pram` → `ill_pram`, Pram
+- [x] `essential.stroller` → `ill_stroller`, Stroller
+- [x] `essential.baby_carrier` → `ill_baby_carrier`, Baby carrier or sling
+- [x] `essential.infant_car_seat` → `ill_infant_car_seat`, Infant car seat
+- [x] `essential.child_car_seat` → `ill_child_car_seat`, Child car seat
+- [x] `essential.booster_seat` → `ill_booster_seat`, Booster seat
+- [x] `essential.car_accessories` → `ill_car_accessories`, Car accessories
+- [x] `essential.changing_bag` → `ill_changing_bag`, Changing bag
+- [x] `essential.portable_changing_mat` → `ill_portable_changing_mat`, Portable changing mat
+- [x] `essential.travel_cot` → `ill_travel_cot`, Travel cot
+- [x] `essential.rain_cover` → `ill_rain_cover`, Rain cover
+- [x] `essential.footmuff` → `ill_footmuff`, Footmuff
 - `essential.stroller_sunshade`, Stroller sunshade: category drawing
 - `essential.stroller_accessories`, Stroller accessories: category drawing
-- [ ] `essential.backpack` → `ill_backpack`, Backpack
-- [ ] `essential.helmet` → `ill_helmet`, Helmet
-- [ ] `essential.sunglasses` → `ill_sunglasses`, Sunglasses
+- [x] `essential.backpack` → `ill_backpack`, Backpack
+- [x] `essential.helmet` → `ill_helmet`, Helmet
+- [x] `essential.sunglasses` → `ill_sunglasses`, Sunglasses
 - `essential.reins`, Walking reins: category drawing
-- [ ] `essential.suitcase` → `ill_suitcase`, Children's suitcase
+- [x] `essential.suitcase` → `ill_suitcase`, Children's suitcase
 
 ### Healthcare and hygiene
 
-- [ ] `essential.thermometer` → `ill_thermometer`, Thermometer
-- [ ] `essential.grooming_kit` → `ill_grooming_kit`, Grooming kit
-- [ ] `essential.nail_clippers` → `ill_nail_clippers`, Nail clippers
-- [ ] `essential.nasal_aspirator` → `ill_nasal_aspirator`, Nasal aspirator
-- [ ] `essential.hairbrush` → `ill_hairbrush`, Hairbrush
-- [ ] `essential.toothbrush` → `ill_toothbrush`, Toothbrush
-- [ ] `essential.toothpaste` → `ill_toothpaste`, Toothpaste
-- [ ] `essential.teething_ring` → `ill_teething_ring`, Teething rings
-- [ ] `essential.nappies` → `ill_nappies`, Nappies
-- [ ] `essential.reusable_nappies` → `ill_reusable_nappies`, Reusable nappies
-- [ ] `essential.wipes` → `ill_wipes`, Wipes and cotton wool
-- [ ] `essential.nappy_cream` → `ill_nappy_cream`, Nappy cream
-- [ ] `essential.changing_mat` → `ill_changing_mat`, Changing mat
+- [x] `essential.thermometer` → `ill_thermometer`, Thermometer
+- [x] `essential.grooming_kit` → `ill_grooming_kit`, Grooming kit
+- [x] `essential.nail_clippers` → `ill_nail_clippers`, Nail clippers
+- [x] `essential.nasal_aspirator` → `ill_nasal_aspirator`, Nasal aspirator
+- [x] `essential.hairbrush` → `ill_hairbrush`, Hairbrush
+- [x] `essential.toothbrush` → `ill_toothbrush`, Toothbrush
+- [x] `essential.toothpaste` → `ill_toothpaste`, Toothpaste
+- [x] `essential.teething_ring` → `ill_teething_ring`, Teething rings
+- [x] `essential.nappies` → `ill_nappies`, Nappies
+- [x] `essential.reusable_nappies` → `ill_reusable_nappies`, Reusable nappies
+- [x] `essential.wipes` → `ill_wipes`, Wipes and cotton wool
+- [x] `essential.nappy_cream` → `ill_nappy_cream`, Nappy cream
+- [x] `essential.changing_mat` → `ill_changing_mat`, Changing mat
 - `essential.nappy_bin`, Nappy bin: category drawing
-- [ ] `essential.potty` → `ill_potty`, Potty
-- [ ] `essential.toilet_seat` → `ill_toilet_seat`, Toilet training seat
-- [ ] `essential.sun_cream` → `ill_sun_cream`, Sun cream
-- [ ] `essential.first_aid_kit` → `ill_first_aid_kit`, First aid kit
+- [x] `essential.potty` → `ill_potty`, Potty
+- [x] `essential.toilet_seat` → `ill_toilet_seat`, Toilet training seat
+- [x] `essential.sun_cream` → `ill_sun_cream`, Sun cream
+- [x] `essential.first_aid_kit` → `ill_first_aid_kit`, First aid kit
 - `essential.medicine_syringe`, Medicine spoon or syringe: category drawing
 - `essential.saline_drops`, Saline nose drops: category drawing
