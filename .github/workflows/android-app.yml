@@ -20,7 +20,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
 
@@ -61,7 +61,16 @@ jobs:
         run: |
           tasks="test lint assembleDebug"
           if [ "$IS_RELEASE" = true ]; then tasks="$tasks assembleRelease"; fi
-          gradle $tasks --stacktrace
+          # --continue: one run shows every failure, and builds the APK also if a test fails.
+          gradle $tasks --stacktrace --continue
+
+      - name: Test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: app/build/reports/tests/
+          if-no-files-found: ignore
 
       - name: Lint report
         if: always()
@@ -91,8 +100,12 @@ jobs:
           path: app/build/outputs/screenshots/
           if-no-files-found: ignore
 
+      # A run by hand offers the debug APK even if a test or lint failed; a release needs everything green.
       - name: Collect the APKs
         id: apk
+        if: >-
+          success() || (!cancelled() && github.event_name != 'release' &&
+          hashFiles('app/build/outputs/apk/debug/app-debug.apk') != '')
         env:
           SIGNED: ${{ steps.key.outputs.signed }}
           IS_RELEASE: ${{ github.event_name == 'release' }}
@@ -130,6 +143,7 @@ jobs:
 
       # The bare files, no zip around them.
       - name: Upload the debug APK
+        if: ${{ !cancelled() && steps.apk.outputs.debug != '' }}
         uses: actions/upload-artifact@v7
         with:
           path: ${{ steps.apk.outputs.debug }}
