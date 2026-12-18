@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -46,6 +47,7 @@ import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlot
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.children.childLabel
+import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryLineHandler
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.inventoryLines
@@ -65,7 +67,12 @@ data class StillNeededGroup(val size: SizeSlot, val season: Season, val lines: L
     val missingCount: Int get() = lines.sumOf { it.line.missingCount }
 }
 
-data class StillNeededState(val child: ChildEntity, val groups: List<StillNeededGroup>)
+data class StillNeededState(
+    val child: ChildEntity,
+    /** How many babies the child's pregnancy has, for the name of an unnamed twin. */
+    val babyCount: Int,
+    val groups: List<StillNeededGroup>,
+)
 
 /** The lines with one of [ids], by size and season, smallest size first. */
 internal fun stillNeededGroups(
@@ -97,12 +104,17 @@ class StillNeededViewModel(
      */
     val state: StateFlow<StillNeededState?> = combine(
         children.child(childId).filterNotNull(),
+        children.babyCounts,
         inventory.lines(childId, InventoryKind.CLOTHING),
         inventory.stillNeeded(childId, InventoryKind.CLOTHING)
             .runningFold(emptySet<String>()) { shown, needed -> shown + needed.map { it.line.id } }
             .drop(1), // The empty start, before the database has answered.
-    ) { child, lines, shown ->
-        StillNeededState(child, stillNeededGroups(slots.await(), lines, shown))
+    ) { child, babyCounts, lines, shown ->
+        StillNeededState(
+            child = child,
+            babyCount = babyCounts[child.pregnancyId] ?: 1,
+            groups = stillNeededGroups(slots.await(), lines, shown),
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = null)
 
     fun changeHave(lineId: String, by: Int) = launchChange { inventory.changeHave(lineId, by) }
@@ -151,7 +163,7 @@ fun StillNeededScreen(
             item(key = "child") {
                 // The top bar of this screen does not show whose wardrobe it is.
                 Text(
-                    text = childLabel(current.child),
+                    text = childLabel(LocalResources.current, current.child, current.babyCount, rememberToday()),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp),
