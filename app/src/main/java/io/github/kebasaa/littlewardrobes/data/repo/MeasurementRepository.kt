@@ -39,8 +39,8 @@ val MeasurementEntity.details: MeasurementDetails
 data class MeasurementEntry(val measurement: MeasurementEntity, val media: List<LinkedMedia>)
 
 /**
- * The measurements of the children. The birth weight is not one of them: it belongs to the profile
- * (`ChildEntity.birthWeightG`).
+ * The measurements of the children. Birth weight and length are not among them: they belong to the
+ * profile (`ChildEntity.birthWeightG` and `birthLengthCm`).
  *
  * Removing one keeps its photos attached, so that undoing it brings them back too.
  */

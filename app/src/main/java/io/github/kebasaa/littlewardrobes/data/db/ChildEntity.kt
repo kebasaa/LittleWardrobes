@@ -30,7 +30,7 @@ data class ChildEntity(
     val gender: Gender = Gender.NEUTRAL,
     /** Only used if [gender] is NEUTRAL. */
     val referenceSex: ReferenceSex = ReferenceSex.BOTH,
-    /** A photo the parents chose. Null: the newest picture is shown ([PictureDao]). */
+    /** A photo the parents chose. Null: the baby icon is shown. */
     val photoAssetId: String? = null,
     val sizeSystem: SizeSystem = SizeSystem.EU,
     val fourSeasons: Boolean = false,
