@@ -13,6 +13,7 @@ import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.inventory.addClothes
 import io.github.kebasaa.littlewardrobes.ui.inventory.recordSize
@@ -57,7 +58,7 @@ class EssentialsScreenshotTest {
         val child = app.addChild("Anna").id
         app.recordSize(child, "eu68")
 
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             compose.waitFor(hasText(app.getString(R.string.inventory_essentials)) and hasClickAction()).performClick()
             compose.waitFor(hasText(app.getString(R.string.essentials_empty_text)))
             scenario.save("essentials-empty-$name")

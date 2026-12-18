@@ -4,6 +4,11 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.ui.about.AboutRoute
+import io.github.kebasaa.littlewardrobes.ui.children.remove.RemoveChildRoute
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyRoute
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.tabs.PregnancyGrowthRoute
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.tabs.PregnancyMilestonesRoute
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.tabs.PregnancyWardrobeRoute
 import io.github.kebasaa.littlewardrobes.ui.settings.SettingsRoute
 import kotlinx.serialization.Serializable
 
@@ -24,22 +29,35 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object BackupRoute
 
-/** The bottom bar (work_plan.md B2 "Main navigation", NAV-04). The first is the start. */
+/**
+ * The bottom bar (work_plan.md B2 "Main navigation", NAV-04). A child opens on the first.
+ *
+ * @param route the tab of a child.
+ * @param pregnancyRoute the same tab of a pregnancy (B11), which opens on its timeline. These are routes
+ *   of their own, so that what the bottom bar remembers of one profile never opens for the other kind.
+ */
 enum class TopLevelDestination(
     val route: Any,
+    val pregnancyRoute: Any,
     @StringRes val labelRes: Int,
     @DrawableRes val iconRes: Int,
 ) {
-    WARDROBE(WardrobeRoute, R.string.nav_wardrobe, R.drawable.ic_nav_wardrobe),
-    TIMELINE(TimelineRoute, R.string.nav_timeline, R.drawable.ic_nav_timeline),
-    GROWTH(GrowthRoute, R.string.nav_growth, R.drawable.ic_nav_growth),
-    MILESTONES(MilestonesRoute, R.string.nav_milestones, R.drawable.ic_nav_milestones),
+    WARDROBE(WardrobeRoute, PregnancyWardrobeRoute, R.string.nav_wardrobe, R.drawable.ic_nav_wardrobe),
+    TIMELINE(TimelineRoute, PregnancyRoute, R.string.nav_timeline, R.drawable.ic_nav_timeline),
+    GROWTH(GrowthRoute, PregnancyGrowthRoute, R.string.nav_growth, R.drawable.ic_nav_growth),
+    MILESTONES(
+        MilestonesRoute,
+        PregnancyMilestonesRoute,
+        R.string.nav_milestones,
+        R.drawable.ic_nav_milestones,
+    ),
 }
 
 /** The top bar's overflow menu, in menu order. */
 enum class OverflowDestination(val route: Any, @StringRes val labelRes: Int) {
     HOUSEHOLD(HouseholdRoute, R.string.menu_household),
     BACKUP(BackupRoute, R.string.menu_backup),
+    REMOVE_CHILD(RemoveChildRoute, R.string.menu_remove_child),
     SETTINGS(SettingsRoute, R.string.menu_settings),
     ABOUT(AboutRoute, R.string.menu_about),
 }

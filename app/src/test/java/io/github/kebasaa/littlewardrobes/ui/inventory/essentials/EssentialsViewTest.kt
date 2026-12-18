@@ -23,6 +23,7 @@ import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryPlace
 import io.github.kebasaa.littlewardrobes.data.repo.ItemCategory
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.inventory.AddItemsRoute
 import io.github.kebasaa.littlewardrobes.ui.inventory.InventoryLinks
@@ -56,7 +57,7 @@ class EssentialsViewTest {
     private fun addAnna(): String = app.addChild("Anna").id.also { app.recordSize(it, "eu68") }
 
     private fun start(test: (ActivityScenario<MainActivity>) -> Unit) {
-        ActivityScenario.launch(MainActivity::class.java).use(test)
+        compose.launchApp().use(test)
     }
 
     private fun assertNotShown(matcher: SemanticsMatcher) {

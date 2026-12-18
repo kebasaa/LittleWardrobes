@@ -13,6 +13,7 @@ import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollToAndClick
@@ -71,7 +72,7 @@ class InventoryScreenshotTest {
             customName = "Grandma's cardigan",
         )
 
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             // With large text, the lines are below the edge of the screen.
             compose.waitFor(hasContentDescription("Size 68", substring = true))
             scenario.save("wardrobe-$name")

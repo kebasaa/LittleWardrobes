@@ -32,6 +32,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.InventoryPlace
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.inventory.addClothes
 import io.github.kebasaa.littlewardrobes.ui.inventory.recordSize
@@ -74,7 +75,7 @@ class AddItemsScreenTest {
     private fun addAnna(): String = app.addChild("Anna").id.also { app.recordSize(it, "eu68") }
 
     private fun start(test: (ActivityScenario<MainActivity>) -> Unit) {
-        ActivityScenario.launch(MainActivity::class.java).use(test)
+        compose.launchApp().use(test)
     }
 
     private fun openAddItems() {

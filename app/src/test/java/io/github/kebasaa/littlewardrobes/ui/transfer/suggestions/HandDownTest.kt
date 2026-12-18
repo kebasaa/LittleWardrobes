@@ -19,6 +19,7 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyDetails
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
 import io.github.kebasaa.littlewardrobes.ui.inventory.addClothes
@@ -62,7 +63,7 @@ class HandDownTest {
 
     /** With several children the app always starts with the question which one; [child] is the answer. */
     private fun start(child: String? = "Ben", test: (ActivityScenario<MainActivity>) -> Unit) {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             if (child != null) compose.waitFor(hasText(child) and hasClickAction()).performClick()
             test(scenario)
         }

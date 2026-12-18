@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -33,7 +34,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The start of the app without a child, with one and with several, and what follows from there. */
+/** The start of the app without a child and on the list of them, and what follows from there. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-xhdpi")
 class AppHomeTest {
@@ -45,6 +46,9 @@ class AppHomeTest {
     private fun text(@StringRes id: Int, vararg args: Any): String = app.getString(id, *args)
 
     private fun button(@StringRes id: Int): SemanticsMatcher = hasText(text(id)) and hasClickAction()
+
+    /** Of the bottom bar, which a child and a pregnancy have. */
+    private fun tab(@StringRes label: Int): SemanticsMatcher = hasText(text(label)) and isSelectable()
 
     private fun avatarOf(label: String): SemanticsMatcher =
         hasContentDescription(text(R.string.child_switcher_description, label))
@@ -58,8 +62,12 @@ class AppHomeTest {
         ActivityScenario.launch(MainActivity::class.java).use(test)
     }
 
+    private fun ActivityScenario<MainActivity>.pressBack() {
+        onActivity { it.onBackPressedDispatcher.onBackPressed() }
+    }
+
     @Test
-    fun withoutAChildTheWelcomeLeadsToCreatingOne() = start {
+    fun withoutAChildTheWelcomeLeadsToCreatingOne() = start { scenario ->
         compose.waitFor(hasText(text(R.string.children_welcome_title))).assertIsDisplayed()
         assertNotShown(button(R.string.nav_wardrobe))
 
@@ -79,6 +87,11 @@ class AppHomeTest {
         assertNull(child.birthWeightG)
         assertNull(child.birthLengthCm)
         assertEquals(LocalDate.now(), child.birthDate)
+
+        // Back leads to the list that there is now, not to the welcome again.
+        scenario.pressBack()
+        compose.waitFor(hasText(text(R.string.children_select_title))).assertIsDisplayed()
+        assertNotShown(hasText(text(R.string.children_welcome_title)))
     }
 
     @Test
@@ -104,12 +117,36 @@ class AppHomeTest {
     }
 
     @Test
-    fun oneChildOpensTheWardrobe() {
+    fun theListIsTheStartWithOneChildToo() {
         app.addChild("Anna")
-        start {
+        start { scenario ->
+            compose.waitFor(hasText(text(R.string.children_select_title))).assertIsDisplayed()
+            compose.onNode(button(R.string.children_add)).assertIsDisplayed()
+            assertNotShown(tab(R.string.nav_wardrobe))
+
+            compose.onNode(hasText("Anna") and hasClickAction()).performClick()
             compose.waitForWardrobe().assertIsSelected()
-            compose.onNode(avatarOf("Anna")).assertIsDisplayed()
-            assertNotShown(hasText(text(R.string.children_welcome_title)))
+            compose.waitFor(avatarOf("Anna")).assertIsDisplayed()
+
+            // Another section first leads back to the wardrobe.
+            compose.onNode(tab(R.string.nav_growth)).performClick()
+            compose.waitFor(tab(R.string.nav_growth) and isSelected())
+            scenario.pressBack()
+            compose.waitFor(tab(R.string.nav_wardrobe) and isSelected())
+            scenario.pressBack()
+            compose.waitFor(hasText(text(R.string.children_select_title))).assertIsDisplayed()
+        }
+    }
+
+    /** The "+" in the list. */
+    @Test
+    fun anotherChildIsAddedInTheList() {
+        app.addChild("Anna")
+        start { scenario ->
+            compose.waitFor(button(R.string.children_add)).performClick()
+            compose.waitFor(button(R.string.child_form_save))
+            scenario.pressBack()
+            compose.waitFor(hasText("Anna") and hasClickAction()).assertIsDisplayed()
         }
     }
 
@@ -121,7 +158,7 @@ class AppHomeTest {
         runBlocking { app.container.profiles.select(ProfileKey(ProfileKind.CHILD, ben.id)) }
         start {
             compose.waitFor(hasText(text(R.string.children_select_title))).assertIsDisplayed()
-            assertNotShown(button(R.string.nav_wardrobe))
+            assertNotShown(tab(R.string.nav_wardrobe))
 
             compose.onNode(hasText("Anna") and hasClickAction()).performClick()
 
@@ -156,16 +193,20 @@ class AppHomeTest {
 
         compose.waitFor(hasText(text(R.string.pregnancy_empty_title))).assertIsDisplayed()
         compose.waitFor(avatarOf("Baby")).assertIsDisplayed()
-        assertNotShown(button(R.string.nav_wardrobe))
+        compose.onNode(tab(R.string.nav_timeline)).assertIsSelected()
     }
 
+    /** On its timeline (PREG-10); the other tabs are in PregnancyTabsTest. */
     @Test
-    fun oneOngoingPregnancyOpensItsPage() {
+    fun theListLeadsToTheOnlyPregnancy() {
         app.addPregnancy()
         start {
+            compose.waitFor(hasText(text(R.string.pregnancy_select_title))).assertIsDisplayed()
+            compose.onNode(hasText("Baby") and hasClickAction()).performClick()
+
             compose.waitFor(hasText(text(R.string.pregnancy_empty_title))).assertIsDisplayed()
-            compose.onNode(avatarOf("Baby")).assertIsDisplayed()
-            assertNotShown(button(R.string.nav_wardrobe))
+            compose.waitFor(avatarOf("Baby")).assertIsDisplayed()
+            compose.onNode(tab(R.string.nav_timeline)).assertIsSelected()
         }
     }
 
@@ -185,12 +226,12 @@ class AppHomeTest {
         }
     }
 
-    /** With one child the selection is never shown, so this is the only way to a second profile. */
+    /** As in the list, from wherever the parents are. */
     @Test
     fun aFamilyWithOneChildAddsAPregnancyInTheSwitcher() {
         app.addChild("Anna")
         start {
-            compose.waitForWardrobe()
+            compose.openOnlyProfile()
             compose.waitFor(avatarOf("Anna")).performClick()
             compose.waitFor(button(R.string.pregnancy_add)).performClick()
             compose.waitFor(button(R.string.pregnancy_save)).performScrollTo().performClick()
@@ -200,7 +241,7 @@ class AppHomeTest {
         }
     }
 
-    /** Growth and the other sections belong to a child, so a pregnancy leaves them. */
+    /** The sections of the other kind are left, for the one on which the profile opens. */
     @Test
     fun theSwitcherLeadsFromAChildToAPregnancyAndBack() {
         app.addChild("Anna")
@@ -213,11 +254,11 @@ class AppHomeTest {
             compose.waitFor(avatarOf("Anna")).performClick()
             compose.waitFor(hasText("Baby") and isSelectable()).performClick()
             compose.waitFor(hasText(text(R.string.pregnancy_empty_title))).assertIsDisplayed()
-            assertNotShown(button(R.string.nav_growth))
+            compose.onNode(tab(R.string.nav_timeline)).assertIsSelected()
 
             compose.waitFor(avatarOf("Baby")).performClick()
             compose.waitFor(hasText("Anna") and isSelectable()).performClick()
-            compose.waitForWardrobe().assertIsSelected()
+            compose.waitFor(tab(R.string.nav_wardrobe) and isSelected())
             compose.waitFor(avatarOf("Anna")).assertIsDisplayed()
         }
     }
@@ -227,13 +268,14 @@ class AppHomeTest {
     fun ifTheCurrentChildDisappearsTheStartScreensTakeOver() {
         val anna = app.addChild("Anna")
         start {
-            compose.waitForWardrobe()
+            compose.openOnlyProfile()
             runBlocking { app.container.children.archive(anna.id) }
             compose.waitFor(hasText(text(R.string.children_welcome_title)))
             compose.waitFor(button(R.string.children_manage)).assertIsDisplayed()
 
             runBlocking { app.container.children.unarchive(anna.id) }
-            compose.waitForWardrobe()
+            compose.waitFor(hasText("Anna") and hasClickAction()).assertIsDisplayed()
+            assertNotShown(hasText(text(R.string.children_welcome_title)))
         }
     }
 
@@ -241,7 +283,7 @@ class AppHomeTest {
     fun aChildCanBeArchivedAndRestored() {
         app.addChild("Anna")
         start {
-            compose.waitForWardrobe()
+            compose.openOnlyProfile()
             compose.waitFor(avatarOf("Anna")).performClick()
             compose.waitFor(button(R.string.children_manage)).performClick()
             compose.waitFor(hasText("Anna") and hasClickAction()).performClick()

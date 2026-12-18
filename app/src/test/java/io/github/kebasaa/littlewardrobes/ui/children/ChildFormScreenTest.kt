@@ -79,7 +79,7 @@ class ChildFormScreenTest {
 
     /** Starts the app without a child and opens the form. */
     private fun startNewChild(test: (ActivityScenario<MainActivity>) -> Unit) {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             compose.waitFor(button(R.string.children_add)).performClick()
             compose.waitFor(button(R.string.child_form_save))
             test(scenario)
@@ -207,7 +207,7 @@ class ChildFormScreenTest {
     @Test
     fun theWeightAndLengthCanBeAddedLater() {
         app.addChild("Anna")
-        ActivityScenario.launch(MainActivity::class.java).use {
+        compose.launchApp().use {
             openProfileOf("Anna")
             type(R.string.child_form_birth_weight, "3400")
             type(R.string.child_form_birth_length, "51")
@@ -224,7 +224,7 @@ class ChildFormScreenTest {
     @Test
     fun theFormShowsTheStoredValues() {
         app.addChildWithBirthWeight("Anna", lengthCm = 50.5)
-        ActivityScenario.launch(MainActivity::class.java).use {
+        compose.launchApp().use {
             openProfileOf("Anna")
             compose.waitFor(field(R.string.child_form_birth_weight) and hasText("3400"))
             compose.waitFor(field(R.string.child_form_birth_length) and hasText("50.5"))

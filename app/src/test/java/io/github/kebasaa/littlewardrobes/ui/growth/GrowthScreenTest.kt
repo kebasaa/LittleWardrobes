@@ -24,6 +24,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.ChildDetails
 import io.github.kebasaa.littlewardrobes.data.repo.MeasurementDetails
 import io.github.kebasaa.littlewardrobes.data.repo.details
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import java.time.LocalDate
@@ -68,7 +69,7 @@ class GrowthScreenTest {
 
     /** Starts the app with its only child and opens the Growth tab. */
     private fun start(test: (ActivityScenario<MainActivity>) -> Unit) {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             compose.waitForWardrobe()
             compose.onNode(button(R.string.nav_growth)).performClick()
             compose.waitFor(hasText(text(R.string.growth_size)))
@@ -214,7 +215,7 @@ class GrowthScreenTest {
         val ben = app.addChild("Ben").id
         app.addMeasurement(anna, day, height = 68.5)
         app.addMeasurement(ben, day, height = 94.0)
-        ActivityScenario.launch(MainActivity::class.java).use {
+        compose.launchApp().use {
             compose.waitFor(hasText("Anna") and hasClickAction()).performClick()
             compose.waitForWardrobe()
             compose.onNode(button(R.string.nav_growth)).performClick()

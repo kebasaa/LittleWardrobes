@@ -168,6 +168,19 @@ class MediaStore(
         }
     }
 
+    /**
+     * Deletes those of the [assetIds] that nothing uses any more, rows and files, at once and for good. Only for
+     * `ErasureRepository`, as the last step of the transaction that has deleted what used them: the files
+     * cannot be brought back if that fails.
+     */
+    suspend fun eraseUnused(assetIds: Set<String>) {
+        writer.transaction {
+            val unused = assetIds.filterNot { assets.isUsed(it) }.mapNotNull { assets.findById(it) }
+            unused.forEach { writer.erase(tables.mediaAssets, it.id) }
+            unused.forEach { files.find(it.sha256)?.delete() }
+        }
+    }
+
     private suspend fun add(
         complete: File,
         sha256: String,

@@ -33,8 +33,8 @@ class SyncedTable<T : SyncedRow<T>>(
 /**
  * The base of all repositories: every change the user makes to a synced row goes through here
  * (work_plan.md B3, B8). Each method writes, in one transaction, the row with its [SyncMeta]
- * and one `ChangeLog` entry. Nothing is ever deleted from the database: [remove] sets
- * `deletedAt`.
+ * and one `ChangeLog` entry. Nothing is deleted from the database: [remove] sets `deletedAt`. The one
+ * exception is [erase], for a child that the parents delete for good.
  *
  * ```
  * class ClothingSizeRepository(private val writer: SyncedWriter, dao: ClothingSizeRecordDao) {
@@ -132,6 +132,27 @@ class SyncedWriter(
                 existing
             } else {
                 change(table, existing, existing, setOf(SyncMeta.DELETED_AT), removed = false)
+            }
+        }
+
+    /**
+     * Deletes the row [id] from the database for good, whether it was removed before or not. Returns false if
+     * there is no such row. Only for `ErasureRepository`; everything else is removed with [remove].
+     *
+     * The `ChangeLog` entry stays and tells the sync about it: an entry whose row is not there any more is
+     * one of a row that was erased.
+     */
+    suspend fun <T : SyncedRow<T>> erase(table: SyncedTable<T>, id: String): Boolean =
+        store.inTransaction {
+            val existing = table.dao.findById(id)
+            if (existing == null) {
+                false
+            } else {
+                clock.observe(existing.sync.updatedAt)
+                val now = clock.next()
+                table.dao.delete(existing)
+                store.appendChange(RowChange(table.name, id, now.deviceId, now))
+                true
             }
         }
 

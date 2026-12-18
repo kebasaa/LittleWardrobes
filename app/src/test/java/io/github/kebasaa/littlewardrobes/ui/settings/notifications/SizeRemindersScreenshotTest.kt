@@ -15,6 +15,7 @@ import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.theme.ThemeMode
 import java.io.File
@@ -75,7 +76,7 @@ class SizeRemindersScreenshotTest {
     }
 
     private fun openSettings(test: (ActivityScenario<MainActivity>) -> Unit) {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             // From the selection of the two children.
             compose.waitFor(hasContentDescription(app.getString(R.string.more_options))).performClick()
             compose.waitFor(hasText(app.getString(R.string.menu_settings)) and hasClickAction()).performClick()

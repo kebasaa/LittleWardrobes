@@ -31,11 +31,13 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.ui.children.HomeViewModel
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyRoute
 
 /**
- * The app's frame (work_plan.md B2 "Main navigation"): on the four main sections a top bar
- * with the current child's avatar and the overflow menu, and the bottom bar; other screens
- * bring their own top bar with a back arrow (ui/common/SecondaryScreenScaffold).
+ * The app's frame (work_plan.md B2 "Main navigation"): on the four main sections of a child or a
+ * pregnancy a top bar with the avatar of the current one and the overflow menu, and the bottom bar; other
+ * screens bring their own top bar with a back arrow (ui/common/SecondaryScreenScaffold). So does the page
+ * of a pregnancy, which is its timeline.
  *
  * ui/children/AppHome.kt decides where the app starts and fills [childAvatar], the top bar's avatar
  * slot, with the child switcher.
@@ -50,16 +52,15 @@ fun AppShell(
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
-    // Before the NavHost has its first entry, the start destination is shown.
-    val topLevel = if (destination == null) {
-        TopLevelDestination.entries.firstOrNull { it.route == startDestination }
-    } else {
-        TopLevelDestination.entries.firstOrNull { destination.isInHierarchyOf(it) }
-    }
+    val tabOfChild = TopLevelDestination.entries.firstOrNull { destination?.isInHierarchyOf(it.route) == true }
+    val tabOfPregnancy =
+        TopLevelDestination.entries.firstOrNull { destination?.isInHierarchyOf(it.pregnancyRoute) == true }
+    val topLevel = tabOfChild ?: tabOfPregnancy
+    val hasOwnTopBar = destination?.isInHierarchyOf(PregnancyRoute) == true
 
     Scaffold(
         topBar = {
-            if (topLevel != null) {
+            if (topLevel != null && !hasOwnTopBar) {
                 MainTopBar(
                     title = stringResource(topLevel.labelRes),
                     childAvatar = childAvatar,
@@ -69,7 +70,10 @@ fun AppShell(
         },
         bottomBar = {
             if (topLevel != null) {
-                MainBottomBar(selected = topLevel, onSelect = navController::navigateToTopLevel)
+                MainBottomBar(
+                    selected = topLevel,
+                    onSelect = { navController.navigateToTopLevel(it, isOfPregnancy = tabOfPregnancy != null) },
+                )
             }
         },
         // The bars handle the system bar insets; screens without the bars handle their own.
@@ -88,17 +92,20 @@ fun AppShell(
 }
 
 /** Switches tabs keeping one back stack per tab, as Material's bottom navigation does. */
-fun NavController.navigateToTopLevel(destination: TopLevelDestination) {
-    navigate(destination.route) {
-        // Not the graph's start destination: the app may have started on the welcome screen.
-        popUpTo<WardrobeRoute> { saveState = true }
+private fun NavController.navigateToTopLevel(destination: TopLevelDestination, isOfPregnancy: Boolean) {
+    navigate(if (isOfPregnancy) destination.pregnancyRoute else destination.route) {
+        // Not the graph's start destination, which is the list of the children.
+        if (isOfPregnancy) {
+            popUpTo<PregnancyRoute> { saveState = true }
+        } else {
+            popUpTo<WardrobeRoute> { saveState = true }
+        }
         launchSingleTop = true
         restoreState = true
     }
 }
 
-private fun NavDestination.isInHierarchyOf(destination: TopLevelDestination): Boolean =
-    hierarchy.any { it.hasRoute(destination.route::class) }
+private fun NavDestination.isInHierarchyOf(route: Any): Boolean = hierarchy.any { it.hasRoute(route::class) }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

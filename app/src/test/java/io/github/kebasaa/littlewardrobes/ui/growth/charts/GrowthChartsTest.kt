@@ -14,10 +14,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
-import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.ReferenceSex
@@ -30,6 +28,7 @@ import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex.BOY
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex.GIRL
 import io.github.kebasaa.littlewardrobes.domain.growth.growthAgeInDays
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import io.github.kebasaa.littlewardrobes.ui.growth.addChildWithBirthWeight
@@ -83,7 +82,7 @@ class GrowthChartsTest {
     }
 
     private fun start(test: () -> Unit) {
-        ActivityScenario.launch(MainActivity::class.java).use {
+        compose.launchApp().use {
             compose.waitForWardrobe()
             compose.onNode(button(R.string.nav_growth)).performClick()
             test()

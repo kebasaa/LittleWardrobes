@@ -15,14 +15,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
-import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.InventoryLineEntity
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
@@ -76,7 +75,7 @@ class SizeStatusTest {
     }
 
     private fun start(test: () -> Unit) {
-        ActivityScenario.launch(MainActivity::class.java).use { test() }
+        compose.launchApp().use { test() }
     }
 
     private fun addAnna(size: String = "eu74"): String = app.addChild("Anna").id.also { app.recordSize(it, size) }

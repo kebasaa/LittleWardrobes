@@ -13,6 +13,7 @@ import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.growth.addMeasurement
 import io.github.kebasaa.littlewardrobes.ui.inventory.addClothes
@@ -64,7 +65,7 @@ class SizeStatusScreenshotTest {
         app.addClothes(child, "clothing.bodysuit_short", have = 7, want = 7, sizeKey = "eu86")
         app.addClothes(child, "clothing.bodysuit_short", have = 1, want = 7, sizeKey = "eu92")
 
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             compose.waitFor(hasText(app.getString(R.string.prediction_now, "86"), substring = true))
             scenario.save("size-question-$name")
 

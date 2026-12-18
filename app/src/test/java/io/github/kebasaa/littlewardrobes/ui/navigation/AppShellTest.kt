@@ -22,7 +22,7 @@ import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.ui.children.OneChildRule
-import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
+import io.github.kebasaa.littlewardrobes.ui.children.openOnlyProfile
 import io.github.kebasaa.littlewardrobes.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -37,7 +37,6 @@ import org.robolectric.RobolectricTestRunner
 /** The shell as the user sees it: bottom bar, overflow menu, About and Settings. */
 @RunWith(RobolectricTestRunner::class)
 class AppShellTest {
-    /** Without a child, the app would start on the welcome screen (AppHomeTest). */
     @get:Rule(order = 0)
     val child = OneChildRule()
 
@@ -45,8 +44,8 @@ class AppShellTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Before
-    fun waitForTheShell() {
-        compose.waitForWardrobe()
+    fun openTheChild() {
+        compose.openOnlyProfile()
     }
 
     private fun text(@StringRes id: Int): String = compose.activity.getString(id)
@@ -87,8 +86,13 @@ class AppShellTest {
     fun overflowMenuListsTheOtherScreens() {
         compose.onNodeWithContentDescription(text(R.string.more_options)).performClick()
 
-        listOf(R.string.menu_household, R.string.menu_backup, R.string.menu_settings, R.string.menu_about)
-            .forEach { compose.onNodeWithText(text(it)).assertIsDisplayed() }
+        listOf(
+            R.string.menu_household,
+            R.string.menu_backup,
+            R.string.menu_remove_child,
+            R.string.menu_settings,
+            R.string.menu_about,
+        ).forEach { compose.onNodeWithText(text(it)).assertIsDisplayed() }
     }
 
     @Test

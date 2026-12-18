@@ -22,6 +22,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.NewMedia
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyDetails
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyEntryDetails
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.growth.addPhoto
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
@@ -68,7 +69,7 @@ class PregnancyScreenshotTest {
     fun withoutAnything() {
         runBlocking { app.container.appearanceStore.setThemeMode(ThemeMode.LIGHT) }
         app.addPregnancy()
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             compose.waitFor(hasText(app.getString(R.string.pregnancy_empty_title)))
             scenario.save("pregnancy-empty-light")
         }
@@ -77,7 +78,7 @@ class PregnancyScreenshotTest {
     @Test
     fun welcome() {
         runBlocking { app.container.appearanceStore.setThemeMode(ThemeMode.LIGHT) }
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             compose.waitFor(hasText(app.getString(R.string.pregnancy_add)))
             scenario.save("pregnancy-welcome-light")
         }
@@ -90,7 +91,7 @@ class PregnancyScreenshotTest {
         addTwins()
         val closed = app.addPregnancy()
         runBlocking { app.container.pregnancies.close(closed) }
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             compose.waitFor(hasContentDescription(app.getString(R.string.more_options))).performClick()
             compose.waitFor(hasText(app.getString(R.string.menu_settings)) and hasClickAction()).performClick()
             compose.waitFor(hasText(app.getString(R.string.pregnancy_settings_records)) and hasClickAction())
@@ -140,7 +141,7 @@ class PregnancyScreenshotTest {
         runBlocking { app.container.appearanceStore.setThemeMode(mode) }
         app.addChild("Anna")
         addTwins()
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             compose.waitFor(hasText("Baby 1 and Mia"))
             compose.waitFor(hasText("Estimate: 24 weeks + 3 days"))
             scenario.save("pregnancy-selection-$name")

@@ -17,6 +17,7 @@ import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntryKind
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyEntryDetails
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
@@ -79,7 +80,7 @@ class HandDownScreenshotTest {
         app.addClothes(FixedIds.expectedBaby(closed, 1), "clothing.sleepsuit_footed", 2, 6, sizeKey = "eu56")
         runBlocking { app.container.pregnancies.close(closed) }
 
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             // With several children the app starts with the question which one.
             compose.waitFor(hasText("Ben") and hasClickAction()).performClick()
             compose.waitFor(hasText(app.getString(R.string.suggestion_title, "68")))

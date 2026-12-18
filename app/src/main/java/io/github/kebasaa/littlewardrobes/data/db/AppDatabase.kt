@@ -65,6 +65,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun timelineDao(): TimelineDao
     abstract fun pictureDao(): PictureDao
 
+    /** What to delete with a child, see `ErasureRepository`. */
+    abstract fun erasureDao(): ErasureDao
+
     // Only on this phone, for the sync.
     abstract fun changeLogDao(): ChangeLogDao
     abstract fun syncPeerDao(): SyncPeerDao

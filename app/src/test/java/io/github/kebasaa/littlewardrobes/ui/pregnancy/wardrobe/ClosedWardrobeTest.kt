@@ -7,18 +7,18 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
-import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyDetails
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
 import io.github.kebasaa.littlewardrobes.ui.inventory.addClothes
@@ -68,7 +68,7 @@ class ClosedWardrobeTest {
 
     /** From the start of the app through Settings to the only closed record. */
     private fun openRecord(test: () -> Unit) {
-        ActivityScenario.launch(MainActivity::class.java).use {
+        compose.launchApp().use {
             compose.waitFor(hasContentDescription(text(R.string.more_options))).performClick()
             compose.waitFor(button(R.string.menu_settings)).performClick()
             compose.waitFor(button(R.string.pregnancy_settings_records)).performScrollTo().performClick()
@@ -141,8 +141,9 @@ class ClosedWardrobeTest {
     fun anOngoingPregnancyDoesNotHaveIt() {
         val id = app.addPregnancy()
         addClothes(FixedIds.expectedBaby(id, 1))
-        ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor(button(R.string.pregnancy_wardrobe)).assertIsDisplayed()
+        compose.launchApp().use {
+            // Not the tab of the same name.
+            compose.waitFor(button(R.string.pregnancy_wardrobe) and !isSelectable()).assertIsDisplayed()
             assertNotShown(entry)
         }
     }

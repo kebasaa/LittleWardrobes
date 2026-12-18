@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -35,8 +37,8 @@ import io.github.kebasaa.littlewardrobes.data.repo.PregnancyEntry
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyEntryDetails
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
-import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import io.github.kebasaa.littlewardrobes.ui.growth.addPhoto
 import io.github.kebasaa.littlewardrobes.ui.growth.formatDate
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
@@ -72,13 +74,17 @@ class PregnancyScreenTest {
 
     private fun field(@StringRes label: Int): SemanticsMatcher = hasText(text(label)) and hasSetTextAction()
 
+    /** To choose as the profile photo. The tabs of the app are selectable too, but have no description. */
+    private val choosablePhoto =
+        isSelectable() and SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)
+
     private fun assertNotShown(matcher: SemanticsMatcher) {
         compose.waitForIdle()
         assertEquals(0, compose.onAllNodes(matcher).fetchSemanticsNodes().size)
     }
 
     private fun start(test: (ActivityScenario<MainActivity>) -> Unit) {
-        ActivityScenario.launch(MainActivity::class.java).use(test)
+        compose.launchApp().use(test)
     }
 
     private fun entries(id: String): List<PregnancyEntry> =
@@ -152,14 +158,14 @@ class PregnancyScreenTest {
             compose.waitFor(isSelectable() and hasContentDescription(text(R.string.pregnancy_with_date, "Waving", date)))
                 .assertIsNotSelected()
             // The report is not offered.
-            assertEquals(1, compose.onAllNodes(isSelectable()).fetchSemanticsNodes().size)
-            compose.onNode(isSelectable()).performClick()
+            assertEquals(1, compose.onAllNodes(choosablePhoto).fetchSemanticsNodes().size)
+            compose.onNode(choosablePhoto).performClick()
             compose.waitFor(button(R.string.pregnancy_photo_change))
-            assertNotShown(isSelectable())
+            assertNotShown(choosablePhoto)
             assertEquals(image, profile().picture)
 
             compose.onNode(button(R.string.pregnancy_photo_change)).performClick()
-            compose.waitFor(isSelectable()).assertIsSelected()
+            compose.waitFor(choosablePhoto).assertIsSelected()
             compose.onNode(button(R.string.child_photo_remove)).performClick()
             compose.waitFor(button(R.string.pregnancy_photo_choose))
             assertNull(profile().picture)
@@ -178,8 +184,8 @@ class PregnancyScreenTest {
         start {
             compose.waitFor(hasText(text(R.string.pregnancy_photo_of, "Baby 1")) and hasClickAction())
             compose.onNode(hasText(text(R.string.pregnancy_photo_of, "Mia")) and hasClickAction()).performClick()
-            compose.waitFor(isSelectable()).performClick()
-            assertNotShown(isSelectable())
+            compose.waitFor(choosablePhoto).performClick()
+            assertNotShown(choosablePhoto)
             compose.waitUntil(timeoutMillis = 10_000) { profile().picture != null }
             assertEquals(listOf(null, scan), profile().babies.map { it.photo?.id })
         }
@@ -323,7 +329,8 @@ class PregnancyScreenTest {
             compose.waitFor(button(R.string.pregnancy_close)).performScrollTo().performClick()
             compose.waitFor(button(R.string.pregnancy_close_confirm)).performScrollTo().performClick()
 
-            compose.waitForWardrobe().assertIsSelected()
+            // Of Anna: the tab of the pregnancy is not selected on its page.
+            compose.waitFor(hasText(text(R.string.nav_wardrobe)) and isSelectable() and isSelected())
             val closed = runBlocking { app.container.pregnancies.notOngoing.first() }.single().pregnancy
             assertEquals(PregnancyStatus.CLOSED, closed.status)
             assertNull(closed.endDate)

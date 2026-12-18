@@ -28,6 +28,7 @@ import io.github.kebasaa.littlewardrobes.notifications.NotificationChannels
 import io.github.kebasaa.littlewardrobes.notifications.SizeReminderNotification
 import io.github.kebasaa.littlewardrobes.notifications.SizeRequest
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.inventory.recordSize
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.addPregnancy
@@ -81,7 +82,7 @@ class SizeRemindersTest {
     fun aReminderIsTurnedOnForOneChild() {
         app.addChild("Anna")
         val ben = app.addChild("Ben").id
-        ActivityScenario.launch(MainActivity::class.java).use {
+        compose.launchApp().use {
             openSettings()
             compose.waitFor(switch("Anna")).performScrollTo().assertIsOff()
             compose.onNode(hasText(text(R.string.size_reminders_weeks_title))).assertDoesNotExist()
@@ -110,7 +111,7 @@ class SizeRemindersTest {
     fun withoutNotificationsItStaysOffAndSaysWhy() {
         blockSizeReminders(app)
         app.addChild("Anna")
-        ActivityScenario.launch(MainActivity::class.java).use {
+        compose.launchApp().use {
             openSettings()
             compose.waitFor(switch("Anna")).performScrollTo()
             compose.onNode(hasText(text(R.string.photos_reminder_refused))).assertDoesNotExist()
@@ -126,7 +127,7 @@ class SizeRemindersTest {
     @Test
     fun withoutAChildThereIsNoSuchSection() {
         app.addPregnancy()
-        ActivityScenario.launch(MainActivity::class.java).use {
+        compose.launchApp().use {
             openSettings()
             compose.waitFor(hasText(text(R.string.pregnancy_settings_title)))
             compose.waitForIdle()
@@ -155,7 +156,7 @@ class SizeRemindersTest {
     fun itOpensOnTopOfAnotherScreenInTheOpenApp() {
         val anna = app.addChild("Anna").id
         app.recordSize(anna, "eu74")
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             compose.waitFor(tile("74") and isSelected())
             openSettings()
             scenario.onActivity { activity ->
@@ -177,14 +178,14 @@ class SizeRemindersTest {
     /** The notification can be older than that: then the app opens as always. */
     @Test
     fun forAnArchivedOrUnknownChildTheAppJustOpens() {
-        val anna = app.addChild("Anna").id
-        app.recordSize(anna, "eu74")
+        app.addChild("Anna")
         val ben = app.addChild("Ben").id
         runBlocking { app.container.children.archive(ben) }
         listOf(ben, "unknown").forEach { childId ->
             val intent = SizeReminderNotification.intent(app, SizeRequest(childId, "eu92"))
             ActivityScenario.launch<MainActivity>(intent).use {
-                compose.waitFor(tile("74") and isSelected()).assertIsDisplayed()
+                compose.waitFor(button(R.string.children_add)).assertIsDisplayed()
+                compose.onNode(hasText("Anna") and hasClickAction()).assertIsDisplayed()
             }
         }
     }

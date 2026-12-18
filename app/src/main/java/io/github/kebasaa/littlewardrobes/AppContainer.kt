@@ -12,6 +12,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.CatalogueRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ClothingSizeRepository
 import io.github.kebasaa.littlewardrobes.data.repo.CurrentProfileStore
+import io.github.kebasaa.littlewardrobes.data.repo.ErasureRepository
 import io.github.kebasaa.littlewardrobes.data.repo.HandDownAnswerStore
 import io.github.kebasaa.littlewardrobes.data.repo.HandDownRepository
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryRepository
@@ -155,6 +156,9 @@ class AppContainer(context: Context) {
 
     /** The pregnancies with their entries, and the expected babies. */
     val pregnancies: PregnancyRepository by lazy { PregnancyRepository(database, tables, writer, mediaStore) }
+
+    /** Deletes a child or a pregnancy for good. */
+    val erasure: ErasureRepository by lazy { ErasureRepository(database, tables, writer, mediaStore) }
 
     /** How the weeks of a pregnancy are counted (Settings > Pregnancies). */
     val weekCountStore: WeekCountStore by lazy { WeekCountStore.create(appContext) }

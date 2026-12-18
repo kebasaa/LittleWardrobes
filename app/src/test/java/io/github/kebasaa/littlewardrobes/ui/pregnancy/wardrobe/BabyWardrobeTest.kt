@@ -32,6 +32,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
@@ -70,6 +71,9 @@ class BabyWardrobeTest {
     private fun button(@StringRes id: Int, vararg args: Any): SemanticsMatcher =
         hasText(text(id, *args)) and hasClickAction()
 
+    /** The row on the page of the pregnancy, not the tab of the same name. */
+    private val wardrobeRow = button(R.string.pregnancy_wardrobe) and !isSelectable()
+
     private fun item(name: String): SemanticsMatcher = hasText(name) and isToggleable()
 
     private fun needed(count: Int): String =
@@ -81,7 +85,7 @@ class BabyWardrobeTest {
     }
 
     private fun start(test: () -> Unit) {
-        ActivityScenario.launch(MainActivity::class.java).use { test() }
+        compose.launchApp().use { test() }
     }
 
     private fun goBack() {
@@ -143,7 +147,7 @@ class BabyWardrobeTest {
             compose.waitFor(hasText("Baby")).assertIsDisplayed()
             goBack()
             compose.waitFor(hasText(needed(5)) and hasClickAction()).assertIsDisplayed()
-            compose.onNode(button(R.string.pregnancy_wardrobe)).assertIsDisplayed()
+            compose.onNode(wardrobeRow).assertIsDisplayed()
 
             assertEquals(listOf(1), lines(baby(id), InventoryKind.CLOTHING).map { it.line.haveCount })
             assertIsInNoListOfChildren()
@@ -261,13 +265,13 @@ class BabyWardrobeTest {
             compose.waitFor(button(R.string.pregnancy_settings_records)).performScrollTo().performClick()
             compose.waitFor(button(R.string.pregnancy_closed)).performClick()
             compose.waitFor(button(R.string.pregnancy_reopen))
-            assertNotShown(button(R.string.pregnancy_wardrobe))
+            assertNotShown(wardrobeRow)
             assertNotShown(button(R.string.pregnancy_wardrobe_prepare))
             assertNotShown(hasText(needed(4)))
 
             compose.onNode(button(R.string.pregnancy_reopen)).performClick()
             compose.waitFor(hasText(needed(4)) and hasClickAction()).assertIsDisplayed()
-            compose.onNode(button(R.string.pregnancy_wardrobe)).performClick()
+            compose.onNode(wardrobeRow).performClick()
             compose.waitFor(hasText("4/6")).assertIsDisplayed()
         }
     }
@@ -280,11 +284,12 @@ class BabyWardrobeTest {
         fillWardrobe(baby(id))
         start {
             compose.waitFor(hasText("Baby") and hasClickAction()).performClick()
-            compose.waitFor(button(R.string.pregnancy_wardrobe)).performClick()
+            compose.waitFor(wardrobeRow).performClick()
             compose.waitFor(hasText("4/6"))
 
             runBlocking { app.container.pregnancies.close(id) }
-            compose.waitForWardrobe().assertIsSelected()
+            // Of Anna: the tab of the pregnancy, whose page was below the wardrobe, is not selected.
+            compose.waitFor(hasText(text(R.string.nav_wardrobe)) and isSelectable() and isSelected())
             assertNotShown(hasText("4/6"))
             assertEquals(2, lines(baby(id), InventoryKind.CLOTHING).size)
         }
@@ -366,7 +371,7 @@ class BabyWardrobeTest {
             }
             // One row, so it needs no name.
             compose.waitFor(hasText(needed(4)) and hasClickAction()).assertIsDisplayed()
-            compose.onNode(button(R.string.pregnancy_wardrobe)).performClick()
+            compose.onNode(wardrobeRow).performClick()
 
             compose.waitFor(hasText("4/6")).assertIsDisplayed()
             compose.onNode(hasText(text(R.string.pregnancy_wardrobe_of, "Mia"))).assertIsDisplayed()

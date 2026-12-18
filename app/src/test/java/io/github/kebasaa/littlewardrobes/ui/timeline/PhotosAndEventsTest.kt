@@ -37,6 +37,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.TimelineEventDetails
 import io.github.kebasaa.littlewardrobes.data.repo.details
 import io.github.kebasaa.littlewardrobes.notifications.PhotoReminderNotification
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import io.github.kebasaa.littlewardrobes.ui.growth.addMeasurement
@@ -91,7 +92,7 @@ class PhotosAndEventsTest {
     }
 
     private fun startTimeline(test: (ActivityScenario<MainActivity>) -> Unit) {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             compose.waitForWardrobe()
             compose.onNode(button(R.string.nav_timeline)).performClick()
             test(scenario)
@@ -292,7 +293,7 @@ class PhotosAndEventsTest {
     @Test
     fun theNotificationOpensThePhotoFormInTheOpenApp() {
         val anna = app.addChild("Anna").id
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             compose.waitForWardrobe()
             scenario.onActivity { activity ->
                 Instrumentation().callActivityOnNewIntent(activity, PhotoReminderNotification.intent(app, anna))
@@ -314,7 +315,7 @@ class PhotosAndEventsTest {
         runBlocking { app.container.children.archive(ben) }
         listOf(ben, "unknown").forEach { childId ->
             ActivityScenario.launch<MainActivity>(PhotoReminderNotification.intent(app, childId)).use {
-                compose.waitForWardrobe().assertIsDisplayed()
+                compose.waitFor(hasText("Anna") and hasClickAction()).assertIsDisplayed()
                 compose.onNode(hasText(text(R.string.photos_form_new))).assertDoesNotExist()
             }
         }
@@ -323,7 +324,7 @@ class PhotosAndEventsTest {
     @Test
     fun theNotificationOpensThePhotoFormOnTopOfAPregnancy() {
         val pregnancy = app.addPregnancy()
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             compose.scrollTo(button(R.string.pregnancy_entry_add))
             runBlocking { app.container.profiles.select(ProfileKey(ProfileKind.PREGNANCY, pregnancy)) }
             val anna = app.addChild("Anna").id

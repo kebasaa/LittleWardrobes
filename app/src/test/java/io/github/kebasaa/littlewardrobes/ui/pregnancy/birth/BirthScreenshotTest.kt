@@ -19,6 +19,7 @@ import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyDetails
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
@@ -174,7 +175,7 @@ class BirthScreenshotTest {
     private fun start(mode: ThemeMode, prepare: () -> Unit, test: (ActivityScenario<MainActivity>) -> Unit) {
         runBlocking { app.container.appearanceStore.setThemeMode(mode) }
         prepare()
-        ActivityScenario.launch(MainActivity::class.java).use(test)
+        compose.launchApp().use(test)
     }
 
     private fun ActivityScenario<MainActivity>.save(name: String) {

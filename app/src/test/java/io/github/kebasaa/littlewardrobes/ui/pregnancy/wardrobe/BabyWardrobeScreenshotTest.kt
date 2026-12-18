@@ -14,6 +14,7 @@ import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyDetails
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollToAndClick
@@ -62,7 +63,7 @@ class BabyWardrobeScreenshotTest {
     fun notStarted() {
         runBlocking { app.container.appearanceStore.setThemeMode(ThemeMode.LIGHT) }
         app.addPregnancy(PregnancyDetails(dueDate = LocalDate.now().plusDays(109)))
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             compose.waitFor(hasText(app.getString(R.string.pregnancy_wardrobe_prepare)))
             scenario.save("baby-wardrobe-not-started-light")
         }
@@ -82,7 +83,7 @@ class BabyWardrobeScreenshotTest {
         app.addClothes(mia, "clothing.bodysuit_short", have = 6, want = 6, sizeKey = "eu56")
         app.addEssential(mia, "essential.hooded_towel", have = 0, want = 2)
         val wardrobe = hasText(app.getString(R.string.pregnancy_wardrobe_of, "Mia")) and hasClickAction()
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             compose.waitFor(wardrobe)
             compose.scrollTo(wardrobe)
             scenario.save("baby-wardrobe-card-$name")

@@ -136,6 +136,28 @@ class SyncedWriterTest {
         assertEquals(2, phone.db.changes().all().size)
     }
 
+    /** Only the entry in the log stays, which the sync reads as "this row was erased" (B8). */
+    @Test
+    fun eraseDeletesTheRowAlsoARemovedOne() = runTest {
+        val kept = phone.writer.add(phone.lines, TestLine("1"))
+        phone.writer.add(phone.lines, TestLine("2"))
+        phone.writer.add(phone.lines, TestLine("3"))
+        phone.writer.remove(phone.lines, "3")
+        phone.wall.now = 2_000
+
+        assertTrue(phone.writer.erase(phone.lines, "2"))
+        assertTrue(phone.writer.erase(phone.lines, "3"))
+        assertEquals(listOf(kept), phone.db.lines().all())
+        val changes = phone.db.changes().all()
+        assertEquals(listOf("2", "3"), changes.takeLast(2).map { it.rowId })
+        assertEquals(listOf(Hlc(2_000, 0, "a"), Hlc(2_000, 1, "a")), changes.takeLast(2).map { it.hlc })
+
+        // There is nothing left to erase.
+        assertFalse(phone.writer.erase(phone.lines, "2"))
+        assertFalse(phone.writer.erase(phone.lines, "unknown"))
+        assertEquals(changes, phone.db.changes().all())
+    }
+
     @Test
     fun addingARemovedRowAgainRevivesIt() = runTest {
         val id = FixedIds.inventoryLine("item", "eu68", "SUMMER")
@@ -209,6 +231,7 @@ class SyncedWriterTest {
             runCatching { phone.writer.update(phone.lines, "1") { it.copy(haveCount = 1) } }.exceptionOrNull(),
         )
         assertNotNull(runCatching { phone.writer.remove(phone.lines, "1") }.exceptionOrNull())
+        assertNotNull(runCatching { phone.writer.erase(phone.lines, "1") }.exceptionOrNull())
 
         assertEquals(listOf(added), phone.db.lines().all())
         assertEquals(1, phone.db.changes().all().size)

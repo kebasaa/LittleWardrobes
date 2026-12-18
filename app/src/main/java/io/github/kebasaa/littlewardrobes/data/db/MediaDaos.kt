@@ -38,6 +38,15 @@ interface MediaAssetDao : SyncedDao<MediaAssetEntity> {
         """,
     )
     suspend fun findUnused(before: Hlc): List<MediaAssetEntity>
+
+    /** Whether a record or a profile photo uses the asset. Removed ones count too: that can be undone. */
+    @Query(
+        """
+        SELECT EXISTS (SELECT 1 FROM MediaLink WHERE assetId = :id)
+            OR EXISTS (SELECT 1 FROM Child WHERE photoAssetId = :id)
+        """,
+    )
+    suspend fun isUsed(id: String): Boolean
 }
 
 /** An asset as it is attached to a record. */

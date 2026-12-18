@@ -17,6 +17,7 @@ import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import java.io.File
@@ -69,9 +70,9 @@ class ThemeScreenshotTest {
     /** Sets [mode], starts the app and checks the background; with [name], saves screenshots. */
     private fun renderAndCheck(mode: ThemeMode, expected: Color, name: String?) {
         runBlocking { app.container.appearanceStore.setThemeMode(mode) }
-        // Without a child, the app would start on the welcome screen.
+        // The background of the wardrobe, not of the list.
         app.addChild("Anna")
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             compose.waitForWardrobe()
             compose.waitForIdle()
             var shell: Bitmap? = null

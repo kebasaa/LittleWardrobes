@@ -187,9 +187,9 @@ private val AXIS_STEPS = listOf(1.0, 2.0, 5.0, 10.0, 20.0, 50.0)
 
 private const val MAX_AXIS_STEPS = 8
 
-/** Round numbers around [values], which must not be empty: the smallest step with few enough of them. */
-internal fun valueAxis(values: List<Double>): ValueAxis {
-    val axes = AXIS_STEPS.map { step ->
+/** Round numbers around [values], which must not be empty: the smallest of the [steps] with few enough of them. */
+internal fun valueAxis(values: List<Double>, steps: List<Double> = AXIS_STEPS): ValueAxis {
+    val axes = steps.map { step ->
         val min = floor(values.min() / step) * step
         ValueAxis(min = min, max = (ceil(values.max() / step) * step).coerceAtLeast(min + step), step = step)
     }

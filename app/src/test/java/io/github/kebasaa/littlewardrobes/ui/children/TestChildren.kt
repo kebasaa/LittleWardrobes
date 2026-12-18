@@ -1,17 +1,26 @@
 package io.github.kebasaa.littlewardrobes.ui.children
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
+import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.repo.ChildDetails
+import io.github.kebasaa.littlewardrobes.data.repo.ChildProfile
+import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.pregnancyLabel
 import java.time.LocalDate
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.rules.ExternalResource
 
@@ -21,8 +30,8 @@ fun LittleWardrobesApp.addChild(name: String?): ChildEntity = runBlocking {
 }
 
 /**
- * One child, so that the app starts in the wardrobe. For tests of the main sections with
- * `createAndroidComposeRule`, which starts the activity: give this rule a lower `order`.
+ * One child, for tests of the main sections with `createAndroidComposeRule`, which starts the activity: give
+ * this rule a lower `order`, and call [openOnlyProfile] first.
  */
 class OneChildRule : ExternalResource() {
     override fun before() {
@@ -36,8 +45,37 @@ fun ComposeTestRule.waitFor(matcher: SemanticsMatcher): SemanticsNodeInteraction
     return onNode(matcher)
 }
 
-/** Waits for the main sections: the bottom bar with the Wardrobe tab. */
+/**
+ * Waits for the main sections: the bottom bar with the Wardrobe tab. A pregnancy has it too, besides a row of
+ * the same name on its page, which is why this asks for a tab.
+ */
 fun ComposeTestRule.waitForWardrobe(): SemanticsNodeInteraction {
     val app = ApplicationProvider.getApplicationContext<LittleWardrobesApp>()
-    return waitFor(hasText(app.getString(R.string.nav_wardrobe)) and hasClickAction())
+    return waitFor(hasText(app.getString(R.string.nav_wardrobe)) and isSelectable())
+}
+
+/** Starts the app and, if it has one profile only, opens it as the parents do. */
+fun ComposeTestRule.launchApp(): ActivityScenario<MainActivity> {
+    val scenario = ActivityScenario.launch(MainActivity::class.java)
+    try {
+        openOnlyProfile()
+    } catch (e: Throwable) {
+        // Else the next test of the class would find two activities.
+        scenario.close()
+        throw e
+    }
+    return scenario
+}
+
+/** Taps the only profile in the list, where the app starts. Does nothing if there are several or none. */
+fun ComposeTestRule.openOnlyProfile() {
+    val app = ApplicationProvider.getApplicationContext<LittleWardrobesApp>()
+    val label = when (val profile = runBlocking { app.container.profiles.state.first() }.profiles.singleOrNull()) {
+        null -> return
+        is ChildProfile -> childLabel(app.resources, profile.child, profile.number, LocalDate.now())
+        is PregnancyProfile -> pregnancyLabel(app.resources, profile)
+    }
+    // Also if the question about the birth is on top of the list.
+    waitFor(hasText(label) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+    waitForWardrobe()
 }

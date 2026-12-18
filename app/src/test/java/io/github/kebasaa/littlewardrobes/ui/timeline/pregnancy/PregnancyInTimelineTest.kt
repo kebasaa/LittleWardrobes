@@ -25,6 +25,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.BabyValues
 import io.github.kebasaa.littlewardrobes.data.repo.NewMedia
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyDetails
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyEntryDetails
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import io.github.kebasaa.littlewardrobes.ui.growth.addMeasurement
@@ -111,7 +112,7 @@ class PregnancyInTimelineTest {
     }
 
     private fun startWith(name: String, test: (ActivityScenario<MainActivity>) -> Unit) {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             compose.waitFor(hasText(name) and hasClickAction()).performScrollTo().performClick()
             compose.waitForWardrobe()
             compose.onNode(button(R.string.nav_timeline)).performClick()

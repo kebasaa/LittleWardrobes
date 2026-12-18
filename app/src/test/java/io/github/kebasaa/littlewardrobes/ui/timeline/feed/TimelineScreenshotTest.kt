@@ -19,6 +19,7 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.TimelineEventType
 import io.github.kebasaa.littlewardrobes.data.repo.Achieved
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import io.github.kebasaa.littlewardrobes.ui.growth.addMeasurement
@@ -76,7 +77,7 @@ class TimelineScreenshotTest {
     }
 
     private fun start(test: (ActivityScenario<MainActivity>) -> Unit) {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             compose.waitForWardrobe()
             compose.onNode(hasText(app.getString(R.string.nav_timeline)) and hasClickAction()).performClick()
             test(scenario)

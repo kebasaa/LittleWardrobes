@@ -105,7 +105,7 @@ fun WelcomeScreen(
     }
 }
 
-/** The start with several profiles (NAV-02): children and ongoing pregnancies. */
+/** The start, also with a single profile (NAV-02): the children and ongoing pregnancies, and adding one. */
 @Composable
 fun ProfileSelectionScreen(
     profiles: List<Profile>,

@@ -23,6 +23,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.Achieved
 import io.github.kebasaa.littlewardrobes.data.repo.MilestoneDetails
 import io.github.kebasaa.littlewardrobes.data.repo.details
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import io.github.kebasaa.littlewardrobes.ui.growth.addPhoto
@@ -71,7 +72,7 @@ class MilestonesScreenTest {
 
     /** Starts the app with its only child and opens the Milestones tab. */
     private fun start(test: (ActivityScenario<MainActivity>) -> Unit) {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             compose.waitForWardrobe()
             compose.onNode(button(R.string.nav_milestones)).performClick()
             compose.waitFor(hasSetTextAction())
@@ -299,7 +300,7 @@ class MilestonesScreenTest {
         val ben = app.addChild("Ben").id
         app.addMilestone(anna, "gross.head_lift", Achieved.AtAge(1))
         app.addMilestone(ben, "gross.head_lift", Achieved.AtAge(3))
-        ActivityScenario.launch(MainActivity::class.java).use {
+        compose.launchApp().use {
             compose.waitFor(hasText("Anna") and hasClickAction()).performClick()
             compose.waitForWardrobe()
             compose.onNode(button(R.string.nav_milestones)).performClick()

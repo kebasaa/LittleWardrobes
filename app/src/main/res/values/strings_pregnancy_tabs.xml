@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Growth and Milestones of a pregnancy. Neutral like strings_pregnancy.xml: the app assesses no value
+     (PREG-12), expects none and names no ages (PREG-11). -->
+<resources>
+    <!-- Growth: the values from check-ups -->
+    <string name="pregnancy_growth_empty_title">No measurements yet</string>
+    <string name="pregnancy_growth_empty_text">The weight and lengths you enter at a check-up appear here, week by week.</string>
+    <!-- Below the chart -->
+    <string name="pregnancy_growth_weeks">Weeks of pregnancy</string>
+    <!-- TalkBack, in place of the chart. %1$s is e.g. "Estimated weight" -->
+    <string name="pregnancy_growth_chart">%1$s by week of pregnancy. The values are listed below the chart.</string>
+    <string name="pregnancy_growth_no_due_date">With a due date, these values are also shown as a chart.</string>
+    <string name="pregnancy_growth_curves_later">The growth curves to compare with start at birth.</string>
+
+    <!-- Milestones: the greyed-out list -->
+    <string name="pregnancy_milestones_hint">These are for after the birth. You can record them here then.</string>
+</resources>

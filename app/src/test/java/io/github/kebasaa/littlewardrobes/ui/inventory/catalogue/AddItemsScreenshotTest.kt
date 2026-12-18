@@ -16,6 +16,7 @@ import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.inventory.addClothes
 import io.github.kebasaa.littlewardrobes.ui.inventory.recordSize
@@ -62,7 +63,7 @@ class AddItemsScreenshotTest {
         app.addClothes(child, "clothing.bodysuit_short", have = 7, want = 7)
         app.addClothes(child, "clothing.vest", have = 1, want = 3, customName = "Grandma's vest")
 
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             compose.waitFor(hasText(app.getString(R.string.inventory_add_items)) and hasClickAction()).performClick()
             compose.waitFor(hasSetTextAction())
             scenario.save("add-items-$name")

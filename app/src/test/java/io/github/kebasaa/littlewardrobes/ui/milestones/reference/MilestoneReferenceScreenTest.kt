@@ -13,16 +13,15 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
-import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.repo.Achieved
 import io.github.kebasaa.littlewardrobes.data.repo.ChildDetails
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneNames
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import io.github.kebasaa.littlewardrobes.ui.milestones.addMilestone
@@ -65,7 +64,7 @@ class MilestoneReferenceScreenTest {
     ).forEach { assertNotShown(hasText(text(it))) }
 
     private fun start(test: () -> Unit) {
-        ActivityScenario.launch(MainActivity::class.java).use {
+        compose.launchApp().use {
             compose.waitForWardrobe()
             compose.onNode(button(R.string.nav_milestones)).performClick()
             compose.waitFor(hasSetTextAction())

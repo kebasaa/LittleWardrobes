@@ -38,13 +38,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * The app from its start (NAV-01, NAV-02): the welcome screen without a profile, the wardrobe of the
- * only child or the page of the only pregnancy (PREG-10), or the selection of several. Until the
- * database has been read, only the window's background is shown.
+ * The app from its start (NAV-01, NAV-02): the list of the children and pregnancies, also if there is
+ * only one, or the welcome screen without any. Until the database has been read, only the window's
+ * background is shown.
+ *
+ * A profile opens on top of the list, so that back leads to the others.
  *
  * If the current profile changes while the app runs (another one chosen in the switcher, a child
- * archived, a pregnancy closed, something removed by a sync), the main sections and the page of the
- * pregnancy give way to whichever of these screens is right then. So do the screens that only show what was
+ * archived or deleted, a pregnancy closed, something removed by a sync), the main sections give way to
+ * whichever screen is right then. So do the screens that only show what was
  * recorded for a child that is no longer a profile. A form stays until it is left: something may be typed in.
  *
  * Around the due date, [BirthReminder] asks on top of these screens whether to enter the birth.
@@ -76,7 +78,7 @@ fun AppHome(
         onOpenProfile = { key ->
             scope.launch {
                 viewModel.open(key)
-                navController.startAgainAt(homeRoute(key.kind))
+                navController.openOnList(homeRoute(key.kind))
             }
         },
         childAvatar = {
@@ -95,7 +97,11 @@ fun AppHome(
     val destination = backStackEntry?.destination
     LaunchedEffect(backStackEntry?.id, home) {
         val target = backStackEntry?.let { redirectFrom(it, home) }
-        if (target != null) navController.startAgainAt(target)
+        when (target) {
+            null -> {}
+            WelcomeRoute, ProfileSelectionRoute -> navController.startAgainAt(target)
+            else -> navController.openOnList(target)
+        }
     }
     LaunchedEffect(photoRequest, destination == null) {
         if (photoRequest != null && destination != null) {
@@ -117,7 +123,7 @@ fun AppHome(
                 scope.launch {
                     viewModel.open(key)
                     if (navController.currentDestination?.isHome() == true) {
-                        navController.startAgainAt(WardrobeRoute)
+                        navController.openOnList(WardrobeRoute)
                     } else {
                         navController.navigate(WardrobeRoute)
                     }
@@ -139,17 +145,19 @@ fun AppHome(
 
 /** One of the screens where the app is at home, where nothing is being typed. */
 private fun NavDestination.isHome(): Boolean =
-    hasRoute<ProfileSelectionRoute>() || hasRoute<PregnancyRoute>() ||
-        TopLevelDestination.entries.any { hasRoute(it.route::class) }
+    hasRoute<ProfileSelectionRoute>() || isTabOfChild() || isTabOfPregnancy()
 
-/** The first screen. With several profiles the parents choose, also if one was current before. */
-internal fun startRoute(home: ProfilesState): Any = when (home.profiles.size) {
-    0 -> WelcomeRoute
-    1 -> homeRoute(home.profiles.single().key.kind)
-    else -> ProfileSelectionRoute
-}
+private fun NavDestination.isTabOfChild(): Boolean =
+    TopLevelDestination.entries.any { hasRoute(it.route::class) }
 
-/** The wardrobe, growth and milestones belong to a child; a pregnancy has one page (B11). */
+private fun NavDestination.isTabOfPregnancy(): Boolean =
+    TopLevelDestination.entries.any { hasRoute(it.pregnancyRoute::class) }
+
+/** The first screen: the list, also with one profile, and whichever was current before. */
+internal fun startRoute(home: ProfilesState): Any =
+    if (home.profiles.isEmpty()) WelcomeRoute else ProfileSelectionRoute
+
+/** Where a profile opens: a child on its wardrobe, a pregnancy on its page, which is its timeline (B11). */
 private fun homeRoute(kind: ProfileKind): Any = when (kind) {
     ProfileKind.CHILD -> WardrobeRoute
     ProfileKind.PREGNANCY -> PregnancyRoute
@@ -169,14 +177,15 @@ private fun redirectFrom(entry: NavBackStackEntry, home: ProfilesState): Any? {
     }
     val onWelcome = destination.hasRoute<WelcomeRoute>()
     val onSelection = destination.hasRoute<ProfileSelectionRoute>()
-    val onMainSection = TopLevelDestination.entries.any { destination.hasRoute(it.route::class) }
-    val onPregnancy = destination.hasRoute<PregnancyRoute>()
-    if (home.profiles.isEmpty()) return WelcomeRoute.takeIf { onSelection || onMainSection || onPregnancy }
-    // On the welcome screen if the first profile has arrived, by a sync or by restoring an archived one.
+    val onChild = destination.isTabOfChild()
+    val onPregnancy = destination.isTabOfPregnancy()
+    if (home.profiles.isEmpty()) return WelcomeRoute.takeIf { onSelection || onChild || onPregnancy }
+    // The first profile has arrived, by a sync or by restoring an archived one.
+    if (onWelcome) return ProfileSelectionRoute
     return when (home.current?.key?.kind) {
-        null -> ProfileSelectionRoute.takeIf { onWelcome || onMainSection || onPregnancy }
-        ProfileKind.CHILD -> WardrobeRoute.takeIf { onWelcome || onPregnancy }
-        ProfileKind.PREGNANCY -> PregnancyRoute.takeIf { onWelcome || onMainSection }
+        null -> ProfileSelectionRoute.takeIf { onChild || onPregnancy }
+        ProfileKind.CHILD -> WardrobeRoute.takeIf { onPregnancy }
+        ProfileKind.PREGNANCY -> PregnancyRoute.takeIf { onChild }
     }
 }
 
@@ -191,6 +200,14 @@ private suspend fun NavController.showSizeInWardrobe(request: SizeRequest) {
         .get("clothing-${request.childId}", ClothingViewModel::class.java)
     val sizes = clothing.state.filterNotNull().first().overview.sizes
     sizes.firstOrNull { it.slot.key == request.sizeKey }?.let { clothing.selectSize(it.slot) }
+}
+
+/** Shows [route], where a profile is at home, with only the list of the profiles below it. */
+private fun NavController.openOnList(route: Any) {
+    val isOnList = currentDestination?.hasRoute<ProfileSelectionRoute>() == true
+    // Not there after the welcome screen.
+    if (!isOnList && !popBackStack<ProfileSelectionRoute>(inclusive = false)) startAgainAt(ProfileSelectionRoute)
+    navigate(route) { launchSingleTop = true }
 }
 
 /** Shows [route] as if the app had just started there: back leaves the app. */

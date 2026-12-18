@@ -21,6 +21,7 @@ import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.ReferenceSex
 import io.github.kebasaa.littlewardrobes.data.repo.ChildDetails
+import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import io.github.kebasaa.littlewardrobes.ui.growth.addChildWithBirthWeight
@@ -118,7 +119,7 @@ class GrowthChartsScreenshotTest {
 
     private fun start(mode: ThemeMode, test: (ActivityScenario<MainActivity>) -> Unit) {
         runBlocking { app.container.appearanceStore.setThemeMode(mode) }
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.launchApp().use { scenario ->
             compose.waitForWardrobe()
             compose.onNode(hasText(app.getString(R.string.nav_growth)) and hasClickAction()).performClick()
             test(scenario)

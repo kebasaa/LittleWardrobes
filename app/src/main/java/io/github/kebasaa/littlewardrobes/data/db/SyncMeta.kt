@@ -1,5 +1,6 @@
 package io.github.kebasaa.littlewardrobes.data.db
 
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.TypeConverter
 import androidx.room.Update
@@ -86,7 +87,7 @@ interface SyncedRow<T : SyncedRow<T>> {
  * override suspend fun findById(id: String): ClothingSizeRecordEntity?
  * ```
  *
- * Repositories never call [insert] and [update] themselves: the change would not sync.
+ * Repositories never call [insert], [update] and [delete] themselves: the change would not sync.
  */
 interface SyncedDao<T : SyncedRow<T>> {
     /** The row with this ID, **also if it is removed**. */
@@ -97,6 +98,10 @@ interface SyncedDao<T : SyncedRow<T>> {
 
     @Update
     suspend fun update(row: T)
+
+    /** Only for `SyncedWriter.erase`. */
+    @Delete
+    suspend fun delete(row: T)
 }
 
 /** Room converters for the [SyncMeta] columns; registered on the database class. */
