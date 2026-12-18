@@ -94,7 +94,6 @@ class ClothingOverviewTest {
             ),
         )
         assertEquals("eu68", result.size.key)
-        assertEquals(7, result.missingCount)
         assertEquals(
             mapOf("eu68" to 3, "eu74" to 4),
             result.sizes.filter { it.missingCount > 0 }.associate { it.slot.key to it.missingCount },

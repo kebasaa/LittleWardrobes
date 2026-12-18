@@ -19,8 +19,6 @@ data class ClothingOverview(
     /** The seasons shown for [size]. */
     val seasons: List<SeasonOption>,
     val season: Season,
-    /** How many pieces are still needed in all sizes together. */
-    val missingCount: Int,
 )
 
 /** Shown only with the four-season view or if they hold lines (SEA-02). */
@@ -71,6 +69,5 @@ internal fun clothingOverview(
         size = size,
         seasons = seasons,
         season = if (seasons.any { it.season == chosenSeason }) chosenSeason else Season.YEAR_ROUND,
-        missingCount = missingBySize.values.sum(),
     )
 }

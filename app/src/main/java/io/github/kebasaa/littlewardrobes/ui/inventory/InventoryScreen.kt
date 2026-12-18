@@ -123,8 +123,7 @@ fun InventoryScreen(childId: String, links: InventoryLinks, modifier: Modifier =
                 )
             }
             when (kind) {
-                // The number that the clothing view gives its header is without the essentials.
-                InventoryKind.CLOTHING -> ClothingView(childId, ownLinks, header = { _ -> header() })
+                InventoryKind.CLOTHING -> ClothingView(childId, ownLinks, header)
                 InventoryKind.ESSENTIAL -> EssentialsView(childId, ownLinks, header)
             }
         }
