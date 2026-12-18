@@ -2,4 +2,4 @@
 <!-- Resources found by name, from the keys in assets/reference. The resource shrinker of the release
      build cannot see that and would remove them. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@string/catalogue_*,@drawable/ill_*" />
+    tools:keep="@string/catalogue_*,@string/milestone_*,@drawable/ill_*" />

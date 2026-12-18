@@ -19,6 +19,8 @@ import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
 import io.github.kebasaa.littlewardrobes.reference.growth.GrowthReferenceLoader
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogue
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogueLoader
+import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneCatalogue
+import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneCatalogueLoader
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.common.media.createMediaImageLoader
 import io.github.kebasaa.littlewardrobes.ui.settings.appearance.AppearanceStore
@@ -71,6 +73,11 @@ class AppContainer(context: Context) {
     /** The WHO growth curves and the calculations with them; `await()` them. */
     val growthReference: Deferred<GrowthReference> by lazy {
         referenceScope.async { GrowthReferenceLoader.load(appContext.assets) }
+    }
+
+    /** The built-in milestones and their typical ages; `await()` them. */
+    val milestoneCatalogue: Deferred<MilestoneCatalogue> by lazy {
+        referenceScope.async { MilestoneCatalogueLoader.load(appContext.assets) }
     }
 
     /** What each child has and what is wanted. */
