@@ -14,7 +14,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.kebasaa.littlewardrobes.R
 
 /**
- * Frame for screens outside the bottom navigation (Settings, About, Storage, …): a top bar with
+ * Frame for screens outside the bottom navigation (Settings, About, …): a top bar with
  * a back arrow and the title. The app shell shows no bars on these screens, so this Scaffold
  * handles the system bar insets itself.
  */

@@ -1,15 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Android backup is on (the user's decision): cloud backup holds the database and the
-         preferences but not the media originals; device-to-device transfer holds everything
-         (res/xml/data_extraction_rules.xml for Android 12+, full_backup_content.xml before).
+    <!-- allowBackup has to be on for the direct transfer to a new phone and for the optional
+         Google backup. GoogleBackupAgent keeps the latter off until the user turns it on in
+         Settings; it then holds the database and the preferences but not the media originals,
+         while the direct transfer holds everything (res/xml/data_extraction_rules.xml for
+         Android 12+, full_backup_content.xml before).
          Keystore keys are never backed up (work_plan.md B8). -->
     <application
         android:name=".LittleWardrobesApp"
         android:allowBackup="true"
+        android:backupAgent=".data.backup.system.GoogleBackupAgent"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/full_backup_content"
+        android:fullBackupOnly="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"

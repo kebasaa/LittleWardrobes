@@ -1,6 +1,5 @@
 package io.github.kebasaa.littlewardrobes.ui.settings.appearance
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,10 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.ui.settings.SettingsSectionHeader
+import io.github.kebasaa.littlewardrobes.ui.settings.SettingsSwitchRow
 import io.github.kebasaa.littlewardrobes.ui.theme.ThemeMode
 import io.github.kebasaa.littlewardrobes.ui.theme.dynamicColorAvailable
 import io.github.kebasaa.littlewardrobes.ui.theme.systemHasDarkMode
@@ -48,7 +47,7 @@ fun AppearanceSectionContent(
     onDynamicColorChange: (Boolean) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        SectionHeader(R.string.appearance_title)
+        SettingsSectionHeader(R.string.appearance_title)
         Text(
             text = stringResource(R.string.appearance_theme),
             style = MaterialTheme.typography.titleSmall,
@@ -68,16 +67,6 @@ fun AppearanceSectionContent(
             onCheckedChange = onDynamicColorChange,
         )
     }
-}
-
-@Composable
-private fun SectionHeader(@StringRes title: Int) {
-    Text(
-        text = stringResource(title),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
-    )
 }
 
 @Composable
@@ -114,30 +103,11 @@ private fun ThemeModeRow(mode: ThemeMode, selected: Boolean, onSelect: () -> Uni
 @Composable
 private fun DynamicColorRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     val available = dynamicColorAvailable()
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 72.dp)
-            .toggleable(
-                value = checked && available,
-                enabled = available,
-                role = Role.Switch,
-                onValueChange = onCheckedChange,
-            )
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.dynamic_color), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = stringResource(
-                    if (available) R.string.dynamic_color_summary else R.string.dynamic_color_unavailable,
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(Modifier.width(16.dp))
-        Switch(checked = checked && available, onCheckedChange = null, enabled = available)
-    }
+    SettingsSwitchRow(
+        title = R.string.dynamic_color,
+        summary = if (available) R.string.dynamic_color_summary else R.string.dynamic_color_unavailable,
+        checked = checked && available,
+        onCheckedChange = onCheckedChange,
+        enabled = available,
+    )
 }

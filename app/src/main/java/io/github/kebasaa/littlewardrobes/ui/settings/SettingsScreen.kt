@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
 import io.github.kebasaa.littlewardrobes.ui.settings.appearance.AppearanceSection
+import io.github.kebasaa.littlewardrobes.ui.settings.backup.GoogleBackupSection
 
 /**
  * The Settings screen: one section per settings package. Extension point: a work package
@@ -26,6 +27,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState()),
         ) {
             AppearanceSection()
+            GoogleBackupSection()
         }
     }
 }

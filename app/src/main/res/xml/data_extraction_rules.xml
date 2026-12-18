@@ -2,12 +2,15 @@
 <!-- Android 12+ backup rules (manifest: android:dataExtractionRules).
      Android 8-11 use full_backup_content.xml; keep both in step. -->
 <data-extraction-rules>
-    <!-- Cloud backup (Google's Auto Backup, 25 MB quota per app; over it, backups stop
-         entirely): the database and the preferences, not the media originals in
-         files/media/ (work_plan.md B4). Caches (thumbnails) are never backed up. -->
+    <!-- Cloud backup, only if turned on in the app's settings (GoogleBackupAgent).
+         Google's Auto Backup has a 25 MB quota per app; over it, backups stop entirely.
+         So: the database and the preferences, not the media originals in files/media/
+         (work_plan.md B4). Caches (thumbnails) are never backed up. -->
     <cloud-backup>
         <include domain="database" path="." />
         <include domain="file" path="datastore/" />
+        <!-- The Google backup setting itself, so that it stays on after a restore. -->
+        <include domain="sharedpref" path="google_backup.xml" />
         <!-- WorkManager's own job database: scheduled work belongs to this install. -->
         <exclude domain="database" path="androidx.work.workdb" />
         <exclude domain="database" path="androidx.work.workdb-shm" />

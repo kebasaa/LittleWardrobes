@@ -4,14 +4,19 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import io.github.kebasaa.littlewardrobes.BuildConfig
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.MainActivity
@@ -19,6 +24,8 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +48,14 @@ class AppShellTest {
         compose.onNodeWithText(text(item)).performClick()
     }
 
+    /** Opens Settings and waits for Appearance, which appears once its stored settings are read. */
+    private fun openSettings() {
+        openFromOverflow(R.string.menu_settings)
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText(text(R.string.theme_dark)).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     @Test
     fun bottomBarShowsTheFourMainSectionsWithWardrobeFirst() {
         listOf(R.string.nav_wardrobe, R.string.nav_timeline, R.string.nav_growth, R.string.nav_milestones)
@@ -60,7 +75,7 @@ class AppShellTest {
     fun overflowMenuListsTheOtherScreens() {
         compose.onNodeWithContentDescription(text(R.string.more_options)).performClick()
 
-        listOf(R.string.menu_storage, R.string.menu_household, R.string.menu_backup, R.string.menu_settings, R.string.menu_about)
+        listOf(R.string.menu_household, R.string.menu_backup, R.string.menu_settings, R.string.menu_about)
             .forEach { compose.onNodeWithText(text(it)).assertIsDisplayed() }
     }
 
@@ -77,8 +92,22 @@ class AppShellTest {
     }
 
     @Test
+    fun googleBackupIsOffUntilTurnedOnInSettings() {
+        val store = (compose.activity.application as LittleWardrobesApp).container.googleBackupStore
+        openSettings()
+        val row = compose.onNode(hasText(text(R.string.google_backup_switch)) and isToggleable())
+
+        row.performScrollTo().assertIsOff()
+        assertFalse(store.enabled.value)
+
+        row.performClick()
+        row.assertIsOn()
+        assertTrue(store.enabled.value)
+    }
+
+    @Test
     fun choosingDarkInSettingsIsStored() {
-        openFromOverflow(R.string.menu_settings)
+        openSettings()
         compose.onNode(hasText(text(R.string.theme_system)) and isSelectable()).assertIsSelected()
 
         compose.onNode(hasText(text(R.string.theme_dark)) and isSelectable()).performClick()

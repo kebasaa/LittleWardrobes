@@ -20,8 +20,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object MilestonesRoute
 
-@Serializable data object StorageRoute
-
 @Serializable data object HouseholdRoute
 
 @Serializable data object BackupRoute
@@ -40,7 +38,6 @@ enum class TopLevelDestination(
 
 /** The top bar's overflow menu, in menu order. */
 enum class OverflowDestination(val route: Any, @StringRes val labelRes: Int) {
-    STORAGE(StorageRoute, R.string.menu_storage),
     HOUSEHOLD(HouseholdRoute, R.string.menu_household),
     BACKUP(BackupRoute, R.string.menu_backup),
     SETTINGS(SettingsRoute, R.string.menu_settings),

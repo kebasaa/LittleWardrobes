@@ -4,36 +4,39 @@
 
 **Clothes, growth and childhood memories for the whole family, kept on your own devices.**
 
-Little Wardrobes is an Android app for parents. It keeps track of every child's clothes, which sizes fit now and which will be needed next, and how each child grows and develops. Measurements, milestones and photos come together in one timeline of their childhood. Everything stays on your phones: no account, no cloud, no tracking.
+Little Wardrobes is an Android app for parents. It keeps track of the clothes and everyday essentials you have for every child and what you still need, which sizes fit now and which come next, and how each child grows and develops. The pregnancy, measurements, milestones and photos come together in one timeline of their childhood. Your data stays on your own phones: no account, no server, no tracking.
 
 ## What it does
 
-- **A wardrobe for each child.** Add clothes in a few taps, with an optional photo of each item, size, category, condition, brand and notes. Filter and sort by size, category or condition. Use the built-in categories or create your own.
-- **Sizes that keep up.** Record height and weight, and the app estimates when your child will move up a size. It tells you what to put away, what to bring out of storage, and where you are short of clothes in the next size.
-- **Hand-me-downs made easy.** Store outgrown clothes in named boxes and get suggestions when a younger sibling is ready for them. Every item keeps its history, from first owner to last.
+- **A wardrobe for each child.** Clothes are organised by size and season, with a count of what you have and what you want: "4/6" means two to go. Pick from an illustrated catalogue of children's clothing, or add, rename and annotate items and categories yourself. Sizes work in EU/Swiss lengths or by age.
+- **Everyday essentials.** The same simple lists for bath time, sleep, play, feeding, outings and care.
+- **Sizes that keep up.** Record height and weight, and the app estimates when your child will move up a size and what you are still missing for it.
+- **Hand-me-downs made easy.** Copy or move a whole size, a season, a category or single items from one child to another, and get a suggestion when a younger sibling is ready for them.
+- **The pregnancy.** Keep ultrasound images and the information from the check-ups together, week by week, and get the baby's wardrobe ready before the birth. Afterwards the pregnancy becomes the first chapter of your child's timeline.
 - **Growth charts.** Height and weight plotted against the WHO child growth standards, with percentile curves and a photo for each measurement if you like.
 - **Milestones.** First smile, first steps, first words and many more, across motor, speech and language, social and cognitive development. See typical age ranges from recognised references, shown as a range of normal variation rather than a deadline.
-- **One childhood timeline.** Measurements, milestones, size changes, special events, photos and videos in one chronological story. Add a photo of each child at regular intervals (with an optional reminder) and flip through them to watch them grow.
+- **One childhood timeline.** The pregnancy, measurements, milestones, size changes, special events, photos and videos in one chronological story. Add a photo of each child at regular intervals (with an optional reminder) and flip through them to watch them grow.
 - **Shared between parents, at home.** Pair your phones once by scanning a QR code. From then on they sync directly with each other over your home Wi-Fi, encrypted, including photos and videos. Changes made at the same time are merged, and nothing is lost silently.
 - **Your data stays yours.** Export everything, for one child or the whole family, as a documented ZIP: CSV and JSON files, a SQLite database and your original photos and videos. Import it again on a new phone.
 
 ## Privacy by design
 
-- All data lives on your devices, in a local database and a folder of original media files.
-- No account, no server, no cloud, no internet connection needed.
+- All data is stored on your devices, in a local database and a folder of original media files.
+- No account, no server, no internet connection needed.
+- Backup to your Google account is optional and off by default. If you turn it on in the app's settings, it includes your records and settings, but not your photos and videos.
 - No analytics, advertising, tracking or crash reporting.
 - Sync happens only between your own paired devices on the same local network, encrypted end to end.
 - The QR code is used only to pair devices; it never carries your data.
 
 ## A note on health information
 
-Growth percentiles and milestone comparisons are for information only. Children develop at different paces, and the median is not a target. Little Wardrobes is not a medical device and does not give diagnoses; talk to your paediatrician if you have concerns.
+Growth percentiles and milestone comparisons are for information only, and pregnancy check-ups are shown exactly as you enter them, without any assessment. Children develop at different paces, and the median is not a target. Little Wardrobes is not a medical device and does not give diagnoses; talk to your doctor, midwife or paediatrician if you have concerns.
 
 ## Project status
 
-Little Wardrobes is **in planning**. The full product specification, technical design and build roadmap are in [work_plan.md](work_plan.md).
+Little Wardrobes is **in early development** and not usable yet. The full product specification, technical design and build roadmap are in [work_plan.md](work_plan.md).
 
-Planned stack: Kotlin, Jetpack Compose, Room (SQLite), Android 8.0 or newer.
+Built with: Kotlin, Jetpack Compose, Room (SQLite), Android 8.0 or newer.
 
 ## Getting the app
 

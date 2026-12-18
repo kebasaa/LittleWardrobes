@@ -12,4 +12,9 @@
     <string name="dynamic_color">Wallpaper colours</string>
     <string name="dynamic_color_summary">Use colours from your wallpaper instead of the Little Wardrobes colours.</string>
     <string name="dynamic_color_unavailable">Needs Android 12 or newer.</string>
+
+    <!-- Google backup -->
+    <string name="google_backup_title">Google backup</string>
+    <string name="google_backup_switch">Back up to my Google account</string>
+    <string name="google_backup_summary">Off unless you turn it on. Android then includes your records and settings in this phone\'s Google backup, but not your photos and videos. Turning it off stops new backups; an earlier one may stay in your Google account.</string>
 </resources>

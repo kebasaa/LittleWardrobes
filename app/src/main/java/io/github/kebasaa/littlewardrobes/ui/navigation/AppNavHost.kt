@@ -21,14 +21,13 @@ import io.github.kebasaa.littlewardrobes.ui.settings.settingsGraph
 @Composable
 fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
     NavHost(navController = navController, startDestination = WardrobeRoute, modifier = modifier) {
-        // Bottom tabs, until their features exist (WP-2.1, WP-5.1, WP-3.x, WP-4.2).
+        // Bottom tabs, until their features exist (WP-2.3, WP-5.1, WP-3.x, WP-4.2).
         tabPlaceholder<WardrobeRoute>(TopLevelDestination.WARDROBE.labelRes)
         tabPlaceholder<TimelineRoute>(TopLevelDestination.TIMELINE.labelRes)
         tabPlaceholder<GrowthRoute>(TopLevelDestination.GROWTH.labelRes)
         tabPlaceholder<MilestonesRoute>(TopLevelDestination.MILESTONES.labelRes)
 
-        // Overflow menu screens, until their features exist (WP-7.1, WP-9.x, WP-8.2).
-        screenPlaceholder<StorageRoute>(OverflowDestination.STORAGE.labelRes, navController)
+        // Overflow menu screens, until their features exist (WP-9.x, WP-8.2).
         screenPlaceholder<HouseholdRoute>(OverflowDestination.HOUSEHOLD.labelRes, navController)
         screenPlaceholder<BackupRoute>(OverflowDestination.BACKUP.labelRes, navController)
 

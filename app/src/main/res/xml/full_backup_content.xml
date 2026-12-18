@@ -5,6 +5,8 @@
 <full-backup-content>
     <include domain="database" path="." />
     <include domain="file" path="datastore/" />
+    <!-- The Google backup setting itself, so that it stays on after a restore. -->
+    <include domain="sharedpref" path="google_backup.xml" />
     <exclude domain="database" path="androidx.work.workdb" />
     <exclude domain="database" path="androidx.work.workdb-shm" />
     <exclude domain="database" path="androidx.work.workdb-wal" />

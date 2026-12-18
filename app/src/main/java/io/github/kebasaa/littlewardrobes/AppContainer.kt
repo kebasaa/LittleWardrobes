@@ -2,6 +2,7 @@ package io.github.kebasaa.littlewardrobes
 
 import android.content.Context
 import androidx.work.WorkManager
+import io.github.kebasaa.littlewardrobes.data.backup.system.GoogleBackupStore
 import io.github.kebasaa.littlewardrobes.ui.settings.appearance.AppearanceStore
 
 /**
@@ -15,6 +16,9 @@ class AppContainer(context: Context) {
 
     /** Theme mode and dynamic colour (Settings > Appearance). */
     val appearanceStore: AppearanceStore = AppearanceStore.create(appContext)
+
+    /** Whether Android may back up to the user's Google account (Settings > Google backup). */
+    val googleBackupStore: GoogleBackupStore by lazy { GoogleBackupStore(appContext) }
 
     /**
      * Background work: reminders and opportunistic sync. WorkManager initialises itself on first
