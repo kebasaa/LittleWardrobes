@@ -10,11 +10,20 @@ import io.github.kebasaa.littlewardrobes.data.db.SyncedTables
 import io.github.kebasaa.littlewardrobes.data.media.MediaStore
 import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.CurrentProfileStore
+import io.github.kebasaa.littlewardrobes.data.repo.InventoryRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
 import io.github.kebasaa.littlewardrobes.data.repo.base.LocalDevice
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
+import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogue
+import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogueLoader
+import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.common.media.createMediaImageLoader
 import io.github.kebasaa.littlewardrobes.ui.settings.appearance.AppearanceStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 
 /**
  * Manual dependency injection (work_plan.md B1): the app-wide objects, created once by
@@ -44,6 +53,20 @@ class AppContainer(context: Context) {
 
     /** The profiles of the start and the switcher, and the current child of the main sections. */
     val profiles: ProfileRepository by lazy { ProfileRepository(children, CurrentProfileStore.create(appContext)) }
+
+    /** Reads the files of assets/reference: each once, off the main thread, when first needed. */
+    private val referenceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** All clothing sizes; `await()` them. */
+    val sizeSlots: Deferred<SizeSlots> by lazy { referenceScope.async { SizeSlots.load(appContext.assets) } }
+
+    /** The built-in categories and items; `await()` them. */
+    val inventoryCatalogue: Deferred<InventoryCatalogue> by lazy {
+        referenceScope.async { InventoryCatalogueLoader.load(appContext.assets, sizeSlots.await()) }
+    }
+
+    /** What each child has and what is wanted. */
+    val inventory: InventoryRepository by lazy { InventoryRepository(database, tables, writer) }
 
     /** Photos and videos: importing, attaching to a record, finding the file. */
     val mediaStore: MediaStore by lazy { MediaStore.create(appContext, database.mediaAssetDao(), tables, writer) }

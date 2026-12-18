@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The wardrobe: clothing inventory and its shared rows (WP-2.3). Names of items, categories and
+     age-based sizes are in strings_catalogue.xml. -->
+<resources>
+    <string name="inventory_clothing">Clothing</string>
+    <string name="inventory_essentials">Essentials</string>
+
+    <!-- Sizes: %1$s is in the child's size system, %2$s in the other one, e.g. 68 and 3–6 months -->
+    <string name="inventory_size_heading">Size %1$s · %2$s</string>
+    <!-- Read out by TalkBack -->
+    <string name="inventory_size_description">Size %1$s, %2$s</string>
+
+    <string name="inventory_season_year_round">Year-round</string>
+    <string name="inventory_season_summer">Summer</string>
+    <string name="inventory_season_winter">Winter</string>
+    <string name="inventory_season_spring">Spring</string>
+    <string name="inventory_season_autumn">Autumn</string>
+
+    <!-- A line: have/want, e.g. "4/6" -->
+    <string name="inventory_have_want">%1$d/%2$d</string>
+    <string name="inventory_still_needed">%1$d still needed</string>
+    <string name="inventory_complete">Complete</string>
+    <string name="inventory_want">How many you want</string>
+    <!-- An item or category that this version of the app does not know, from another phone -->
+    <string name="inventory_unknown_name">Item from a newer version</string>
+
+    <!-- The same for TalkBack; %1$s is the item, the numbers are what there is now -->
+    <string name="inventory_have_want_description">%1$d of %2$d</string>
+    <string name="inventory_note_description">has a note</string>
+    <string name="inventory_have_less">One less: %1$s, you have %2$d</string>
+    <string name="inventory_have_more">One more: %1$s, you have %2$d</string>
+    <string name="inventory_want_less">Want one less: %1$s, you want %2$d</string>
+    <string name="inventory_want_more">Want one more: %1$s, you want %2$d</string>
+    <string name="inventory_line_open">change how many you want</string>
+    <string name="inventory_line_close">close</string>
+
+    <!-- A size and season without clothes; %1$s is the size, %2$s the season -->
+    <string name="inventory_empty_title">Nothing here yet</string>
+    <string name="inventory_empty_text">The clothes you keep track of in size %1$s (%2$s) appear here, with how many you have and how many you want.</string>
+
+    <!-- The "still needed" view; the button that opens it shows the number of pieces -->
+    <string name="inventory_needed_button">%1$d needed</string>
+    <string name="inventory_needed_title">Still needed</string>
+    <string name="inventory_needed_none_title">Nothing is missing</string>
+    <string name="inventory_needed_none_text">You have as many clothes as you want in every size.</string>
+
+    <!-- Actions -->
+    <string name="inventory_add_items">Add items</string>
+    <string name="inventory_transfer_size">Copy or move this size…</string>
+    <string name="inventory_transfer_season">Copy or move this season…</string>
+    <string name="inventory_transfer">Copy or move…</string>
+    <!-- Buttons with three dots, read out by TalkBack; %1$s is a category -->
+    <string name="inventory_section_actions">Actions for this size and season</string>
+    <string name="inventory_category_actions">Actions for %1$s</string>
+</resources>

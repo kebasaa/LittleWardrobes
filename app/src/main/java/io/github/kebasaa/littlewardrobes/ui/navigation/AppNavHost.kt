@@ -14,6 +14,7 @@ import io.github.kebasaa.littlewardrobes.ui.about.aboutGraph
 import io.github.kebasaa.littlewardrobes.ui.children.HomeViewModel
 import io.github.kebasaa.littlewardrobes.ui.children.childrenGraph
 import io.github.kebasaa.littlewardrobes.ui.common.PlaceholderScreen
+import io.github.kebasaa.littlewardrobes.ui.inventory.inventoryGraph
 import io.github.kebasaa.littlewardrobes.ui.settings.settingsGraph
 
 /**
@@ -32,8 +33,7 @@ fun AppNavHost(
     modifier: Modifier = Modifier,
 ) {
     NavHost(navController = navController, startDestination = startDestination, modifier = modifier) {
-        // Bottom tabs, until their features exist (WP-2.3, WP-5.1, WP-3.x, WP-4.2).
-        tabPlaceholder<WardrobeRoute>(TopLevelDestination.WARDROBE.labelRes)
+        // Bottom tabs, until their features exist (WP-5.1, WP-3.x, WP-4.2).
         tabPlaceholder<TimelineRoute>(TopLevelDestination.TIMELINE.labelRes)
         tabPlaceholder<GrowthRoute>(TopLevelDestination.GROWTH.labelRes)
         tabPlaceholder<MilestonesRoute>(TopLevelDestination.MILESTONES.labelRes)
@@ -44,6 +44,7 @@ fun AppNavHost(
 
         // Feature graphs.
         childrenGraph(navController, homeViewModel, onOpenProfile)
+        inventoryGraph(navController)
         settingsGraph(navController)
         aboutGraph(navController)
     }
