@@ -5,6 +5,7 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.InventoryLineDetails
 import io.github.kebasaa.littlewardrobes.data.repo.place
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
+import io.github.kebasaa.littlewardrobes.ui.inventory.catalogue.OwnItemRoute
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryAction
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.category
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.item
@@ -52,7 +53,7 @@ internal fun InventoryLinks.categoryActions(line: InventoryLineDetails): List<In
 /** Shown below an open line. */
 internal fun InventoryLinks.lineActions(line: InventoryLineDetails): List<InventoryAction> =
     listOfNotNull(
-        customise?.let { InventoryAction(R.string.customise_rename) { it.askName(line.item) } },
+        editAction(line) ?: customise?.let { InventoryAction(R.string.customise_rename) { it.askName(line.item) } },
         customise?.let { InventoryAction(noteLabel(line.line.note)) { it.askLineNote(line) } },
         onTransfer?.let { open ->
             InventoryAction(R.string.inventory_transfer) {
@@ -61,6 +62,16 @@ internal fun InventoryLinks.lineActions(line: InventoryLineDetails): List<Invent
         },
         customise?.let { InventoryAction(R.string.customise_remove) { it.remove(line.item, line.line.place) } },
     )
+
+/** An own item has a form for its name, category and picture; one of the catalogue only gets a name. */
+private fun InventoryLinks.editAction(line: InventoryLineDetails): InventoryAction? {
+    val open = onEditItem ?: return null
+    if (line.itemBuiltInKey != null) return null
+    val (sizeKey, season) = line.line.place
+    return InventoryAction(R.string.customise_edit) {
+        open(OwnItemRoute(line.line.childId, sizeKey, season?.name, itemId = line.line.itemId))
+    }
+}
 
 @StringRes
 private fun noteLabel(note: String?): Int =

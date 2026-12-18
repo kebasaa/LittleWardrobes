@@ -104,18 +104,23 @@ class AddItemsViewModel(
         }
     }
 
-    /** Set when [create] has added the own item. */
-    var isCreated: Boolean by mutableStateOf(false)
+    /** Set when [saveOwnItem] is done. */
+    var isSaved: Boolean by mutableStateOf(false)
         private set
 
-    private var creating = false
+    private var saving = false
 
-    fun create(name: String, category: ItemCategory, illustration: String) {
-        if (creating) return
-        creating = true
+    /** @param itemId the item to change; null adds a new one to [place]. */
+    fun saveOwnItem(itemId: String?, name: String, category: ItemCategory, illustration: String) {
+        if (saving) return
+        saving = true
         launchChange {
-            repository.createItem(childId, name, category, illustration, place)
-            isCreated = true
+            if (itemId == null) {
+                repository.createItem(childId, name, category, illustration, place)
+            } else {
+                repository.changeOwnItem(itemId, name, category, illustration, place.kind)
+            }
+            isSaved = true
         }
     }
 
