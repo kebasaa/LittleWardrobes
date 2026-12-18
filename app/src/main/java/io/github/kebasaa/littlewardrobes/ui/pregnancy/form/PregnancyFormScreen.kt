@@ -1,0 +1,236 @@
+package io.github.kebasaa.littlewardrobes.ui.pregnancy.form
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.db.DueDateBasis
+import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
+import io.github.kebasaa.littlewardrobes.domain.pregnancy.PREGNANCY_DAYS
+import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
+import io.github.kebasaa.littlewardrobes.ui.common.EstimateText
+import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
+import io.github.kebasaa.littlewardrobes.ui.growth.formatDate
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.CountStepper
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.OptionalDateField
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancySectionTitle
+import java.time.LocalDate
+
+/**
+ * Adds a pregnancy or changes one (PREG-01). Nothing has to be filled in. [onCreated] gets the ID of a
+ * new one. [onClose] leads to closing the record, which is never offered more prominently than here.
+ */
+@Composable
+internal fun PregnancyFormScreen(
+    onBack: () -> Unit,
+    onCreated: (pregnancyId: String) -> Unit,
+    onClose: () -> Unit,
+    viewModel: PregnancyFormViewModel = viewModel(factory = PregnancyFormViewModel.Factory),
+) {
+    val result = viewModel.result
+    LaunchedEffect(result) {
+        when (result) {
+            is PregnancyFormViewModel.Result.Created -> onCreated(result.pregnancyId)
+            PregnancyFormViewModel.Result.Closed -> onBack()
+            null -> Unit
+        }
+    }
+
+    SecondaryScreenScaffold(
+        title = stringResource(if (viewModel.isNew) R.string.pregnancy_form_new else R.string.pregnancy_edit),
+        onBack = onBack,
+    ) { padding ->
+        val form = viewModel.form ?: return@SecondaryScreenScaffold
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = 8.dp),
+        ) {
+            if (viewModel.isNew) {
+                Text(
+                    text = stringResource(R.string.pregnancy_form_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+            // After a birth the babies are children: their names are in their own profiles.
+            if (viewModel.status != PregnancyStatus.BORN) {
+                Babies(form, viewModel.hasFewerBabies, onEdit = viewModel::edit)
+            }
+            DueDate(form, rememberToday(), onEdit = viewModel::edit)
+            OutlinedTextField(
+                value = form.note,
+                onValueChange = { note -> viewModel.edit { it.copy(note = note) } },
+                label = { Text(stringResource(R.string.pregnancy_note)) },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp),
+            )
+            Button(
+                onClick = viewModel::save,
+                modifier = Modifier
+                    .padding(16.dp)
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.pregnancy_save))
+            }
+            if (!viewModel.isNew && viewModel.status == PregnancyStatus.ONGOING) {
+                TextButton(
+                    onClick = onClose,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.pregnancy_close))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Babies(
+    form: PregnancyForm,
+    hasFewerBabies: Boolean,
+    onEdit: ((PregnancyForm) -> PregnancyForm) -> Unit,
+) {
+    for (index in 1..form.babyCount) {
+        OutlinedTextField(
+            value = form.nameOf(index),
+            onValueChange = { name -> onEdit { it.withName(index, name) } },
+            label = {
+                Text(
+                    if (form.babyCount == 1) {
+                        stringResource(R.string.pregnancy_name)
+                    } else {
+                        stringResource(R.string.pregnancy_name_of, index)
+                    },
+                )
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+    }
+    FlowRow(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Text(stringResource(R.string.pregnancy_babies), style = MaterialTheme.typography.bodyLarge)
+        CountStepper(
+            count = form.babyCount,
+            onChange = { by -> onEdit { it.withBabies(by) } },
+            lessDescription = stringResource(R.string.pregnancy_babies_less),
+            moreDescription = stringResource(R.string.pregnancy_babies_more),
+        ) {
+            Text(
+                text = form.babyCount.toString(),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+    }
+    if (hasFewerBabies) {
+        Text(
+            text = stringResource(R.string.pregnancy_babies_kept),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+}
+
+private val DueDateBasis.label: Int
+    @StringRes get() = when (this) {
+        DueDateBasis.LAST_PERIOD -> R.string.pregnancy_basis_last_period
+        DueDateBasis.ULTRASOUND -> R.string.pregnancy_basis_ultrasound
+        DueDateBasis.OTHER -> R.string.pregnancy_basis_other
+    }
+
+/** How long ago a pregnancy can have been that is recorded afterwards. */
+private const val YEARS_BACK = 30L
+
+/** A little more than a whole pregnancy ahead. */
+private const val DAYS_AHEAD = PREGNANCY_DAYS + 20
+
+/**
+ * The due date, either as it is or from the first day of the last period. The same date is shown both
+ * ways when the parents change what it is based on.
+ */
+@Composable
+private fun DueDate(form: PregnancyForm, today: LocalDate, onEdit: ((PregnancyForm) -> PregnancyForm) -> Unit) {
+    PregnancySectionTitle(stringResource(R.string.pregnancy_due_title))
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(horizontal = 16.dp),
+    ) {
+        DueDateBasis.entries.forEach { basis ->
+            FilterChip(
+                selected = form.basis == basis,
+                // Another tap takes it back.
+                onClick = { onEdit { it.copy(basis = if (it.basis == basis) null else basis) } },
+                label = { Text(stringResource(basis.label)) },
+            )
+        }
+    }
+    val fromLastPeriod = form.basis == DueDateBasis.LAST_PERIOD
+    val earliest = today.minusYears(YEARS_BACK)
+    OptionalDateField(
+        label = stringResource(if (fromLastPeriod) R.string.pregnancy_last_period else R.string.pregnancy_due_date),
+        date = if (fromLastPeriod) form.lastPeriod else form.dueDate,
+        earliest = earliest,
+        latest = if (fromLastPeriod) today else today.plusDays(DAYS_AHEAD),
+        today = today,
+        onChange = { date -> onEdit { if (fromLastPeriod) it.withLastPeriod(date) else it.copy(dueDate = date) } },
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+    )
+    if (fromLastPeriod && form.dueDate != null) {
+        EstimateText(
+            estimate = stringResource(R.string.pregnancy_due_calculated, formatDate(form.dueDate)),
+            modifier = Modifier
+                .padding(horizontal = 32.dp, vertical = 4.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+}

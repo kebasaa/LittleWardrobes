@@ -9,6 +9,8 @@ import io.github.kebasaa.littlewardrobes.data.db.AppDatabaseRule
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntity
+import io.github.kebasaa.littlewardrobes.data.media.MediaFiles
+import io.github.kebasaa.littlewardrobes.data.media.MediaStore
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
 import java.io.File
 import java.time.LocalDate
@@ -27,6 +29,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 class ProfileRepositoryTest {
@@ -39,6 +42,7 @@ class ProfileRepositoryTest {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private lateinit var dataStore: DataStore<Preferences>
     private lateinit var children: ChildRepository
+    private lateinit var pregnancies: PregnancyRepository
     private lateinit var profiles: ProfileRepository
 
     private val details = ChildDetails(birthDate = LocalDate.of(2025, 10, 18), gender = Gender.BOY)
@@ -50,7 +54,16 @@ class ProfileRepositoryTest {
             produceFile = { File(folder.root, "current_profile.preferences_pb") },
         )
         children = ChildRepository(phone.db, phone.tables, phone.writer)
-        profiles = ProfileRepository(children, CurrentProfileStore(dataStore))
+        val mediaStore = MediaStore(
+            RuntimeEnvironment.getApplication(),
+            MediaFiles(folder.root, phone.wall),
+            phone.db.mediaAssetDao(),
+            phone.tables,
+            phone.writer,
+            phone.wall,
+        )
+        pregnancies = PregnancyRepository(phone.db, phone.tables, phone.writer, mediaStore)
+        profiles = ProfileRepository(children, pregnancies, CurrentProfileStore(dataStore))
     }
 
     @After
@@ -105,6 +118,28 @@ class ProfileRepositoryTest {
 
         children.unarchive(c)
         assertEquals(c, currentId())
+    }
+
+    /** PREG-10, PREG-13: beside the children there is the pregnancy, never its baby. */
+    @Test
+    fun anOngoingPregnancyIsAProfileAfterTheChildren() = runBlocking {
+        val pregnancy = pregnancies.create(PregnancyDetails()).id
+        val key = ProfileKey(ProfileKind.PREGNANCY, pregnancy)
+        assertEquals(key, profiles.state.first().current?.key)
+        assertNull(profiles.currentChild.first())
+        assertEquals(emptyList<ChildProfile>(), profiles.children.first())
+
+        val child = children.create(details)
+        assertEquals(listOf(keyOf(child.id), key), profiles.state.first().profiles.map { it.key })
+        profiles.select(keyOf(child.id))
+        assertEquals(child, profiles.currentChild.first())
+        profiles.select(key)
+        assertNull(profiles.currentChild.first())
+
+        // Closed, it is gone without a trace: the child is the only profile.
+        pregnancies.close(pregnancy)
+        assertEquals(listOf(keyOf(child.id)), profiles.state.first().profiles.map { it.key })
+        assertEquals(child, profiles.currentChild.first())
     }
 
     /** "Baby" becomes "Baby 1" when a second baby is added to the pregnancy. */

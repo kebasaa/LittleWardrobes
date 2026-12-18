@@ -15,11 +15,13 @@ import io.github.kebasaa.littlewardrobes.data.repo.CurrentProfileStore
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryRepository
 import io.github.kebasaa.littlewardrobes.data.repo.MeasurementRepository
 import io.github.kebasaa.littlewardrobes.data.repo.MilestoneRepository
+import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
 import io.github.kebasaa.littlewardrobes.data.repo.TimelineRepository
 import io.github.kebasaa.littlewardrobes.data.repo.base.LocalDevice
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
+import io.github.kebasaa.littlewardrobes.domain.pregnancy.WeekCount
 import io.github.kebasaa.littlewardrobes.reference.growth.GrowthReferenceLoader
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogue
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogueLoader
@@ -28,11 +30,15 @@ import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneCatalogue
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.common.media.createMediaImageLoader
 import io.github.kebasaa.littlewardrobes.ui.settings.appearance.AppearanceStore
+import io.github.kebasaa.littlewardrobes.ui.settings.pregnancies.WeekCountStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 
 /**
  * Manual dependency injection (work_plan.md B1): the app-wide objects, created once by
@@ -61,7 +67,9 @@ class AppContainer(context: Context) {
     val children: ChildRepository by lazy { ChildRepository(database, tables, writer) }
 
     /** The profiles of the start and the switcher, and the current child of the main sections. */
-    val profiles: ProfileRepository by lazy { ProfileRepository(children, CurrentProfileStore.create(appContext)) }
+    val profiles: ProfileRepository by lazy {
+        ProfileRepository(children, pregnancies, CurrentProfileStore.create(appContext))
+    }
 
     /** Reads the files of assets/reference: each once, off the main thread, when first needed. */
     private val referenceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -104,6 +112,17 @@ class AppContainer(context: Context) {
 
     /** Everything recorded for a child in one list, read from the records of the features. */
     val timeline: TimelineRepository by lazy { TimelineRepository(database, measurements, clothingSizes, milestones) }
+
+    /** The pregnancies with their entries, and the expected babies. */
+    val pregnancies: PregnancyRepository by lazy { PregnancyRepository(database, tables, writer, mediaStore) }
+
+    /** How the weeks of a pregnancy are counted (Settings > Pregnancies). */
+    val weekCountStore: WeekCountStore by lazy { WeekCountStore.create(appContext) }
+
+    /** The choice of [weekCountStore], for `gestationalAgeText`; null until it has been read. */
+    val weekCount: StateFlow<WeekCount?> by lazy {
+        weekCountStore.weekCount.stateIn(referenceScope, SharingStarted.Eagerly, initialValue = null)
+    }
 
     /** Shows the photos of [mediaStore]; for the components in `ui/common/media`. */
     val mediaImageLoader: ImageLoader by lazy { createMediaImageLoader(appContext, mediaStore) }

@@ -8,6 +8,7 @@ import androidx.navigation.compose.composable
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
 import io.github.kebasaa.littlewardrobes.ui.navigation.OverflowDestination
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyFormRoute
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -33,13 +34,19 @@ fun NavGraphBuilder.childrenGraph(
     onOpenProfile: (ProfileKey) -> Unit,
 ) {
     val addChild: () -> Unit = { navController.navigate(ChildFormRoute()) { launchSingleTop = true } }
+    val addPregnancy: () -> Unit = { navController.navigate(PregnancyFormRoute()) { launchSingleTop = true } }
     val manageChildren: () -> Unit = { navController.navigate(ManageChildrenRoute) { launchSingleTop = true } }
     val openOverflow: (OverflowDestination) -> Unit = {
         navController.navigate(it.route) { launchSingleTop = true }
     }
 
     composable<WelcomeRoute> {
-        WelcomeScreen(onAddChild = addChild, onManageChildren = manageChildren, onOverflowItem = openOverflow)
+        WelcomeScreen(
+            onAddChild = addChild,
+            onAddPregnancy = addPregnancy,
+            onManageChildren = manageChildren,
+            onOverflowItem = openOverflow,
+        )
     }
     composable<ProfileSelectionRoute> {
         val state by homeViewModel.state.collectAsStateWithLifecycle()
@@ -47,6 +54,7 @@ fun NavGraphBuilder.childrenGraph(
             profiles = state?.profiles.orEmpty(),
             onSelect = onOpenProfile,
             onAddChild = addChild,
+            onAddPregnancy = addPregnancy,
             onManageChildren = manageChildren,
             onOverflowItem = openOverflow,
         )

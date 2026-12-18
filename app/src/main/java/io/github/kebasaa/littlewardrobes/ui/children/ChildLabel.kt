@@ -7,15 +7,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.repo.ChildProfile
+import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.data.repo.Profile
 import io.github.kebasaa.littlewardrobes.data.repo.beganAsPregnancy
 import io.github.kebasaa.littlewardrobes.domain.children.Age
 import io.github.kebasaa.littlewardrobes.domain.children.ageOn
+import io.github.kebasaa.littlewardrobes.ui.common.estimateText
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.gestationalAgeText
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.pregnancyLabel
 import java.time.LocalDate
 
 /**
@@ -64,9 +69,13 @@ fun childLabel(profile: ChildProfile): String =
 @Composable
 fun profileLabel(profile: Profile): String = when (profile) {
     is ChildProfile -> childLabel(profile)
+    is PregnancyProfile -> pregnancyLabel(profile)
 }
 
-/** The line below [profileLabel]: a child's age, unless the label says it already. */
+/**
+ * The line below [profileLabel]: a child's age, unless the label says it already; how far a pregnancy
+ * is, marked as calculated (GEN-02), or "Pregnancy" without a due date.
+ */
 @Composable
 fun profileDetail(profile: Profile): String? = when (profile) {
     is ChildProfile -> {
@@ -74,6 +83,8 @@ fun profileDetail(profile: Profile): String? = when (profile) {
         val age = childAge(LocalResources.current, child, rememberToday())
         if (child.name.isNullOrBlank() && !child.beganAsPregnancy()) null else age
     }
+    is PregnancyProfile -> gestationalAgeText(profile.pregnancy.dueDate, rememberToday())?.let { estimateText(it) }
+        ?: stringResource(R.string.pregnancy_title)
 }
 
 /** Today's date, read again when the user comes back to the app, so that ages stay right. */

@@ -24,6 +24,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -42,16 +43,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.data.repo.Profile
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.ui.common.ChildAvatar
 import io.github.kebasaa.littlewardrobes.ui.navigation.OverflowDestination
 import io.github.kebasaa.littlewardrobes.ui.navigation.OverflowMenu
 
-/** The first start, without any child. WP-5.3 adds "Add pregnancy" below "Add child". */
+/** The first start, without any child or ongoing pregnancy. */
 @Composable
 fun WelcomeScreen(
     onAddChild: () -> Unit,
+    onAddPregnancy: () -> Unit,
     onManageChildren: () -> Unit,
     onOverflowItem: (OverflowDestination) -> Unit,
     viewModel: ManageChildrenViewModel = viewModel(factory = ManageChildrenViewModel.Factory),
@@ -89,6 +92,10 @@ fun WelcomeScreen(
                 Button(onClick = onAddChild, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.children_add))
                 }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = onAddPregnancy, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.pregnancy_add))
+                }
                 // Every child is archived: the way to bring one back.
                 if (state?.archived.orEmpty().isNotEmpty()) {
                     TextButton(onClick = onManageChildren) { Text(stringResource(R.string.children_manage)) }
@@ -98,19 +105,24 @@ fun WelcomeScreen(
     }
 }
 
-/**
- * The start with several profiles (NAV-02). [profiles] are children, later also ongoing
- * pregnancies. WP-5.3 adds "Add pregnancy" as a tile after "Add child".
- */
+/** The start with several profiles (NAV-02): children and ongoing pregnancies. */
 @Composable
 fun ProfileSelectionScreen(
     profiles: List<Profile>,
     onSelect: (ProfileKey) -> Unit,
     onAddChild: () -> Unit,
+    onAddPregnancy: () -> Unit,
     onManageChildren: () -> Unit,
     onOverflowItem: (OverflowDestination) -> Unit,
 ) {
-    StartScaffold(title = stringResource(R.string.children_select_title), onOverflowItem = onOverflowItem) { modifier ->
+    val title = stringResource(
+        if (profiles.any { it is PregnancyProfile }) {
+            R.string.pregnancy_select_title
+        } else {
+            R.string.children_select_title
+        },
+    )
+    StartScaffold(title = title, onOverflowItem = onOverflowItem) { modifier ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 144.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -126,24 +138,28 @@ fun ProfileSelectionScreen(
                     }
                 }
             }
-            item {
-                OutlinedCard(onClick = onAddChild) {
-                    TileContent(label = stringResource(R.string.children_add), detail = null) {
-                        Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_add),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(40.dp),
-                            )
-                        }
-                    }
-                }
-            }
+            item { AddTile(stringResource(R.string.children_add), onAddChild) }
+            item { AddTile(stringResource(R.string.pregnancy_add), onAddPregnancy) }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Box(Modifier.padding(bottom = 16.dp), contentAlignment = Alignment.Center) {
                     TextButton(onClick = onManageChildren) { Text(stringResource(R.string.children_manage)) }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddTile(label: String, onClick: () -> Unit) {
+    OutlinedCard(onClick = onClick) {
+        TileContent(label = label, detail = null) {
+            Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_add),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(40.dp),
+                )
             }
         }
     }

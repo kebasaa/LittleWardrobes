@@ -18,8 +18,10 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.repo.PregnancyDetails
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.addPregnancy
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -141,6 +143,64 @@ class AppHomeTest {
 
             compose.waitFor(avatarOf("Ben")).assertIsDisplayed()
             compose.onNode(button(R.string.nav_growth)).assertIsSelected()
+        }
+    }
+
+    /** PREG-01: nothing has to be filled in, and the app is then at home on the pregnancy (B11). */
+    @Test
+    fun theWelcomeLeadsToAPregnancyToo() = start {
+        compose.waitFor(button(R.string.pregnancy_add)).performScrollTo().performClick()
+        compose.waitFor(button(R.string.pregnancy_save)).performScrollTo().performClick()
+
+        compose.waitFor(hasText(text(R.string.pregnancy_empty_title))).assertIsDisplayed()
+        compose.waitFor(avatarOf("Baby")).assertIsDisplayed()
+        assertNotShown(button(R.string.nav_wardrobe))
+    }
+
+    @Test
+    fun oneOngoingPregnancyOpensItsPage() {
+        app.addPregnancy()
+        start {
+            compose.waitFor(hasText(text(R.string.pregnancy_empty_title))).assertIsDisplayed()
+            compose.onNode(avatarOf("Baby")).assertIsDisplayed()
+            assertNotShown(button(R.string.nav_wardrobe))
+        }
+    }
+
+    @Test
+    fun aChildAndAPregnancyOpenTheSelection() {
+        app.addChild("Anna")
+        app.addPregnancy(PregnancyDetails(babyCount = 2))
+        start {
+            compose.waitFor(hasText(text(R.string.pregnancy_select_title))).assertIsDisplayed()
+            compose.onNode(hasText("Anna") and hasClickAction()).assertIsDisplayed()
+
+            compose.onNode(hasText("Baby 1 and Baby 2") and hasClickAction()).performClick()
+
+            compose.waitFor(avatarOf("Baby 1 and Baby 2")).assertIsDisplayed()
+            compose.onNode(hasText(text(R.string.pregnancy_empty_title))).assertIsDisplayed()
+        }
+    }
+
+    /** Growth and the other sections belong to a child, so a pregnancy leaves them. */
+    @Test
+    fun theSwitcherLeadsFromAChildToAPregnancyAndBack() {
+        app.addChild("Anna")
+        app.addPregnancy()
+        start {
+            compose.waitFor(hasText("Anna") and hasClickAction()).performClick()
+            compose.waitForWardrobe()
+            compose.onNode(button(R.string.nav_growth)).performClick()
+
+            compose.waitFor(avatarOf("Anna")).performClick()
+            compose.waitFor(hasText("Baby") and isSelectable()).performClick()
+            compose.waitFor(hasText(text(R.string.pregnancy_empty_title))).assertIsDisplayed()
+            assertNotShown(button(R.string.nav_growth))
+
+            compose.waitFor(avatarOf("Baby")).performClick()
+            compose.waitFor(hasText("Anna") and isSelectable()).performClick()
+            compose.waitForWardrobe().assertIsSelected()
+            compose.waitFor(avatarOf("Anna")).assertIsDisplayed()
         }
     }
 

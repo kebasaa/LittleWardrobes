@@ -1,0 +1,364 @@
+package io.github.kebasaa.littlewardrobes.ui.pregnancy
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.db.MediaRole
+import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
+import io.github.kebasaa.littlewardrobes.data.repo.PregnancyEntry
+import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
+import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
+import io.github.kebasaa.littlewardrobes.ui.common.ChildAvatar
+import io.github.kebasaa.littlewardrobes.ui.common.EstimateText
+import io.github.kebasaa.littlewardrobes.ui.common.Removal
+import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
+import io.github.kebasaa.littlewardrobes.ui.common.media.GalleryItem
+import io.github.kebasaa.littlewardrobes.ui.common.media.MediaGallery
+import io.github.kebasaa.littlewardrobes.ui.common.media.asGalleryItem
+import io.github.kebasaa.littlewardrobes.ui.growth.AddButton
+import io.github.kebasaa.littlewardrobes.ui.growth.formatDate
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.entry.label
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.entry.valueLines
+
+/**
+ * The page of a pregnancy (work_plan.md B11), ongoing or not: who and when, all pictures, then the
+ * entries. The app assesses nothing here (PREG-12), and is the same in every week: no milestones of
+ * the pregnancy, no congratulations.
+ *
+ * @param navigationIcon the profile switcher of an ongoing pregnancy, or a back arrow.
+ * @param actions at the end of the top bar, after "Edit".
+ * @param onOpen shows the screen of a route.
+ * @param cards below the header, while it is on the screen. Extension point: the wardrobe card of
+ *   WP-5.5 and "The baby is born" of WP-5.4, filled in Navigation.kt.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PregnancyScreen(
+    pregnancyId: String,
+    removal: Removal,
+    onOpen: (route: Any) -> Unit,
+    navigationIcon: @Composable () -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
+    cards: @Composable ColumnScope.(PregnancyProfile) -> Unit = {},
+    viewModel: PregnancyViewModel =
+        viewModel(key = "pregnancy:$pregnancyId", factory = PregnancyViewModel.factory(pregnancyId)),
+) {
+    val current by viewModel.state.collectAsStateWithLifecycle()
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.pregnancy_title)) },
+                navigationIcon = navigationIcon,
+                actions = {
+                    IconButton(onClick = { onOpen(PregnancyFormRoute(pregnancyId)) }) {
+                        Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.pregnancy_edit))
+                    }
+                    actions()
+                },
+            )
+        },
+    ) { padding ->
+        val state = current ?: return@Scaffold
+        UndoRemoval(
+            removal = removal,
+            message = stringResource(R.string.pregnancy_entry_removed),
+            onUndo = viewModel::undoRemoval,
+            modifier = Modifier
+                .padding(padding)
+                .consumeWindowInsets(padding),
+        ) {
+            val addEntry = { onOpen(PregnancyEntryRoute(pregnancyId)) }
+            PregnancyContent(
+                state = state,
+                onAddEntry = addEntry,
+                onOpenEntry = { onOpen(PregnancyEntryRoute(pregnancyId, it)) },
+                onReopen = viewModel::reopen,
+                cards = cards,
+            )
+            // Not on a record that is closed: it is there to be looked at.
+            if (state.entries.isNotEmpty() && state.profile.isOngoing) {
+                AddButton(
+                    text = stringResource(R.string.pregnancy_entry_add),
+                    onClick = addEntry,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(16.dp),
+                )
+            }
+        }
+    }
+}
+
+private val PregnancyProfile.isOngoing: Boolean get() = pregnancy.status == PregnancyStatus.ONGOING
+
+@Composable
+private fun PregnancyContent(
+    state: PregnancyPageState,
+    onAddEntry: () -> Unit,
+    onOpenEntry: (entryId: String) -> Unit,
+    onReopen: () -> Unit,
+    cards: @Composable ColumnScope.(PregnancyProfile) -> Unit,
+) {
+    val profile = state.profile
+    LazyColumn(
+        // Room for the button, so that it never covers the last row.
+        contentPadding = PaddingValues(bottom = 96.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        item(key = "header") {
+            Column(Modifier.fillMaxWidth()) {
+                PregnancyHeader(profile, onReopen)
+                cards(profile)
+            }
+        }
+        if (state.entries.any { entry -> entry.media.any { it.role == MediaRole.PICTURE } }) {
+            item(key = "pictures") { AllPictures(state.entries) }
+        }
+        if (state.entries.isEmpty()) {
+            item(key = "empty") { NoEntries(profile.isOngoing, onAddEntry) }
+        } else {
+            item(key = "title") { PregnancySectionTitle(stringResource(R.string.pregnancy_entries)) }
+            // The latest on top, like the other histories of the app.
+            items(state.entries.asReversed(), key = { it.id }) { entry ->
+                EntryRow(entry, profile, onOpen = { onOpenEntry(entry.id) })
+            }
+            if (!profile.isOngoing) {
+                item(key = "add") {
+                    OutlinedButton(
+                        onClick = onAddEntry,
+                        modifier = Modifier
+                            .padding(16.dp)
+                            .heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.pregnancy_entry_add))
+                    }
+                }
+            }
+        }
+        item(key = "disclaimer") { PregnancyDisclaimer(Modifier.padding(16.dp)) }
+    }
+}
+
+/** The newest picture, the names, how far the pregnancy is and the due date. */
+@Composable
+private fun PregnancyHeader(profile: PregnancyProfile, onReopen: () -> Unit) {
+    val pregnancy = profile.pregnancy
+    val dueDate = pregnancy.dueDate
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+    ) {
+        ChildAvatar(profile.picture, size = 112.dp)
+        Text(
+            text = pregnancyLabel(profile),
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .semantics { heading() },
+        )
+        if (profile.isOngoing) {
+            val age = gestationalAgeText(dueDate, rememberToday())
+            if (age != null) EstimateText(age, style = MaterialTheme.typography.titleMedium)
+        }
+        val status = statusText(LocalResources.current, pregnancy)
+        if (status != null) HeaderLine(status)
+        // After closing, the app does not remind of it.
+        if (dueDate != null && pregnancy.status != PregnancyStatus.CLOSED) {
+            HeaderLine(stringResource(R.string.pregnancy_due, formatDate(dueDate)))
+        }
+        val note = pregnancy.note
+        if (!note.isNullOrBlank()) {
+            Text(
+                text = note,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        if (pregnancy.status == PregnancyStatus.CLOSED) {
+            OutlinedButton(
+                onClick = onReopen,
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.pregnancy_reopen))
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeaderLine(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+}
+
+/** Every picture and video of the pregnancy from the first to the latest, never a report (PREG-04). */
+@Composable
+private fun AllPictures(entries: List<PregnancyEntry>) {
+    val resources = LocalResources.current
+    val pictures = remember(entries, resources) {
+        entries.flatMap { entry ->
+            val date = formatDate(entry.details.date)
+            entry.media.filter { it.role == MediaRole.PICTURE }.map { media ->
+                val caption = media.caption
+                val text = if (caption.isNullOrBlank()) {
+                    date
+                } else {
+                    resources.getString(R.string.pregnancy_with_date, caption, date)
+                }
+                GalleryItem(media.asset, text, media.role, key = media.linkId)
+            }
+        }
+    }
+    Column {
+        PregnancySectionTitle(stringResource(R.string.pregnancy_pictures))
+        MediaGallery(pictures, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp))
+    }
+}
+
+@Composable
+private fun NoEntries(isOngoing: Boolean, onAddEntry: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 32.dp, vertical = 24.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.pregnancy_empty_title),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+        )
+        if (isOngoing) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.pregnancy_empty_text),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        if (isOngoing) {
+            Button(onClick = onAddEntry, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.pregnancy_entry_add))
+            }
+        } else {
+            OutlinedButton(onClick = onAddEntry, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.pregnancy_entry_add))
+            }
+        }
+    }
+}
+
+/** Only what was filled in, as it was entered; the gestational age is the app's estimate. */
+@Composable
+private fun EntryRow(entry: PregnancyEntry, profile: PregnancyProfile, onOpen: () -> Unit) {
+    val details = entry.details
+    val colors = MaterialTheme.colorScheme
+    val kind = stringResource(details.kind.label)
+    val date = formatDate(details.date)
+    Column {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(
+                    onClickLabel = stringResource(R.string.pregnancy_open),
+                    role = Role.Button,
+                    onClick = onOpen,
+                )
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            Text(details.title ?: kind, style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = if (details.title == null) {
+                    date
+                } else {
+                    stringResource(R.string.pregnancy_with_date, kind, date)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+            )
+            val age = gestationalAgeText(profile.pregnancy.dueDate, details.date)
+            if (age != null) EstimateText(age)
+            if (details.provider != null) {
+                Text(
+                    text = details.provider,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+            if (details.notes != null) {
+                Text(
+                    text = details.notes,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+            valueLines(LocalResources.current, details, profile).forEach { line ->
+                Text(
+                    text = line,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+        Box(Modifier.padding(bottom = 8.dp)) {
+            MediaGallery(
+                items = entry.media.map { it.asGalleryItem() },
+                thumbnailSize = 72.dp,
+                contentPadding = PaddingValues(horizontal = 16.dp),
+            )
+        }
+    }
+}

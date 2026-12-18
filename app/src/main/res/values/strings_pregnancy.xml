@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pregnancies (WP-5.3). These texts stay neutral: the app assesses nothing (PREG-12), congratulates
+     for nothing, and closing a record needs no reason (PREG-11). \u00A0 keeps a number and its unit on
+     one line. -->
+<resources>
+    <string name="pregnancy_title">Pregnancy</string>
+    <string name="pregnancy_add">Add pregnancy</string>
+    <!-- In place of "Choose a child" if one of the profiles is a pregnancy -->
+    <string name="pregnancy_select_title">Choose a profile</string>
+
+    <!-- The babies of a pregnancy: "Baby 1 and Baby 2"; "Baby 1, Baby 2 and Baby 3" -->
+    <string name="pregnancy_names_more">%1$s, %2$s</string>
+    <string name="pregnancy_names_last">%1$s and %2$s</string>
+
+    <!-- The gestational age: "24 weeks + 3 days" -->
+    <string name="pregnancy_age">%1$s + %2$s</string>
+    <plurals name="pregnancy_weeks">
+        <item quantity="one">%1$d week</item>
+        <item quantity="other">%1$d weeks</item>
+    </plurals>
+    <plurals name="pregnancy_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <!-- The same where the running week is counted, with the completed weeks + days as doctors write
+         them: "week 25 (24 + 3)". Mostly after "Estimate: ". -->
+    <string name="pregnancy_age_current">week %1$d (%2$d + %3$d)</string>
+
+    <!-- The page of a pregnancy -->
+    <string name="pregnancy_edit">Edit pregnancy</string>
+    <!-- %1$s is a date -->
+    <string name="pregnancy_due">Due date %1$s</string>
+    <string name="pregnancy_pictures">Pictures</string>
+    <!-- The caption of a picture or the kind of an entry, with the date -->
+    <string name="pregnancy_with_date">%1$s · %2$s</string>
+    <string name="pregnancy_entries">Entries</string>
+    <string name="pregnancy_entry_add">Add entry</string>
+    <string name="pregnancy_empty_title">No entries yet</string>
+    <string name="pregnancy_empty_text">Check-ups, ultrasound images and other moments appear here.</string>
+    <string name="pregnancy_entry_removed">Entry removed</string>
+    <!-- TalkBack: "Double-tap to …" -->
+    <string name="pregnancy_open">open</string>
+    <!-- On every pregnancy screen with values (PREG-12) -->
+    <string name="pregnancy_disclaimer">The app shows what you enter, just as you entered it. It does not assess any values and gives no medical advice.</string>
+
+    <!-- Adding or changing a pregnancy -->
+    <string name="pregnancy_form_new">New pregnancy</string>
+    <string name="pregnancy_form_hint">You can leave everything empty and fill it in or change it later.</string>
+    <string name="pregnancy_name">Name (optional)</string>
+    <!-- %1$d is the number of the baby -->
+    <string name="pregnancy_name_of">Name of baby %1$d (optional)</string>
+    <string name="pregnancy_due_title">Due date (optional)</string>
+    <string name="pregnancy_due_date">Due date</string>
+    <string name="pregnancy_last_period">First day of the last period</string>
+    <!-- What the due date is based on -->
+    <string name="pregnancy_basis_last_period">From the last period</string>
+    <string name="pregnancy_basis_ultrasound">From an ultrasound</string>
+    <string name="pregnancy_basis_other">Other</string>
+    <!-- After "Estimate: ". %1$s is a date -->
+    <string name="pregnancy_due_calculated">due date %1$s</string>
+    <string name="pregnancy_date_choose">Choose a date</string>
+    <string name="pregnancy_date_clear">Clear the date</string>
+    <string name="pregnancy_babies">Number of babies</string>
+    <string name="pregnancy_babies_less">One baby less</string>
+    <string name="pregnancy_babies_more">One baby more</string>
+    <string name="pregnancy_babies_kept">Nothing is deleted. What you recorded comes back if you raise the number again.</string>
+    <string name="pregnancy_note">Note (optional)</string>
+    <string name="pregnancy_save">Save</string>
+    <string name="pregnancy_ok">OK</string>
+    <string name="pregnancy_cancel">Cancel</string>
+
+    <!-- Closing a record without a birth, and opening it again (PREG-11). Every word here matters: no
+         reason, no judgement, no comfort that may not fit. -->
+    <string name="pregnancy_close">Close this pregnancy record</string>
+    <string name="pregnancy_close_text">You can close this record at any time, without giving a reason.</string>
+    <string name="pregnancy_close_effect">It will no longer be shown when the app opens or when you switch profiles. Everything you recorded is kept. You can look at it or reopen it whenever you like, in Settings under Pregnancies.</string>
+    <string name="pregnancy_close_several">The record is for all babies of this pregnancy.</string>
+    <string name="pregnancy_close_date">Date (optional)</string>
+    <string name="pregnancy_close_confirm">Close record</string>
+    <string name="pregnancy_closed">Closed record</string>
+    <!-- %1$s is a date -->
+    <string name="pregnancy_closed_on">Closed record · %1$s</string>
+    <string name="pregnancy_reopen">Reopen this record</string>
+
+    <!-- A record before a birth -->
+    <string name="pregnancy_born">Born</string>
+    <!-- %1$s is a date -->
+    <string name="pregnancy_born_on">Born %1$s</string>
+
+    <!-- Settings -->
+    <string name="pregnancy_settings_title">Pregnancies</string>
+    <string name="pregnancy_count_title">How the weeks are counted</string>
+    <string name="pregnancy_count_text">The due date is the same either way. Only the number of the week differs by one.</string>
+    <string name="pregnancy_count_completed">Completed weeks</string>
+    <string name="pregnancy_count_completed_example">24 weeks + 3 days. Common in South Africa, for example.</string>
+    <string name="pregnancy_count_current">Current week</string>
+    <string name="pregnancy_count_current_example">Week 25 (24 + 3). Common in Switzerland, Germany and Austria.</string>
+    <string name="pregnancy_settings_records">Closed and earlier records</string>
+
+    <!-- Adding or changing an entry -->
+    <string name="pregnancy_entry_new">New entry</string>
+    <string name="pregnancy_entry_edit">Entry</string>
+    <string name="pregnancy_kind_checkup">Check-up</string>
+    <string name="pregnancy_kind_ultrasound">Ultrasound</string>
+    <string name="pregnancy_kind_test">Test</string>
+    <string name="pregnancy_kind_other">Other moment</string>
+    <string name="pregnancy_entry_date">Date</string>
+    <string name="pregnancy_entry_title">Title (optional)</string>
+    <string name="pregnancy_entry_provider">Practitioner or place (optional)</string>
+    <string name="pregnancy_entry_notes">Notes (optional)</string>
+    <string name="pregnancy_entry_remove">Remove entry</string>
+    <string name="pregnancy_caption">Caption (optional)</string>
+    <plurals name="pregnancy_media_back">
+        <item quantity="one">Bring back %1$d removed picture or report</item>
+        <item quantity="other">Bring back %1$d removed pictures or reports</item>
+    </plurals>
+
+    <!-- The folded parts of the form; also in front of the values in the list: "Mother: Weight 64 kg" -->
+    <string name="pregnancy_mother">Mother</string>
+    <string name="pregnancy_values_of">%1$s: %2$s</string>
+    <!-- TalkBack: "Double-tap to …" -->
+    <string name="pregnancy_show">show the fields</string>
+    <string name="pregnancy_hide">hide the fields</string>
+
+    <!-- Values. They are shown as entered and never assessed (PREG-12). -->
+    <string name="pregnancy_weight">Weight</string>
+    <string name="pregnancy_blood_pressure">Blood pressure</string>
+    <string name="pregnancy_systolic">Blood pressure, upper value</string>
+    <string name="pregnancy_diastolic">Blood pressure, lower value</string>
+    <string name="pregnancy_fundal_height">Fundal height</string>
+    <string name="pregnancy_heart_rate">Heart rate</string>
+    <string name="pregnancy_estimated_weight">Estimated weight</string>
+    <string name="pregnancy_crown_rump">Crown-rump length</string>
+    <string name="pregnancy_biparietal">Biparietal diameter</string>
+    <string name="pregnancy_head">Head circumference</string>
+    <string name="pregnancy_abdominal">Abdominal circumference</string>
+    <string name="pregnancy_femur">Femur length</string>
+    <string name="pregnancy_position">Position</string>
+    <string name="pregnancy_unit_kg">kg</string>
+    <string name="pregnancy_unit_mmhg">mmHg</string>
+    <string name="pregnancy_unit_cm">cm</string>
+    <string name="pregnancy_unit_mm">mm</string>
+    <string name="pregnancy_unit_g">g</string>
+    <string name="pregnancy_unit_bpm">bpm</string>
+    <!-- "Weight 64.2 kg" -->
+    <string name="pregnancy_value">%1$s %2$s\u00A0%3$s</string>
+    <!-- "120/80" -->
+    <string name="pregnancy_blood_pressure_pair">%1$s/%2$s</string>
+    <!-- In place of the upper or lower blood pressure if only the other one was entered -->
+    <string name="pregnancy_not_entered">–</string>
+    <!-- A typing error, never a comment on the value. %1$s is the unit. -->
+    <string name="pregnancy_number_check">Check the number. It is in %1$s.</string>
+</resources>

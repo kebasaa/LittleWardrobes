@@ -17,6 +17,7 @@ import io.github.kebasaa.littlewardrobes.ui.common.PlaceholderScreen
 import io.github.kebasaa.littlewardrobes.ui.growth.growthGraph
 import io.github.kebasaa.littlewardrobes.ui.inventory.inventoryGraph
 import io.github.kebasaa.littlewardrobes.ui.milestones.milestonesGraph
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.pregnancyGraph
 import io.github.kebasaa.littlewardrobes.ui.settings.settingsGraph
 import io.github.kebasaa.littlewardrobes.ui.timeline.timelineGraph
 
@@ -46,6 +47,7 @@ fun AppNavHost(
         timelineGraph(navController)
         growthGraph(navController)
         milestonesGraph(navController)
+        pregnancyGraph(navController, homeViewModel, onOpenProfile)
         settingsGraph(navController)
         aboutGraph(navController)
     }

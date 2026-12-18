@@ -2,6 +2,7 @@ package io.github.kebasaa.littlewardrobes.data.repo
 
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
+import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntity
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -11,9 +12,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
- * What the start screen, the switcher and the top bar show: a child, later also an ongoing
- * pregnancy (B11). WP-5.3 adds `PregnancyProfile` here and to [ProfileRepository.state]; the
- * compiler then points to every `when` that has to know it.
+ * What the start screen, the switcher and the top bar show: a child or an ongoing pregnancy (B11).
  */
 sealed interface Profile {
     val key: ProfileKey
@@ -31,6 +30,20 @@ data class ChildProfile(
     override val key: ProfileKey get() = ProfileKey(ProfileKind.CHILD, child.id)
 }
 
+/**
+ * A pregnancy with its expected babies, who are no profiles of their own (PREG-10, PREG-14). Only an
+ * ongoing one is in [ProfilesState].
+ */
+data class PregnancyProfile(
+    val pregnancy: PregnancyEntity,
+    /** One for each baby, the first for baby 1; null while it has no name. Never empty. */
+    val names: List<String?>,
+    /** The newest picture of the pregnancy, usually an ultrasound image; never a report. */
+    override val picture: MediaAssetEntity?,
+) : Profile {
+    override val key: ProfileKey get() = ProfileKey(ProfileKind.PREGNANCY, pregnancy.id)
+}
+
 /** [current] is one of [profiles], or null if there is none or the parents have to choose. */
 data class ProfilesState(val profiles: List<Profile>, val current: Profile?)
 
@@ -44,6 +57,7 @@ fun resolveCurrent(profiles: List<Profile>, chosen: ProfileKey?): ProfilesState 
 /** The profiles of the household and which one this phone shows. */
 class ProfileRepository(
     private val repository: ChildRepository,
+    pregnancies: PregnancyRepository,
     private val store: CurrentProfileStore,
 ) {
     /** The children in the parents' order, with what is needed to show them. */
@@ -51,14 +65,19 @@ class ProfileRepository(
 
     val archivedChildren: Flow<List<ChildProfile>> = profilesOf(repository.archivedChildren)
 
-    /** Emits for the first time when everything has been read, never a half-empty list. */
+    /**
+     * The children, then the ongoing pregnancies. Emits for the first time when everything has been
+     * read, never a half-empty list.
+     */
     val state: Flow<ProfilesState> =
-        combine(children, store.key) { profiles, chosen -> resolveCurrent(profiles, chosen) }
-            .distinctUntilChanged()
+        combine(children, pregnancies.ongoing, store.key) { children, ongoing, chosen ->
+            resolveCurrent(children + ongoing, chosen)
+        }.distinctUntilChanged()
 
     /**
      * The child whose wardrobe, growth, milestones and timeline are shown, always up to date; null
-     * if there is none. This is what the screens of the main sections observe.
+     * if there is none, or if the current profile is a pregnancy. This is what the screens of the
+     * main sections observe.
      */
     val currentChild: Flow<ChildEntity?> = state
         .map { (it.current as? ChildProfile)?.child }

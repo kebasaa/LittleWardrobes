@@ -12,20 +12,23 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
 import io.github.kebasaa.littlewardrobes.data.repo.ProfilesState
 import io.github.kebasaa.littlewardrobes.ui.common.ChildSwitcher
 import io.github.kebasaa.littlewardrobes.ui.navigation.AppShell
 import io.github.kebasaa.littlewardrobes.ui.navigation.TopLevelDestination
 import io.github.kebasaa.littlewardrobes.ui.navigation.WardrobeRoute
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyRoute
 import kotlinx.coroutines.launch
 
 /**
- * The app from its start (NAV-01, NAV-02): the welcome screen without a child, the wardrobe of the
- * only child, or the selection of several. Until the database has been read, only the window's
- * background is shown.
+ * The app from its start (NAV-01, NAV-02): the welcome screen without a profile, the wardrobe of the
+ * only child or the page of the only pregnancy (PREG-10), or the selection of several. Until the
+ * database has been read, only the window's background is shown.
  *
- * If the current child disappears while the app runs (archived, or removed by a sync), the main
- * sections give way to whichever of these screens is right then.
+ * If the current profile changes while the app runs (another one chosen in the switcher, a child
+ * archived, a pregnancy closed, something removed by a sync), the main sections and the page of the
+ * pregnancy give way to whichever of these screens is right then.
  */
 @Composable
 fun AppHome(viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)) {
@@ -43,7 +46,7 @@ fun AppHome(viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory
         onOpenProfile = { key ->
             scope.launch {
                 viewModel.open(key)
-                navController.startAgainAt(WardrobeRoute)
+                navController.startAgainAt(homeRoute(key.kind))
             }
         },
         childAvatar = {
@@ -68,8 +71,14 @@ fun AppHome(viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory
 /** The first screen. With several profiles the parents choose, also if one was current before. */
 internal fun startRoute(home: ProfilesState): Any = when (home.profiles.size) {
     0 -> WelcomeRoute
-    1 -> WardrobeRoute
+    1 -> homeRoute(home.profiles.single().key.kind)
     else -> ProfileSelectionRoute
+}
+
+/** The wardrobe, growth and milestones belong to a child; a pregnancy has one page (B11). */
+private fun homeRoute(kind: ProfileKind): Any = when (kind) {
+    ProfileKind.CHILD -> WardrobeRoute
+    ProfileKind.PREGNANCY -> PregnancyRoute
 }
 
 /** Where to go if the screen no longer fits the profiles; null if it does. */
@@ -77,11 +86,13 @@ private fun redirectFrom(destination: NavDestination, home: ProfilesState): Any?
     val onWelcome = destination.hasRoute<WelcomeRoute>()
     val onSelection = destination.hasRoute<ProfileSelectionRoute>()
     val onMainSection = TopLevelDestination.entries.any { destination.hasRoute(it.route::class) }
-    return when {
-        home.profiles.isEmpty() -> WelcomeRoute.takeIf { onSelection || onMainSection }
-        home.current == null -> ProfileSelectionRoute.takeIf { onWelcome || onMainSection }
-        // The first child has arrived, by a sync or by restoring an archived one.
-        else -> WardrobeRoute.takeIf { onWelcome }
+    val onPregnancy = destination.hasRoute<PregnancyRoute>()
+    if (home.profiles.isEmpty()) return WelcomeRoute.takeIf { onSelection || onMainSection || onPregnancy }
+    // On the welcome screen if the first profile has arrived, by a sync or by restoring an archived one.
+    return when (home.current?.key?.kind) {
+        null -> ProfileSelectionRoute.takeIf { onWelcome || onMainSection || onPregnancy }
+        ProfileKind.CHILD -> WardrobeRoute.takeIf { onWelcome || onPregnancy }
+        ProfileKind.PREGNANCY -> PregnancyRoute.takeIf { onWelcome || onMainSection }
     }
 }
 
