@@ -27,6 +27,8 @@ import io.github.kebasaa.littlewardrobes.ui.navigation.OverflowMenu
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.close.ClosePregnancyScreen
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.entry.EntryFormScreen
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.form.PregnancyFormScreen
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.wardrobe.WardrobeCard
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.wardrobe.babyWardrobeGraph
 import io.github.kebasaa.littlewardrobes.ui.settings.pregnancies.PregnancyRecordsScreen
 import kotlinx.serialization.Serializable
 
@@ -91,6 +93,7 @@ fun NavGraphBuilder.pregnancyGraph(
                         )
                     },
                     actions = { OverflowMenu { open(it.route) } },
+                    cards = { WardrobeCard(it.pregnancy.id, onOpen = open) },
                 )
             }
         }
@@ -101,6 +104,8 @@ fun NavGraphBuilder.pregnancyGraph(
             removal = entryRemovalFrom(entry),
             onOpen = open,
             navigationIcon = { BackArrow(onBack = { navController.navigateUp() }) },
+            // Also here, for a record that has just been reopened.
+            cards = { WardrobeCard(it.pregnancy.id, onOpen = open) },
         )
     }
     composable<PregnancyFormRoute> { entry ->
@@ -131,6 +136,7 @@ fun NavGraphBuilder.pregnancyGraph(
             onOpen = { pregnancyId -> open(PregnancyRecordRoute(pregnancyId)) },
         )
     }
+    babyWardrobeGraph(navController)
 }
 
 @Composable

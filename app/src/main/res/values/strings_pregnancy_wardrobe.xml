@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The wardrobe of an expected baby (WP-5.5). Neutral like strings_pregnancy.xml: preparing one is up
+     to the parents (PREG-13), and no text expects it, reminds of it or asks why it is hidden (PREG-11). -->
+<resources>
+    <!-- The card on the page of the pregnancy. "Wardrobe: Mia" and the like for several babies. -->
+    <string name="pregnancy_wardrobe">Wardrobe</string>
+    <string name="pregnancy_wardrobe_of">Wardrobe: %1$s</string>
+    <string name="pregnancy_wardrobe_prepare">Prepare the wardrobe</string>
+    <string name="pregnancy_wardrobe_prepare_for">Prepare the wardrobe: %1$s</string>
+    <plurals name="pregnancy_wardrobe_needed">
+        <item quantity="one">%1$d piece of clothing or essentials still needed</item>
+        <item quantity="other">%1$d pieces of clothing and essentials still needed</item>
+    </plurals>
+    <!-- For TalkBack, with several babies: "Mia: 12 pieces of clothing and essentials still needed". -->
+    <string name="pregnancy_wardrobe_needed_of">%1$s: %2$s</string>
+
+    <!-- Gender, sizes and seasons. The choices themselves are those of the child form. -->
+    <string name="pregnancy_wardrobe_options">Wardrobe options</string>
+    <string name="pregnancy_wardrobe_options_hint">You can leave everything as it is, and change it at any time.</string>
+</resources>
