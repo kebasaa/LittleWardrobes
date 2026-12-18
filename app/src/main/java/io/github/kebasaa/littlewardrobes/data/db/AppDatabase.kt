@@ -1,37 +1,81 @@
 package io.github.kebasaa.littlewardrobes.data.db
 
-import androidx.room.Dao
+import android.content.Context
 import androidx.room.Database
-import androidx.room.Entity
-import androidx.room.Insert
-import androidx.room.PrimaryKey
-import androidx.room.Query
+import androidx.room.Room
 import androidx.room.RoomDatabase
-import kotlinx.coroutines.flow.Flow
+import androidx.room.TypeConverters
 
 /**
- * The app's Room database. For now it only proves that Room, KSP and the schema export
- * work in the build: WP-1.2 replaces the placeholder table with the v1 schema
- * (work_plan.md B3) and exports that as version 1.
+ * The app's database (work_plan.md B3). Its schema is exported to `app/schemas/`. Every change to
+ * it needs a new version, a migration and a migration test (Part D).
+ *
+ * Synced tables are changed only through `SyncedWriter`, with the tables in [SyncedTables].
  */
-@Database(entities = [PlaceholderEntity::class], version = 1, exportSchema = true)
-abstract class AppDatabase : RoomDatabase() {
-    abstract fun placeholderDao(): PlaceholderDao
-}
-
-/** Placeholder table, removed by WP-1.2. */
-@Entity(tableName = "placeholder")
-data class PlaceholderEntity(
-    @PrimaryKey val id: String,
-    val name: String,
+@Database(
+    entities = [
+        HouseholdEntity::class,
+        DeviceEntity::class,
+        ChildEntity::class,
+        PregnancyEntity::class,
+        PregnancyEntryEntity::class,
+        PregnancyBabyValuesEntity::class,
+        InventoryCategoryEntity::class,
+        InventoryItemEntity::class,
+        InventoryLineEntity::class,
+        InventoryTransferEntity::class,
+        MeasurementEntity::class,
+        ClothingSizeRecordEntity::class,
+        SizeOverrideEntity::class,
+        MilestoneDefinitionEntity::class,
+        MilestoneRecordEntity::class,
+        TimelineEventEntity::class,
+        PhotoReminderEntity::class,
+        MediaAssetEntity::class,
+        MediaLinkEntity::class,
+        ChangeLogEntity::class,
+        SyncPeerEntity::class,
+        SyncConflictEntity::class,
+    ],
+    version = 1,
+    exportSchema = true,
 )
+@TypeConverters(SyncConverters::class, TimeConverters::class)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun householdDao(): HouseholdDao
+    abstract fun deviceDao(): DeviceDao
+    abstract fun childDao(): ChildDao
+    abstract fun pregnancyDao(): PregnancyDao
+    abstract fun pregnancyEntryDao(): PregnancyEntryDao
+    abstract fun pregnancyBabyValuesDao(): PregnancyBabyValuesDao
+    abstract fun inventoryCategoryDao(): InventoryCategoryDao
+    abstract fun inventoryItemDao(): InventoryItemDao
+    abstract fun inventoryLineDao(): InventoryLineDao
+    abstract fun inventoryTransferDao(): InventoryTransferDao
+    abstract fun measurementDao(): MeasurementDao
+    abstract fun clothingSizeRecordDao(): ClothingSizeRecordDao
+    abstract fun sizeOverrideDao(): SizeOverrideDao
+    abstract fun milestoneDefinitionDao(): MilestoneDefinitionDao
+    abstract fun milestoneRecordDao(): MilestoneRecordDao
+    abstract fun timelineEventDao(): TimelineEventDao
+    abstract fun photoReminderDao(): PhotoReminderDao
+    abstract fun mediaAssetDao(): MediaAssetDao
+    abstract fun mediaLinkDao(): MediaLinkDao
 
-/** Placeholder DAO, removed by WP-1.2. */
-@Dao
-interface PlaceholderDao {
-    @Insert
-    suspend fun insert(row: PlaceholderEntity)
+    // Read only: the timeline and the profile pictures.
+    abstract fun timelineDao(): TimelineDao
+    abstract fun pictureDao(): PictureDao
 
-    @Query("SELECT * FROM placeholder ORDER BY id")
-    fun observeAll(): Flow<List<PlaceholderEntity>>
+    // Only on this phone, for the sync.
+    abstract fun changeLogDao(): ChangeLogDao
+    abstract fun syncPeerDao(): SyncPeerDao
+    abstract fun syncConflictDao(): SyncConflictDao
+
+    companion object {
+        private const val FILE = "littlewardrobes.db"
+
+        /** One per app (AppContainer.database). Opens the file with the first query. */
+        fun create(context: Context): AppDatabase =
+            Room.databaseBuilder(context, AppDatabase::class.java, FILE).build()
+    }
 }

@@ -35,6 +35,9 @@ object FixedIds {
     fun expectedBaby(pregnancyId: String, babyIndex: Int): String =
         nameBased("Child", pregnancyId, babyIndex.toString())
 
+    /** The photo or video file with this content. [sha256] is lower-case hex. */
+    fun mediaAsset(sha256: String): String = nameBased("MediaAsset", sha256)
+
     /** Each part is written with its length, so different parts can never give the same name. */
     private fun nameBased(table: String, vararg parts: String?): String {
         val name = listOf(table, *parts).joinToString(separator = "") { part ->

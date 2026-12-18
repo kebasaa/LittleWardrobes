@@ -3,13 +3,17 @@ package io.github.kebasaa.littlewardrobes
 import android.content.Context
 import androidx.work.WorkManager
 import io.github.kebasaa.littlewardrobes.data.backup.system.GoogleBackupStore
+import io.github.kebasaa.littlewardrobes.data.db.AppDatabase
+import io.github.kebasaa.littlewardrobes.data.db.DatabaseSyncStore
+import io.github.kebasaa.littlewardrobes.data.db.SyncedTables
 import io.github.kebasaa.littlewardrobes.data.repo.base.LocalDevice
+import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
 import io.github.kebasaa.littlewardrobes.ui.settings.appearance.AppearanceStore
 
 /**
  * Manual dependency injection (work_plan.md B1): the app-wide objects, created once by
- * [LittleWardrobesApp]. Extension point (B2): one line per feature, e.g. WP-1.2 adds the
- * database, WP-1.4 the child repository. ViewModels get what they need from here through
+ * [LittleWardrobesApp]. Extension point (B2): one line per feature, e.g. WP-1.4 adds
+ * the child repository. ViewModels get what they need from here through
  * their factory (see AppearanceViewModel.Factory).
  */
 class AppContainer(context: Context) {
@@ -17,6 +21,17 @@ class AppContainer(context: Context) {
 
     /** This device's ID and clock for synced changes (SyncedWriter). Never backed up. */
     val localDevice: LocalDevice by lazy { LocalDevice.create(appContext) }
+
+    /** The database, for the queries of its DAOs. Changes to synced rows go through [writer]. */
+    val database: AppDatabase by lazy { AppDatabase.create(appContext) }
+
+    /** The synced tables, as [writer] takes them. */
+    val tables: SyncedTables by lazy { SyncedTables(database) }
+
+    /** Makes every change to a synced row. */
+    val writer: SyncedWriter by lazy {
+        SyncedWriter(DatabaseSyncStore(database, localDevice.clock), localDevice.clock)
+    }
 
     /** Theme mode and dynamic colour (Settings > Appearance). */
     val appearanceStore: AppearanceStore = AppearanceStore.create(appContext)
