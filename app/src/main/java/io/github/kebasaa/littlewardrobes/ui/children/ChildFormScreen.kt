@@ -74,9 +74,9 @@ import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 
 /**
- * Creates or edits a child (CHD-01…CHD-05). For a new one, the date of birth, the gender and the
- * weight and length at birth are asked for at the top and the rest is folded; a date in the future is
- * the due date of a pregnancy instead (CHD-09).
+ * Creates or edits a child (CHD-01…CHD-05). For a new one, the name, the date of birth, the gender
+ * and the weight and length at birth are asked for at the top and the rest is folded; a date in the
+ * future is the due date of a pregnancy instead (CHD-09).
  *
  * @param onCreated gets the new child, or the new pregnancy.
  */
@@ -162,10 +162,8 @@ private fun ChildFormFields(
     val isDueDate = isNew && form.isInFuture(today)
     var expanded by rememberSaveable { mutableStateOf(false) }
 
-    if (!isNew) {
-        PhotoField(form, picture, isNew, onEdit, onAddingPhotoChange)
-        NameField(form.name, onEdit)
-    }
+    if (!isNew) PhotoField(form, picture, isNew, onEdit, onAddingPhotoChange)
+    NameField(form.name, onEdit)
     BirthDateField(form, today, isNew, showErrors, onEdit)
     ChoiceGroup(
         title = R.string.child_form_gender,
@@ -204,8 +202,6 @@ private fun ChildFormFields(
     val showMore = !isDueDate && (!isNew || expanded)
     if (isNew) {
         if (!isDueDate) MoreButton(expanded, onClick = { expanded = !expanded })
-        // A pregnancy has nothing else to fold.
-        if (showMore || isDueDate) NameField(form.name, onEdit)
         // Not folded while a photo is being added: the form would never get it.
         if (showMore || addingPhoto) PhotoField(form, picture, isNew, onEdit, onAddingPhotoChange)
         if (isDueDate && form.hasMoreThanAPregnancy) {

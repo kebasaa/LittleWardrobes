@@ -94,10 +94,7 @@ class AppHomeTest {
     @Test
     fun unsavedInputSurvivesARotation() = start { scenario ->
         compose.waitFor(button(R.string.children_add)).performClick()
-        compose.waitFor(button(R.string.child_form_more)).performScrollTo().performClick()
-        compose.waitFor(hasText(text(R.string.child_form_name)) and hasSetTextAction())
-            .performScrollTo()
-            .performTextInput("Anna")
+        compose.waitFor(hasText(text(R.string.child_form_name)) and hasSetTextAction()).performTextInput("Anna")
         compose.onNode(hasText(text(R.string.child_label_girl)) and isSelectable()).performScrollTo().performClick()
 
         scenario.recreate()

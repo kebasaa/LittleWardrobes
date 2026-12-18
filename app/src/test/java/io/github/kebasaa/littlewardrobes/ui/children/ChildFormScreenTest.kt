@@ -122,7 +122,8 @@ class ChildFormScreenTest {
     fun aChildBornTodayHasAWeightAndALength() = startNewChild {
         // At the top, without unfolding anything.
         compose.onNode(hasText(text(R.string.child_form_birth_values_later))).performScrollTo().assertIsDisplayed()
-        assertNotShown(field(R.string.child_form_name))
+        compose.onNode(field(R.string.child_form_name)).performScrollTo().assertIsDisplayed()
+        assertNotShown(hasText(text(R.string.child_form_sizes)))
 
         chooseToday()
         chooseGirl()

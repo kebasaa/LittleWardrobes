@@ -59,7 +59,7 @@
     <string name="child_form_reference">Growth curves to compare with</string>
     <string name="child_form_reference_both">Show both</string>
     <string name="child_form_name">Name (optional)</string>
-    <string name="child_form_more">Name, photo and more</string>
+    <string name="child_form_more">Photo and more</string>
     <string name="child_form_less">Fewer details</string>
     <string name="child_form_birth_weight">Birth weight</string>
     <string name="child_form_grams">g</string>
