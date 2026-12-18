@@ -4,6 +4,7 @@ import android.app.Application
 import io.github.kebasaa.littlewardrobes.data.media.MediaCleanupWorker
 import io.github.kebasaa.littlewardrobes.notifications.NotificationChannels
 import io.github.kebasaa.littlewardrobes.notifications.PhotoReminderWorker
+import io.github.kebasaa.littlewardrobes.notifications.SizeReminderWorker
 
 /** The Application: creates the [AppContainer] and the notification channels. */
 class LittleWardrobesApp : Application() {
@@ -17,5 +18,6 @@ class LittleWardrobesApp : Application() {
         NotificationChannels.createAll(this)
         MediaCleanupWorker.schedule(this)
         PhotoReminderWorker.schedule(this)
+        SizeReminderWorker.start(this)
     }
 }

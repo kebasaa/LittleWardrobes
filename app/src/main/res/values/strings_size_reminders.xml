@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The reminders about the next clothing size (WP-6.3): Settings > Size reminders, and the notification.
+     Why there can be none without the permission to notify is said in strings_photos.xml. -->
+<resources>
+    <string name="size_reminders_title">Size reminders</string>
+    <string name="size_reminders_text">A notification when a child will probably need the next clothing size soon. Only on this phone.</string>
+    <!-- Shown while a reminder is on, with a minus and a plus -->
+    <string name="size_reminders_weeks_title">How early</string>
+    <plurals name="size_reminders_weeks">
+        <item quantity="one">About %1$d week before</item>
+        <item quantity="other">About %1$d weeks before</item>
+    </plurals>
+    <string name="size_reminders_weeks_less">Fewer weeks</string>
+    <string name="size_reminders_weeks_more">More weeks</string>
+
+    <!-- The notification. It can be read on a locked phone, so it names neither the child nor the size. -->
+    <string name="size_reminders_notification_title">Next clothing size</string>
+    <string name="size_reminders_notification_text">It may be needed soon.</string>
+    <plurals name="size_reminders_notification_missing">
+        <item quantity="one">It may be needed soon. %1$d piece is still missing.</item>
+        <item quantity="other">It may be needed soon. %1$d pieces are still missing.</item>
+    </plurals>
+</resources>

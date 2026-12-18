@@ -13,11 +13,12 @@ import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyRecordsRoute
 import io.github.kebasaa.littlewardrobes.ui.settings.appearance.AppearanceSection
 import io.github.kebasaa.littlewardrobes.ui.settings.backup.GoogleBackupSection
+import io.github.kebasaa.littlewardrobes.ui.settings.notifications.SizeRemindersSection
 import io.github.kebasaa.littlewardrobes.ui.settings.pregnancies.PregnanciesSection
 
 /**
  * The Settings screen: one section per settings package. Extension point: a work package
- * with its own settings (e.g. ui/settings/notifications/, WP-6.3) adds one line here.
+ * with its own settings (e.g. ui/settings/notifications/) adds one line here.
  *
  * @param onOpen shows the screen of a route, for a section that leads to a screen of its own.
  */
@@ -31,6 +32,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (route: Any) -> Unit) {
                 .verticalScroll(rememberScrollState()),
         ) {
             AppearanceSection()
+            SizeRemindersSection()
             PregnanciesSection(onOpenRecords = { onOpen(PregnancyRecordsRoute) })
             GoogleBackupSection()
         }

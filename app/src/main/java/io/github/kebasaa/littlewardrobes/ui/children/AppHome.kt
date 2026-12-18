@@ -3,8 +3,11 @@ package io.github.kebasaa.littlewardrobes.ui.children
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
@@ -17,8 +20,10 @@ import androidx.navigation.toRoute
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
 import io.github.kebasaa.littlewardrobes.data.repo.ProfilesState
+import io.github.kebasaa.littlewardrobes.notifications.SizeRequest
 import io.github.kebasaa.littlewardrobes.ui.common.ChildSwitcher
 import io.github.kebasaa.littlewardrobes.ui.growth.ClothingSizesRoute
+import io.github.kebasaa.littlewardrobes.ui.inventory.ClothingViewModel
 import io.github.kebasaa.littlewardrobes.ui.navigation.AppShell
 import io.github.kebasaa.littlewardrobes.ui.navigation.TopLevelDestination
 import io.github.kebasaa.littlewardrobes.ui.navigation.WardrobeRoute
@@ -28,6 +33,8 @@ import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.BirthReminder
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.BirthRoute
 import io.github.kebasaa.littlewardrobes.ui.timeline.ChildPhotoFormRoute
 import io.github.kebasaa.littlewardrobes.ui.timeline.ChildPhotosRoute
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -44,11 +51,15 @@ import kotlinx.coroutines.launch
  *
  * @param photoRequest the ID of a child whose photo reminder was tapped: its empty photo form opens on
  *   top, as soon as there are screens. Not if the child was archived or removed since.
+ * @param sizeRequest the size of a size reminder that was tapped: the wardrobe of its child opens on it,
+ *   under the same conditions. A form that is open stays below it.
  */
 @Composable
 fun AppHome(
     photoRequest: String? = null,
     onPhotoRequestHandled: () -> Unit = {},
+    sizeRequest: SizeRequest? = null,
+    onSizeRequestHandled: () -> Unit = {},
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -95,9 +106,33 @@ fun AppHome(
             }
         }
     }
+    // The size on which the wardrobe is being opened, until it is shown.
+    var sizeToShow by remember { mutableStateOf<SizeRequest?>(null) }
+    LaunchedEffect(sizeRequest, destination == null) {
+        if (sizeRequest != null && destination != null) {
+            onSizeRequestHandled()
+            val key = ProfileKey(ProfileKind.CHILD, sizeRequest.childId)
+            if (home.profiles.any { it.key == key }) {
+                // Not in this effect, which ends now that the request is handled.
+                scope.launch {
+                    viewModel.open(key)
+                    if (navController.currentDestination?.isHome() == true) {
+                        navController.startAgainAt(WardrobeRoute)
+                    } else {
+                        navController.navigate(WardrobeRoute)
+                    }
+                    sizeToShow = sizeRequest
+                }
+            }
+        }
+    }
+    LaunchedEffect(sizeToShow, backStackEntry?.id) {
+        sizeToShow?.let { navController.showSizeInWardrobe(it) }
+        sizeToShow = null
+    }
     BirthReminder(
         isAtHome = destination?.isHome() == true,
-        isForSomethingElse = photoRequest != null,
+        isForSomethingElse = photoRequest != null || sizeRequest != null,
         onEnter = { pregnancyId -> navController.navigate(BirthRoute(pregnancyId)) { launchSingleTop = true } },
     )
 }
@@ -143,6 +178,19 @@ private fun redirectFrom(entry: NavBackStackEntry, home: ProfilesState): Any? {
         ProfileKind.CHILD -> WardrobeRoute.takeIf { onWelcome || onPregnancy }
         ProfileKind.PREGNANCY -> PregnancyRoute.takeIf { onWelcome || onMainSection }
     }
+}
+
+/**
+ * Chooses a size in the wardrobe that has just been opened, as a tap on the size does. Waits until the
+ * wardrobe is there, which opens on the size in use now. Does nothing on another screen.
+ */
+private suspend fun NavController.showSizeInWardrobe(request: SizeRequest) {
+    val wardrobe = currentBackStackEntry?.takeIf { it.destination.hasRoute<WardrobeRoute>() } ?: return
+    // The one that ClothingView uses, with the same key.
+    val clothing = ViewModelProvider(wardrobe, ClothingViewModel.factory(request.childId))
+        .get("clothing-${request.childId}", ClothingViewModel::class.java)
+    val sizes = clothing.state.filterNotNull().first().overview.sizes
+    sizes.firstOrNull { it.slot.key == request.sizeKey }?.let { clothing.selectSize(it.slot) }
 }
 
 /** Shows [route] as if the app had just started there: back leaves the app. */

@@ -19,6 +19,8 @@ import io.github.kebasaa.littlewardrobes.data.repo.OutgrownAnswerStore
 import io.github.kebasaa.littlewardrobes.data.repo.PhotoReminderRepository
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
+import io.github.kebasaa.littlewardrobes.data.repo.SizeReminderRepository
+import io.github.kebasaa.littlewardrobes.data.repo.SizeReminderStore
 import io.github.kebasaa.littlewardrobes.data.repo.SizeRepository
 import io.github.kebasaa.littlewardrobes.data.repo.TimelineEventRepository
 import io.github.kebasaa.littlewardrobes.data.repo.TimelineRepository
@@ -121,6 +123,11 @@ class AppContainer(context: Context) {
     /** The size each child wears now and the next one: estimated, or set by the parents. */
     val sizeStatus: SizeRepository by lazy {
         SizeRepository(database, tables, writer, sizeSlots, growthReference, OutgrownAnswerStore.create(appContext))
+    }
+
+    /** "Next clothing size", only on this phone; shown by `SizeReminderWorker`. */
+    val sizeReminders: SizeReminderRepository by lazy {
+        SizeReminderRepository(SizeReminderStore.create(appContext), children, sizeStatus, inventory)
     }
 
     /** What the children reached, and the parents' own milestones. The built-in ones: [milestoneCatalogue]. */

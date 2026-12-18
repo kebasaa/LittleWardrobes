@@ -18,6 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kebasaa.littlewardrobes.notifications.PhotoReminderNotification
+import io.github.kebasaa.littlewardrobes.notifications.SizeReminderNotification
+import io.github.kebasaa.littlewardrobes.notifications.SizeRequest
 import io.github.kebasaa.littlewardrobes.ui.children.AppHome
 import io.github.kebasaa.littlewardrobes.ui.theme.LittleWardrobesTheme
 import io.github.kebasaa.littlewardrobes.ui.theme.ThemeMode
@@ -32,12 +34,16 @@ class MainActivity : ComponentActivity() {
     /** The child of a photo reminder that was tapped, until its form is open. */
     private var photoRequest: String? by mutableStateOf(null)
 
+    /** The size of a size reminder that was tapped, until the wardrobe opens for it. */
+    private var sizeRequest: SizeRequest? by mutableStateOf(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The intent stays: neither a rotation nor opening the app again from the recent apps is a tap.
         val isFromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (savedInstanceState == null && !isFromRecents) {
             photoRequest = PhotoReminderNotification.childIdOf(intent)
+            sizeRequest = SizeReminderNotification.requestOf(intent)
         }
         val appearanceStore = (application as LittleWardrobesApp).container.appearanceStore
         // Read the stored theme before the first frame (a few-byte file), so the app never
@@ -63,15 +69,21 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(settings.themeMode) { applyNightModeToSystem(settings.themeMode) }
 
             LittleWardrobesTheme(themeMode = settings.themeMode, dynamicColor = settings.dynamicColor) {
-                AppHome(photoRequest = photoRequest, onPhotoRequestHandled = { photoRequest = null })
+                AppHome(
+                    photoRequest = photoRequest,
+                    onPhotoRequestHandled = { photoRequest = null },
+                    sizeRequest = sizeRequest,
+                    onSizeRequestHandled = { sizeRequest = null },
+                )
             }
         }
     }
 
-    /** A photo reminder was tapped while the app was open. */
+    /** A reminder was tapped while the app was open. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         PhotoReminderNotification.childIdOf(intent)?.let { photoRequest = it }
+        SizeReminderNotification.requestOf(intent)?.let { sizeRequest = it }
     }
 
     /**
