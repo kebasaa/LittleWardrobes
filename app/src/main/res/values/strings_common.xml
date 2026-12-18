@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of components that several features share (ui/common/Estimate.kt). -->
+<resources>
+    <!-- Marks something the app calculated. %1$s is e.g. "around the 60th percentile" -->
+    <string name="common_estimate">Estimate: %1$s</string>
+    <!-- On every screen that compares a child with others. The wording is agreed (work_plan.md B6). -->
+    <string name="common_comparison_disclaimer">For information only. Children develop at different paces. This is not a medical assessment; talk to your paediatrician if you have concerns.</string>
+</resources>

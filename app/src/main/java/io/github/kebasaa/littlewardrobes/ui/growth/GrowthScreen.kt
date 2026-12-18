@@ -2,6 +2,7 @@ package io.github.kebasaa.littlewardrobes.ui.growth
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -119,11 +120,12 @@ class GrowthViewModel(
 }
 
 /**
- * The Growth tab: the clothing size the child wears now and all measurements, down to the birth.
+ * The Growth tab: the growth curves, the clothing size the child wears now and all measurements,
+ * down to the birth.
  *
  * @param onOpen shows the screen of a route.
- * @param charts the place for the growth curves of WP-3.3, at the top. It scrolls away with the
- *   rest, and takes no room while it is empty.
+ * @param charts the growth curves, at the top. They scroll away with the rest, and take no room
+ *   while there is nothing to show.
  */
 @Composable
 fun GrowthScreen(
@@ -168,7 +170,11 @@ private fun GrowthHistory(
         contentPadding = PaddingValues(bottom = 96.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        item(key = "charts") { charts(state) }
+        item(key = "charts") {
+            // Never without any height: the list would then start at the next item and stay there,
+            // and the chart of the first measurement would appear above what is shown.
+            Box(Modifier.heightIn(min = 1.dp)) { charts(state) }
+        }
         item(key = "size") {
             CurrentSize(
                 size = state.currentSize,

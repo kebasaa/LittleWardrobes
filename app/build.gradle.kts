@@ -118,6 +118,11 @@ dependencies {
     implementation(libs.coil.compose.core)
     implementation(libs.coil.video)
 
+    // Growth charts. Vico declares AppCompat but uses nothing of it, and neither does the app.
+    implementation(libs.vico.compose) {
+        exclude(group = "androidx.appcompat", module = "appcompat")
+    }
+
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)

@@ -17,6 +17,8 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
+import io.github.kebasaa.littlewardrobes.ui.growth.charts.AgeRange
+import io.github.kebasaa.littlewardrobes.ui.growth.measurements.Quantity
 import io.github.kebasaa.littlewardrobes.ui.theme.ThemeMode
 import java.io.File
 import java.time.LocalDate
@@ -85,8 +87,10 @@ class GrowthScreenshotTest {
         app.addSize(child, LocalDate.of(2025, 11, 20), "eu74")
 
         start { scenario ->
-            compose.waitFor(hasText(app.getString(R.string.growth_value_cm, "73")))
+            compose.waitFor(app.chart(Quantity.HEIGHT, AgeRange.ONE_YEAR, values = 4))
             scenario.save("growth-$name")
+            compose.scrollTo(hasText(app.getString(R.string.growth_value_kg, "3.4")))
+            scenario.save("growth-list-$name")
 
             compose.onNode(hasText(app.getString(R.string.growth_add_measurement)) and hasClickAction()).performClick()
             compose.waitFor(hasText(app.getString(R.string.growth_height)) and hasSetTextAction())
@@ -96,12 +100,12 @@ class GrowthScreenshotTest {
             scenario.save("measurement-form-$name")
             goBack()
 
-            compose.waitFor(hasText(app.getString(R.string.growth_size_new)) and hasClickAction()).performClick()
+            compose.scrollToAndClick(hasText(app.getString(R.string.growth_size_new)) and hasClickAction())
             compose.waitFor(hasText(app.getString(R.string.growth_size_choose)))
             scenario.save("size-form-$name")
             goBack()
 
-            compose.waitFor(hasText(app.getString(R.string.growth_size)) and hasClickAction()).performClick()
+            compose.scrollToAndClick(hasText(app.getString(R.string.growth_size)) and hasClickAction())
             compose.waitFor(hasText(app.getString(R.string.growth_sizes_title)))
             compose.waitFor(hasText(app.getString(R.string.inventory_size_heading, "62", "1–3 months")))
             scenario.save("clothing-sizes-$name")

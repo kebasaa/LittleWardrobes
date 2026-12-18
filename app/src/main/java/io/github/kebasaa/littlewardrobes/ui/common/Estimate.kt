@@ -1,0 +1,46 @@
+package io.github.kebasaa.littlewardrobes.ui.common
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import io.github.kebasaa.littlewardrobes.R
+
+// What the app calculates (percentiles, predictions) has its own look, so that nobody takes it for
+// something measured or entered (GEN-02, work_plan.md Part D).
+
+/** "Estimate: around the 60th percentile" */
+@Composable
+fun estimateText(estimate: String): String = stringResource(R.string.common_estimate, estimate)
+
+/**
+ * A calculated value: in italics and with the word "Estimate", which TalkBack reads too. Measured
+ * and entered values are upright and stand alone.
+ */
+@Composable
+fun EstimateText(
+    estimate: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.bodyMedium,
+) {
+    Text(
+        text = estimateText(estimate),
+        modifier = modifier,
+        style = style.copy(fontStyle = FontStyle.Italic),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/** Belongs on every screen that compares a child with others (work_plan.md B6). */
+@Composable
+fun ComparisonDisclaimer(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(R.string.common_comparison_disclaimer),
+        modifier = modifier,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}

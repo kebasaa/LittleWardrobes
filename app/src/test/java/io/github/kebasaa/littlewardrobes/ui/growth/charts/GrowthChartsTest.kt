@@ -1,0 +1,212 @@
+package io.github.kebasaa.littlewardrobes.ui.growth.charts
+
+import androidx.annotation.StringRes
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
+import io.github.kebasaa.littlewardrobes.MainActivity
+import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.db.Gender
+import io.github.kebasaa.littlewardrobes.data.db.ReferenceSex
+import io.github.kebasaa.littlewardrobes.data.repo.ChildDetails
+import io.github.kebasaa.littlewardrobes.domain.growth.GrowthIndicator
+import io.github.kebasaa.littlewardrobes.domain.growth.GrowthIndicator.HEIGHT_FOR_AGE
+import io.github.kebasaa.littlewardrobes.domain.growth.GrowthIndicator.WEIGHT_FOR_AGE
+import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex
+import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex.BOY
+import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex.GIRL
+import io.github.kebasaa.littlewardrobes.domain.growth.growthAgeInDays
+import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.waitFor
+import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
+import io.github.kebasaa.littlewardrobes.ui.growth.addChildWithBirthWeight
+import io.github.kebasaa.littlewardrobes.ui.growth.addMeasurement
+import io.github.kebasaa.littlewardrobes.ui.growth.addPhoto
+import io.github.kebasaa.littlewardrobes.ui.growth.chart
+import io.github.kebasaa.littlewardrobes.ui.growth.measurements.Quantity
+import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
+import java.time.LocalDate
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** The charts in the Growth tab of the app. All children here are born on 10 January 2025. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+class GrowthChartsTest {
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    private val app: LittleWardrobesApp = ApplicationProvider.getApplicationContext()
+
+    /** Day 33 and day 205. */
+    private val early = LocalDate.of(2025, 2, 12)
+    private val late = LocalDate.of(2025, 8, 3)
+
+    private fun text(@StringRes id: Int, vararg args: Any): String = app.getString(id, *args)
+
+    private fun button(@StringRes id: Int): SemanticsMatcher = hasText(text(id)) and hasClickAction()
+
+    private fun described(@StringRes id: Int, vararg args: Any): SemanticsMatcher =
+        hasContentDescription(text(id, *args))
+
+    /** The value below the chart, by its percentile among [sexes]. */
+    private fun estimate(
+        indicator: GrowthIndicator,
+        ageDays: Int,
+        value: Double,
+        sexes: List<GrowthSex> = listOf(GIRL),
+    ): SemanticsMatcher {
+        val growth = runBlocking { app.container.growthReference.await() }
+        val percentiles = sexes.map { growth.percentile(indicator, it, ageDays, value)!! }
+        return hasContentDescription(
+            text(R.string.common_estimate, percentilesText(app.resources, percentiles)!!),
+            substring = true,
+        )
+    }
+
+    private fun start(test: () -> Unit) {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForWardrobe()
+            compose.onNode(button(R.string.nav_growth)).performClick()
+            test()
+        }
+    }
+
+    private fun assertNoChart() {
+        compose.waitForIdle()
+        val disclaimer = hasText(text(R.string.common_comparison_disclaimer))
+        assertEquals(0, compose.onAllNodes(disclaimer).fetchSemanticsNodes().size)
+    }
+
+    /** Also that it is not above the top of the list, which was shorter before. */
+    @Test
+    fun theFirstMeasurementBringsTheChart() {
+        app.addChild("Anna")
+        start {
+            compose.waitFor(button(R.string.growth_add_measurement))
+            assertNoChart()
+            compose.onNode(button(R.string.growth_add_measurement)).performClick()
+            compose.waitFor(hasText(text(R.string.growth_height)) and hasSetTextAction()).performTextInput("68.5")
+            compose.waitFor(button(R.string.growth_save)).performScrollTo().performClick()
+
+            // The form suggests today.
+            val range = AgeRange.reaching(growthAgeInDays(LocalDate.of(2025, 1, 10), LocalDate.now())!!)
+            compose.waitFor(app.chart(Quantity.HEIGHT, range, values = 1)).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.common_comparison_disclaimer)))
+        }
+    }
+
+    /** It has no WHO curve here. */
+    @Test
+    fun aHeadCircumferenceAloneHasNoChart() {
+        val anna = app.addChild("Anna").id
+        app.addMeasurement(anna, early, head = 37.5)
+        start {
+            compose.waitFor(hasText(text(R.string.growth_measurements)))
+            assertNoChart()
+        }
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun theLatestValueIsShownUntilAnotherIsChosen() {
+        val anna = app.addChild("Anna").id
+        app.addMeasurement(anna, early, height = 54.0)
+        app.addMeasurement(anna, late, height = 68.5, photos = listOf(app.addPhoto("aa")))
+        start {
+            val chart = app.chart(Quantity.HEIGHT, AgeRange.ONE_YEAR, values = 2)
+            compose.waitFor(estimate(HEIGHT_FOR_AGE, 205, 68.5)).assertIsDisplayed()
+            compose.waitFor(chart)
+                .performCustomAccessibilityActionWithLabel(text(R.string.growth_chart_earlier))
+            compose.waitFor(estimate(HEIGHT_FOR_AGE, 33, 54.0)).assertIsDisplayed()
+            compose.onNode(chart)
+                .performCustomAccessibilityActionWithLabel(text(R.string.growth_chart_later))
+            compose.waitFor(estimate(HEIGHT_FOR_AGE, 205, 68.5))
+
+            compose.onNode(described(R.string.growth_chart_open)).performClick()
+            compose.waitFor(hasText("68.5") and hasSetTextAction()).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun theBirthWeightLeadsToTheProfile() {
+        app.addChildWithBirthWeight("Anna")
+        start {
+            compose.waitFor(estimate(WEIGHT_FOR_AGE, 0, 3.4)).assertIsDisplayed()
+            compose.onNode(described(R.string.growth_chart_open_profile)).performClick()
+            compose.waitFor(hasText(text(R.string.child_form_title_edit))).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun heightAndWeightAndTheAgesCanBeChosen() {
+        val anna = app.addChildWithBirthWeight("Anna").id
+        app.addMeasurement(anna, late, height = 68.5, weight = 7.9)
+        start {
+            compose.waitFor(app.chart(Quantity.HEIGHT, AgeRange.ONE_YEAR, values = 1))
+            compose.onNode(hasText(text(R.string.growth_weight)) and isSelectable()).performClick()
+            compose.waitFor(app.chart(Quantity.WEIGHT, AgeRange.ONE_YEAR, values = 2))
+            compose.waitFor(estimate(WEIGHT_FOR_AGE, 205, 7.9))
+
+            val firstYear = text(R.string.growth_chart_range_1)
+            compose.onNode(described(R.string.growth_chart_range_description, firstYear)).performClick()
+            compose.waitFor(button(R.string.growth_chart_range_5)).performClick()
+            compose.waitFor(app.chart(Quantity.WEIGHT, AgeRange.FIVE_YEARS, values = 2))
+        }
+    }
+
+    /** CHD-03: a neutral child can be compared with both. */
+    @Test
+    fun bothSexesHaveAPercentile() {
+        val child = runBlocking {
+            app.container.children.create(
+                ChildDetails(
+                    birthDate = LocalDate.of(2025, 1, 10),
+                    gender = Gender.NEUTRAL,
+                    referenceSex = ReferenceSex.BOTH,
+                    name = "Kim",
+                ),
+            )
+        }
+        app.addMeasurement(child.id, late, height = 68.5)
+        start {
+            compose.waitFor(estimate(HEIGHT_FOR_AGE, 205, 68.5, listOf(BOY, GIRL))).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.growth_chart_lines_both)))
+        }
+    }
+
+    /** The WHO's weights end at 10 years. */
+    @Test
+    fun aWeightWithoutACurveSaysSo() {
+        val child = runBlocking {
+            app.container.children.create(
+                ChildDetails(birthDate = LocalDate.of(2012, 1, 10), gender = Gender.BOY, name = "Ben"),
+            )
+        }
+        app.addMeasurement(child.id, LocalDate.of(2024, 1, 10), weight = 41.0)
+        start {
+            compose.waitFor(app.chart(Quantity.WEIGHT, AgeRange.NINETEEN_YEARS, values = 1))
+            compose.waitFor(hasContentDescription(text(R.string.growth_chart_no_curve), substring = true))
+                .assertIsDisplayed()
+            compose.scrollTo(hasText(text(R.string.growth_value_kg, "41"))).assertIsDisplayed()
+        }
+    }
+}

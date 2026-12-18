@@ -1,0 +1,193 @@
+package io.github.kebasaa.littlewardrobes.ui.growth.charts
+
+import androidx.annotation.StringRes
+import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
+import io.github.kebasaa.littlewardrobes.data.db.MeasurementEntity
+import io.github.kebasaa.littlewardrobes.data.repo.details
+import io.github.kebasaa.littlewardrobes.domain.growth.GrowthIndicator
+import io.github.kebasaa.littlewardrobes.domain.growth.GrowthPoint
+import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
+import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex
+import io.github.kebasaa.littlewardrobes.domain.growth.growthAgeInDays
+import io.github.kebasaa.littlewardrobes.ui.growth.measurements.Quantity
+import java.time.LocalDate
+import kotlin.math.ceil
+import kotlin.math.floor
+
+// From the measurements of a child to what a chart shows (GRO-04, GRO-05). Plain functions: the
+// drawing is in GrowthPlot.kt, the screen in GrowthCharts.kt.
+
+internal val GrowthIndicator.quantity: Quantity
+    get() = when (this) {
+        GrowthIndicator.HEIGHT_FOR_AGE -> Quantity.HEIGHT
+        GrowthIndicator.WEIGHT_FOR_AGE -> Quantity.WEIGHT
+    }
+
+/** The ages a chart shows, from the birth on as on the WHO's own charts. */
+internal enum class AgeRange(
+    @param:StringRes val label: Int,
+    val months: Int,
+    /** The distance between the ages written below the chart. */
+    val tickMonths: Int,
+) {
+    ONE_YEAR(R.string.growth_chart_range_1, months = 12, tickMonths = 2),
+    TWO_YEARS(R.string.growth_chart_range_2, months = 24, tickMonths = 6),
+    FIVE_YEARS(R.string.growth_chart_range_5, months = 60, tickMonths = 12),
+    TEN_YEARS(R.string.growth_chart_range_10, months = 120, tickMonths = 24),
+    NINETEEN_YEARS(R.string.growth_chart_range_19, months = 228, tickMonths = 36),
+    ;
+
+    /** Whether the ages are written in years; in months else. */
+    val inYears: Boolean get() = months > 24
+
+    companion object {
+        /** The shortest range that reaches an age, else the longest. */
+        fun reaching(ageDays: Int): AgeRange =
+            entries.firstOrNull { ageDays / GrowthReference.DAYS_PER_MONTH <= it.months } ?: entries.last()
+    }
+}
+
+/** A value of the child in a chart. */
+internal data class GrowthDot(
+    /** Null for the birth weight, which belongs to the profile. */
+    val measurementId: String?,
+    val date: LocalDate,
+    val ageDays: Int,
+    /** In cm or kg. */
+    val value: Double,
+) {
+    /** The age as it is drawn: in the WHO's months. */
+    val months: Double get() = monthsOf(ageDays)
+
+    /** Tells the dots of a chart apart; the same for height and weight of one measurement. */
+    val key: String get() = measurementId ?: "birth"
+}
+
+internal fun monthsOf(ageDays: Int): Double = ageDays / GrowthReference.DAYS_PER_MONTH
+
+/**
+ * The child's values for [indicator], the earliest first, starting with the birth weight (GRO-01).
+ * Measurements without this value, or dated before the birth, are left out.
+ *
+ * @param measurements newest first, as `MeasurementRepository` gives them.
+ */
+internal fun growthDots(
+    child: ChildEntity,
+    measurements: List<MeasurementEntity>,
+    indicator: GrowthIndicator,
+): List<GrowthDot> {
+    val birthDate = child.birthDate ?: return emptyList()
+    val birthWeight = child.birthWeightG
+        ?.takeIf { indicator == GrowthIndicator.WEIGHT_FOR_AGE && it > 0 }
+        ?.let { GrowthDot(measurementId = null, date = birthDate, ageDays = 0, value = it / 1000.0) }
+    val measured = measurements.mapNotNull { measurement ->
+        val value = indicator.quantity.of(measurement.details)?.takeIf { it > 0 && it.isFinite() }
+        val ageDays = growthAgeInDays(birthDate, measurement.date)
+        if (value == null || ageDays == null) {
+            null
+        } else {
+            GrowthDot(measurement.id, measurement.date, ageDays, value)
+        }
+    }
+    return (listOfNotNull(birthWeight) + measured.asReversed()).sortedBy { it.ageDays }
+}
+
+/** What a chart is asked to show. */
+internal data class ChartRequest(
+    val indicator: GrowthIndicator,
+    /** Whose curves: one or both, see `growthSexes`. */
+    val sexes: List<GrowthSex>,
+    val range: AgeRange,
+    /** All of the child's values from [growthDots], whatever the [range]. */
+    val dots: List<GrowthDot>,
+)
+
+/** The line of a percentile. [points] are never empty. */
+internal data class ChartCurve(val sex: GrowthSex, val percentile: Double, val points: List<GrowthPoint>)
+
+/** The values written beside the chart: from [min] to [max], both multiples of [step]. */
+internal data class ValueAxis(val min: Double, val max: Double, val step: Double)
+
+/** Everything to draw of a chart, and the percentiles of the child's values. */
+internal data class GrowthChart(
+    val request: ChartRequest,
+    /** Where the chart ends. */
+    val endMonths: Int,
+    /** For each sex the percentiles from the lowest to the highest. */
+    val curves: List<ChartCurve>,
+    /** The child's values within the range, the earliest first. */
+    val dots: List<GrowthDot>,
+    val axis: ValueAxis,
+    /** By [GrowthDot.key], in the order of the sexes; none at ages without WHO curves. */
+    val percentiles: Map<String, List<Double>>,
+)
+
+/** Calculates a chart. Some thousand values at most, but not for the main thread. */
+internal fun GrowthReference.chart(request: ChartRequest): GrowthChart {
+    val endMonths = endMonths(request.range, request.dots)
+    val lastDay = floor(endMonths * GrowthReference.DAYS_PER_MONTH).toInt()
+    val dots = request.dots.filter { it.months <= endMonths }
+    val curves = request.sexes.flatMap { sex ->
+        GrowthReference.CHART_PERCENTILES.map { percentile ->
+            ChartCurve(sex, percentile, chartCurve(request.indicator, sex, percentile, lastDay))
+        }
+    }
+    return GrowthChart(
+        request = request,
+        endMonths = endMonths,
+        curves = curves,
+        dots = dots,
+        axis = valueAxis(curves.flatMap { curve -> curve.points.map { it.value } } + dots.map { it.value }),
+        percentiles = dots.associate { dot ->
+            dot.key to request.sexes.mapNotNull { percentile(request.indicator, it, dot.ageDays, dot.value) }
+        },
+    )
+}
+
+/** The longest range goes on as long as there are values, in whole years. */
+private fun endMonths(range: AgeRange, dots: List<GrowthDot>): Int {
+    val last = dots.lastOrNull()
+    if (range != AgeRange.entries.last() || last == null) return range.months
+    return maxOf(range.months, ceil(last.months / 12).toInt() * 12)
+}
+
+/** The last day of the WHO's curves for children measured lying down. */
+private const val LAST_DAY_OF_LENGTH = 730
+
+/** More points than that make no visible difference on a phone. */
+private const val POINTS_PER_CURVE = 180
+
+/**
+ * A percentile's line until [lastDay], with about [POINTS_PER_CURVE] points whatever the range.
+ * The WHO's curves have a small step at 2 and at 5 years (work_plan.md B5). Both days of each step
+ * are always among the points, so that it is drawn as the step it is and not as a slope.
+ */
+private fun GrowthReference.chartCurve(
+    indicator: GrowthIndicator,
+    sex: GrowthSex,
+    percentile: Double,
+    lastDay: Int,
+): List<GrowthPoint> {
+    val stepDays = (lastDay / POINTS_PER_CURVE).coerceAtLeast(1)
+    return listOf(
+        0..LAST_DAY_OF_LENGTH,
+        LAST_DAY_OF_LENGTH + 1..GrowthReference.LAST_DAY_OF_STANDARDS,
+        GrowthReference.LAST_DAY_OF_STANDARDS + 1..lastAgeDays(indicator),
+    ).flatMap { days ->
+        curve(indicator, sex, percentile, days.first, minOf(days.last, lastDay), stepDays)
+    }
+}
+
+private val AXIS_STEPS = listOf(1.0, 2.0, 5.0, 10.0, 20.0, 50.0)
+
+private const val MAX_AXIS_STEPS = 8
+
+/** Round numbers around [values], which must not be empty: the smallest step with few enough of them. */
+internal fun valueAxis(values: List<Double>): ValueAxis {
+    val axes = AXIS_STEPS.map { step ->
+        val min = floor(values.min() / step) * step
+        ValueAxis(min = min, max = (ceil(values.max() / step) * step).coerceAtLeast(min + step), step = step)
+    }
+    return axes.firstOrNull { (it.max - it.min) / it.step <= MAX_AXIS_STEPS } ?: axes.last()
+}

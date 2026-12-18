@@ -25,6 +25,9 @@ room = "2.8.5"
 # Coil: the newest whose kotlin-stdlib requirement is <= 2.2 (3.4 needs 2.3.10, 3.5 needs 2.4; 3.6
 # also compileSdk 37). Its AARs: minCompileSdk 1, minSdk 21. Never add its network modules.
 coil = "3.3.0"
+# Vico (growth charts): the newest whose kotlin-stdlib requirement is <= 2.2 (2.3.6: 2.2.21; 2.4.0
+# needs 2.3.0, 2.5.2 needs 2.4 and compileSdk 37). Its AARs: minCompileSdk 1, minSdk 21.
+vico = "2.3.6"
 # Runtime libraries must not need a newer kotlin-stdlib than the compiler (2.2.10):
 # kotlinx.serialization 1.10+ needs 2.3, coroutines 1.11 needs 2.2.20.
 kotlinxSerialization = "1.9.0"
@@ -58,6 +61,7 @@ androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref =
 androidx-room-testing = { module = "androidx.room:room-testing", version.ref = "room" }
 coil-compose-core = { module = "io.coil-kt.coil3:coil-compose-core", version.ref = "coil" }
 coil-video = { module = "io.coil-kt.coil3:coil-video", version.ref = "coil" }
+vico-compose = { module = "com.patrykandpatrick.vico:compose", version.ref = "vico" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }

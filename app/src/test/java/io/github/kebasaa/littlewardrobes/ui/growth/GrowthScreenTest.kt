@@ -88,7 +88,7 @@ class GrowthScreenTest {
             compose.onNode(field(R.string.growth_weight)).performScrollTo().performTextInput("7.9")
             save()
 
-            compose.waitFor(hasText("${cm("68.5")} · ${kg("7.9")}")).assertIsDisplayed()
+            compose.scrollTo(hasText("${cm("68.5")} · ${kg("7.9")}")).assertIsDisplayed()
             assertEquals(listOf(MeasurementDetails(LocalDate.now(), heightCm = 68.5, weightKg = 7.9)), saved(anna))
         }
     }
@@ -117,7 +117,7 @@ class GrowthScreenTest {
             compose.waitFor(hasText(text(R.string.growth_check_less, cm("62"), cm("72"), formatDate(day))))
             save()
 
-            compose.waitFor(hasText(cm("62"))).assertIsDisplayed()
+            compose.scrollTo(hasText(cm("62"))).assertIsDisplayed()
             assertEquals(listOf(62.0, 72.0), saved(anna).map { it.heightCm })
         }
     }
@@ -127,7 +127,7 @@ class GrowthScreenTest {
         val anna = app.addChild("Anna").id
         app.addMeasurement(anna, day, height = 68.5, photos = listOf(app.addPhoto("aa"), app.addPhoto("bb")))
         start { scenario ->
-            compose.waitFor(hasText(cm("68.5"))).performClick()
+            compose.scrollToAndClick(hasText(cm("68.5")))
             compose.waitFor(field(R.string.growth_weight)).performScrollTo().performTextInput("7,9")
             compose.waitFor(hasContentDescription(text(R.string.media_picture_position, 2, 2))).performClick()
             compose.waitFor(hasContentDescription(text(R.string.media_remove))).performClick()
@@ -141,7 +141,7 @@ class GrowthScreenTest {
             compose.waitFor(hasText(bringBack))
             compose.waitFor(hasContentDescription(text(R.string.media_picture_position, 1, 1)))
             save()
-            compose.waitFor(hasText("${cm("68.5")} · ${kg("7.9")}"))
+            compose.scrollTo(hasText("${cm("68.5")} · ${kg("7.9")}"))
             val entry = runBlocking { app.container.measurements.history(anna).first() }.single()
             assertEquals(listOf("aa"), entry.media.map { it.asset.sha256 })
         }
@@ -152,10 +152,10 @@ class GrowthScreenTest {
         val anna = app.addChild("Anna").id
         app.addMeasurement(anna, day, height = 68.5, note = "standing")
         start {
-            compose.waitFor(hasText(cm("68.5"))).performClick()
+            compose.scrollToAndClick(hasText(cm("68.5")))
             compose.waitFor(field(R.string.growth_height)).performTextReplacement("69")
             save()
-            compose.waitFor(hasText(cm("69"))).performClick()
+            compose.scrollToAndClick(hasText(cm("69")))
             compose.waitFor(button(R.string.growth_remove_measurement)).performScrollTo().performClick()
 
             compose.waitFor(hasText(text(R.string.growth_measurement_removed))).assertIsDisplayed()
@@ -163,7 +163,7 @@ class GrowthScreenTest {
             assertEquals(emptyList<MeasurementDetails>(), saved(anna))
 
             compose.waitFor(button(R.string.growth_undo)).performClick()
-            compose.waitFor(hasText(cm("69"))).assertIsDisplayed()
+            compose.scrollTo(hasText(cm("69"))).assertIsDisplayed()
             assertEquals(listOf(MeasurementDetails(day, heightCm = 69.0, note = "standing")), saved(anna))
         }
     }
@@ -174,7 +174,7 @@ class GrowthScreenTest {
         app.addChildWithBirthWeight("Anna")
         start {
             assertNotShown(hasText(text(R.string.growth_empty_title)))
-            compose.waitFor(hasText(kg("3.4"))).performClick()
+            compose.scrollToAndClick(hasText(kg("3.4")))
             compose.waitFor(hasText(text(R.string.child_form_title_edit))).assertIsDisplayed()
         }
     }
@@ -189,12 +189,12 @@ class GrowthScreenTest {
             compose.waitFor(hasText("Anna") and hasClickAction()).performClick()
             compose.waitForWardrobe()
             compose.onNode(button(R.string.nav_growth)).performClick()
-            compose.waitFor(hasText(cm("68.5")))
+            compose.scrollTo(hasText(cm("68.5")))
 
             compose.waitFor(hasContentDescription(text(R.string.child_switcher_description, "Anna"))).performClick()
             compose.waitFor(hasText("Ben") and isSelectable()).performClick()
 
-            compose.waitFor(hasText(cm("94"))).assertIsDisplayed()
+            compose.scrollTo(hasText(cm("94"))).assertIsDisplayed()
             assertNotShown(hasText(cm("68.5")))
         }
     }

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The growth curves (WP-3.3). They describe and never judge: no "normal", "too small" or similar. -->
+<resources>
+    <!-- Above the chart, e.g. "Height in cm" -->
+    <string name="growth_chart_title">%1$s in %2$s</string>
+    <string name="growth_chart_age_months">Age in months</string>
+    <string name="growth_chart_age_years">Age in years</string>
+
+    <!-- The ages shown, always from the birth on -->
+    <string name="growth_chart_range_1">0–1 year</string>
+    <string name="growth_chart_range_2">0–2 years</string>
+    <string name="growth_chart_range_5">0–5 years</string>
+    <string name="growth_chart_range_10">0–10 years</string>
+    <string name="growth_chart_range_19">0–19 years</string>
+    <!-- TalkBack, on the button that opens the menu of ages -->
+    <string name="growth_chart_range_description">Ages shown: %1$s</string>
+
+    <!-- The WHO\'s lines. At the end of a line, "P50" is the 50th percentile -->
+    <string name="growth_chart_line">P%1$d</string>
+    <string name="growth_chart_lines_boys">Lines: WHO growth curves for boys, 3rd, 15th, 50th, 85th and 97th percentile.</string>
+    <string name="growth_chart_lines_girls">Lines: WHO growth curves for girls, 3rd, 15th, 50th, 85th and 97th percentile.</string>
+    <string name="growth_chart_lines_both">Lines: WHO growth curves for boys and for girls, from the bottom the 3rd, 15th, 50th, 85th and 97th percentile.</string>
+    <string name="growth_chart_boys">Boys</string>
+    <string name="growth_chart_girls">Girls</string>
+
+    <!-- TalkBack cannot read the chart. %1$s is "Height" or "Weight", %2$s the ages shown -->
+    <plurals name="growth_chart_description">
+        <item quantity="one">Chart: %1$s, %2$s, with %3$d value. All values are in the list below.</item>
+        <item quantity="other">Chart: %1$s, %2$s, with %3$d values. All values are in the list below.</item>
+    </plurals>
+    <!-- TalkBack actions of the chart: which value is shown below it -->
+    <string name="growth_chart_earlier">Show earlier value</string>
+    <string name="growth_chart_later">Show later value</string>
+
+    <!-- The value that was tapped -->
+    <string name="growth_chart_open">Open measurement</string>
+    <string name="growth_chart_open_profile">Open profile</string>
+    <string name="growth_chart_no_curve">The WHO has no curve for this age.</string>
+
+    <!-- The percentile of a value, after the word "Estimate:". A language without such endings uses
+         the same text four times -->
+    <string name="growth_percentile_st">around the %1$dst percentile</string>
+    <string name="growth_percentile_nd">around the %1$dnd percentile</string>
+    <string name="growth_percentile_rd">around the %1$drd percentile</string>
+    <string name="growth_percentile_th">around the %1$dth percentile</string>
+    <string name="growth_percentile_below_1">below the 1st percentile</string>
+    <string name="growth_percentile_above_99">above the 99th percentile</string>
+    <!-- Compared with both. %1$s and %2$s are two of the texts above -->
+    <string name="growth_percentile_both">%1$s for boys, %2$s for girls</string>
+</resources>
