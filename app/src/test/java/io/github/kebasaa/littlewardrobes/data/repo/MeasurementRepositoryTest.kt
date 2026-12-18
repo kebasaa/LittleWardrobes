@@ -1,5 +1,6 @@
 package io.github.kebasaa.littlewardrobes.data.repo
 
+import app.cash.turbine.test
 import io.github.kebasaa.littlewardrobes.data.db.AppDatabaseRule
 import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
 import io.github.kebasaa.littlewardrobes.data.db.MediaRole
@@ -174,6 +175,34 @@ class MeasurementRepositoryTest {
         assertEquals(listOf("bb", "cc"), only().media.map { it.asset.sha256 })
         // CHD-08: the newest picture of the child is the one of its profile.
         assertEquals("cc", phone.db.pictureDao().observeByChild("anna").first()?.sha256)
+    }
+
+    @Test
+    fun eachMeasurementInTheHistoryHasItsOwnPhotos() = runTest {
+        measurements.create("anna", details, attach = listOf(addAsset("aa"), addAsset("bb")))
+        measurements.create("anna", details.copy(date = day.minusMonths(1)))
+        measurements.create("anna", details.copy(date = day.minusMonths(2)), attach = listOf(addAsset("cc")))
+        measurements.create("ben", details, attach = listOf(addAsset("dd")))
+
+        assertEquals(
+            listOf(listOf("aa", "bb"), emptyList(), listOf("cc")),
+            measurements.history("anna").first().map { entry -> entry.media.map { it.asset.sha256 } },
+        )
+    }
+
+    /** The history is read when its photos are: a change of a value alone has to arrive too. */
+    @Test
+    fun theHistoryFollowsChangesWithoutPhotos() = runTest {
+        measurements.history("anna").test {
+            assertEquals(emptyList<MeasurementEntry>(), awaitItem())
+            val created = measurements.create("anna", details)
+            assertEquals(details, awaitItem().single().measurement.details)
+            measurements.update(created.id, details, details.copy(weightKg = 8.1))
+            assertEquals(8.1, awaitItem().single().measurement.weightKg)
+            measurements.remove(created.id)
+            assertEquals(emptyList<MeasurementEntry>(), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test

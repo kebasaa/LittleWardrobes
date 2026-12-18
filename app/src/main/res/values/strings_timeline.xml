@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Timeline tab (WP-5.1). Values, sizes and names of milestones come from the strings of their
+     features. -->
+<resources>
+    <string name="timeline_empty_title">The timeline starts here</string>
+    <string name="timeline_empty_text">The measurements, milestones and clothing sizes you record for your child appear here by themselves, the newest first, with their photos.</string>
+
+    <!-- Choices that show only a part, side by side -->
+    <string name="timeline_filter_measurements">Measurements</string>
+    <string name="timeline_filter_milestones">Milestones</string>
+    <!-- Everything with a photo or a video, also measurements and milestones -->
+    <string name="timeline_filter_photos">Photos and videos</string>
+    <string name="timeline_filter_sizes">Clothing sizes</string>
+    <string name="timeline_filter_events">Other events</string>
+
+    <!-- Headings: the child\'s age in completed years during a calendar year, e.g. "2026 · Age 0–1" -->
+    <string name="timeline_age">Age %1$d</string>
+    <string name="timeline_ages">Age %1$d–%2$d</string>
+    <string name="timeline_year_age">%1$s · %2$s</string>
+    <!-- TalkBack: "Double-tap to …" -->
+    <string name="timeline_jump">jump to another year</string>
+    <string name="timeline_open">open</string>
+
+    <!-- What an entry is, read out by TalkBack -->
+    <string name="timeline_kind_measurement">Measurement</string>
+    <string name="timeline_kind_milestone">Milestone</string>
+    <string name="timeline_kind_size">Clothing size</string>
+    <string name="timeline_kind_photo">Photo</string>
+    <!-- Also shown as the title of an event that has none -->
+    <string name="timeline_kind_event">Event</string>
+    <string name="timeline_with_picture">with a photo or video</string>
+
+    <!-- After a removal, beside "Undo" -->
+    <string name="timeline_removed">Entry removed</string>
+</resources>

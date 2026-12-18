@@ -79,6 +79,24 @@ interface MediaLinkDao : SyncedDao<MediaLinkEntity> {
     )
     fun observeByOwner(ownerTable: String, ownerId: String): Flow<List<LinkedMedia>>
 
+    /**
+     * The media of all measurements of a child (GRO-03). Those of one measurement are in the order of
+     * [observeByOwner].
+     */
+    @Query(
+        """
+        SELECT asset.*, link.id AS linkId, link.ownerTable AS ownerTable, link.ownerId AS ownerId,
+            link.role AS role, link.caption AS caption, link.sortOrder AS sortOrder
+        FROM Measurement AS measurement
+        JOIN MediaLink AS link ON link.ownerTable = 'Measurement' AND link.ownerId = measurement.id
+        JOIN MediaAsset AS asset ON asset.id = link.assetId
+        WHERE measurement.childId = :childId AND measurement.deletedAt IS NULL
+            AND link.deletedAt IS NULL AND asset.deletedAt IS NULL
+        ORDER BY link.sortOrder, link.createdAt
+        """,
+    )
+    fun observeByMeasurements(childId: String): Flow<List<LinkedMedia>>
+
     /** The media of all entries of a pregnancy, oldest first (PREG-04). */
     @Query(
         """

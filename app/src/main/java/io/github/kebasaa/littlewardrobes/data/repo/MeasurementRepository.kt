@@ -12,11 +12,10 @@ import io.github.kebasaa.littlewardrobes.data.media.MediaStore
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
 import io.github.kebasaa.littlewardrobes.domain.ids.uuidV7
 import java.time.LocalDate
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
@@ -55,17 +54,20 @@ class MeasurementRepository(
     fun measurements(childId: String): Flow<List<MeasurementEntity>> =
         database.measurementDao().observeByChild(childId)
 
-    /** [measurements] with their photos. */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    fun history(childId: String): Flow<List<MeasurementEntry>> = measurements(childId)
-        .flatMapLatest { rows ->
-            if (rows.isEmpty()) {
-                flowOf(emptyList<MeasurementEntry>())
-            } else {
-                combine(rows.map { row -> media(row.id).map { MeasurementEntry(row, it) } }) { it.toList() }
+    /**
+     * [measurements] with their photos.
+     *
+     * The query of the photos reads the measurements too, so it also answers anew when only those
+     * change. Reading them after it, instead of combining two flows, never shows a new measurement
+     * without its photos for a moment.
+     */
+    fun history(childId: String): Flow<List<MeasurementEntry>> =
+        database.mediaLinkDao().observeByMeasurements(childId)
+            .map { media ->
+                val mediaById = media.groupBy { it.ownerId }
+                measurements(childId).first().map { MeasurementEntry(it, mediaById[it.id].orEmpty()) }
             }
-        }
-        .distinctUntilChanged()
+            .distinctUntilChanged()
 
     /** The photos of one measurement, in order. */
     fun media(measurementId: String): Flow<List<LinkedMedia>> =

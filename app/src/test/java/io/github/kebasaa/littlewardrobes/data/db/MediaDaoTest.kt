@@ -186,6 +186,32 @@ class MediaDaoTest {
     }
 
     @Test
+    fun theMediaOfAllMeasurementsOfAChild() = runTest {
+        listOf("first", "second", "removed", "theirs").forEach { id ->
+            val childId = if (id == "theirs") "other" else "child"
+            phone.writer.add(tables.measurements, MeasurementEntity(id, childId, birth))
+            attach("later of $id", Tables.MEASUREMENT, id, sortOrder = 1)
+        }
+        attach("of first", Tables.MEASUREMENT, "first")
+        val detached = attach("detached", Tables.MEASUREMENT, "first")
+        phone.writer.remove(tables.mediaLinks, detached.id)
+        attach("deleted", Tables.MEASUREMENT, "second")
+        phone.writer.remove(tables.mediaAssets, "deleted")
+        phone.writer.remove(tables.measurements, "removed")
+        // The same ID in another table.
+        attach("elsewhere", Tables.TIMELINE_EVENT, "first")
+
+        val media = phone.db.mediaLinkDao()
+        val all = media.observeByMeasurements("child").first()
+        assertEquals(
+            mapOf("first" to listOf("of first", "later of first"), "second" to listOf("later of second")),
+            all.groupBy({ it.ownerId }, { it.asset.id }),
+        )
+        // The same as one by one.
+        assertEquals(media.observeByOwner(Tables.MEASUREMENT, "first").first(), all.filter { it.ownerId == "first" })
+    }
+
+    @Test
     fun theChildPhotosAreASeries() = runTest {
         addEvent("second", birth.plusDays(30))
         addEvent("first", birth)

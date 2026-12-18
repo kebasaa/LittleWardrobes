@@ -18,6 +18,7 @@ import io.github.kebasaa.littlewardrobes.ui.growth.growthGraph
 import io.github.kebasaa.littlewardrobes.ui.inventory.inventoryGraph
 import io.github.kebasaa.littlewardrobes.ui.milestones.milestonesGraph
 import io.github.kebasaa.littlewardrobes.ui.settings.settingsGraph
+import io.github.kebasaa.littlewardrobes.ui.timeline.timelineGraph
 
 /**
  * Every screen of the app. Extension point (work_plan.md B2): one line per feature graph.
@@ -35,9 +36,6 @@ fun AppNavHost(
     modifier: Modifier = Modifier,
 ) {
     NavHost(navController = navController, startDestination = startDestination, modifier = modifier) {
-        // Bottom tabs, until their features exist (WP-5.1).
-        tabPlaceholder<TimelineRoute>(TopLevelDestination.TIMELINE.labelRes)
-
         // Overflow menu screens, until their features exist (WP-9.x, WP-8.2).
         screenPlaceholder<HouseholdRoute>(OverflowDestination.HOUSEHOLD.labelRes, navController)
         screenPlaceholder<BackupRoute>(OverflowDestination.BACKUP.labelRes, navController)
@@ -45,15 +43,12 @@ fun AppNavHost(
         // Feature graphs.
         childrenGraph(navController, homeViewModel, onOpenProfile)
         inventoryGraph(navController)
+        timelineGraph(navController)
         growthGraph(navController)
         milestonesGraph(navController)
         settingsGraph(navController)
         aboutGraph(navController)
     }
-}
-
-private inline fun <reified T : Any> NavGraphBuilder.tabPlaceholder(@StringRes title: Int) {
-    composable<T> { PlaceholderScreen(title = stringResource(title)) }
 }
 
 private inline fun <reified T : Any> NavGraphBuilder.screenPlaceholder(
