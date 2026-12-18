@@ -173,7 +173,7 @@ class SizeStatusTest {
             assertEquals(mapOf("eu68" to (4 to 4), "eu74" to (0 to 2)), counts(anna))
             assertNotShown(hasText(text(R.string.prediction_move_title)))
 
-            compose.onNode(button(R.string.prediction_undo)).performClick()
+            compose.waitFor(button(R.string.prediction_undo)).performClick()
             compose.waitFor(hasText(text(R.string.prediction_move_title))).assertIsDisplayed()
             assertEquals(mapOf("eu68" to (4 to 6)), counts(anna))
             assertEquals(emptySet<String>(), answered(anna))
@@ -196,7 +196,7 @@ class SizeStatusTest {
             // Size 62 is for another day.
             assertNotShown(hasText(text(R.string.prediction_remove_title)))
 
-            compose.onNode(button(R.string.prediction_undo)).performClick()
+            compose.waitFor(button(R.string.prediction_undo)).performClick()
             compose.waitFor(hasText(question)).assertIsDisplayed()
             assertEquals(setOf<String?>("eu62", "eu68"), counts(anna).keys)
         }
@@ -229,7 +229,7 @@ class SizeStatusTest {
             assertNotShown(hasText(text(R.string.prediction_now_set_by_you, "80")))
 
             compose.waitFor(hasText(text(R.string.prediction_done_estimate))).assertIsDisplayed()
-            compose.onNode(button(R.string.prediction_undo)).performClick()
+            compose.waitFor(button(R.string.prediction_undo)).performClick()
             compose.waitFor(hasText(text(R.string.prediction_now_set_by_you, "80"))).assertIsDisplayed()
             runBlocking {
                 assertEquals("eu80", app.container.sizeStatus.currentOverride(anna).first()?.sizeKey)

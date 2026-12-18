@@ -180,7 +180,8 @@ class AppHomeTest {
             compose.onNode(hasText("Baby 1 and Baby 2") and hasClickAction()).performClick()
 
             compose.waitFor(avatarOf("Baby 1 and Baby 2")).assertIsDisplayed()
-            compose.onNode(hasText(text(R.string.pregnancy_empty_title))).assertIsDisplayed()
+            // The page reads its entries itself, after the bar above it is there.
+            compose.waitFor(hasText(text(R.string.pregnancy_empty_title))).assertIsDisplayed()
         }
     }
 

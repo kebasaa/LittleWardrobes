@@ -116,7 +116,7 @@ class AddItemsScreenTest {
             openAddItems()
             scrollTo(SLEEPSUIT).assertIsOn().performClick()
             compose.waitFor(item(SLEEPSUIT) and isOff())
-            compose.onNode(hasText(text(R.string.customise_removed, SLEEPSUIT))).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.customise_removed, SLEEPSUIT))).assertIsDisplayed()
 
             compose.onNode(hasText(text(R.string.customise_undo))).performClick()
             compose.waitFor(item(SLEEPSUIT) and isOn())

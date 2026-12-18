@@ -125,7 +125,7 @@ class BabyWardrobeTest {
 
             compose.onNode(button(R.string.pregnancy_wardrobe_prepare)).performClick()
             compose.waitFor(hasText(text(R.string.inventory_empty_title)))
-            compose.onNode(hasText(text(R.string.pregnancy_wardrobe_of, "Baby"))).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.pregnancy_wardrobe_of, "Baby"))).assertIsDisplayed()
             compose.onNode(hasText("56") and isSelectable()).assertIsSelected()
             compose.onNode(hasText("50") and isSelectable()).assertExists()
 
@@ -140,7 +140,7 @@ class BabyWardrobeTest {
             compose.waitFor(hasText(needed(6)) and hasClickAction()).performClick()
             compose.waitFor(hasContentDescription(text(R.string.inventory_have_more, SLEEPSUIT, 0))).performClick()
             compose.waitFor(hasText("1/6"))
-            compose.onNode(hasText("Baby")).assertIsDisplayed()
+            compose.waitFor(hasText("Baby")).assertIsDisplayed()
             goBack()
             compose.waitFor(hasText(needed(5)) and hasClickAction()).assertIsDisplayed()
             compose.onNode(button(R.string.pregnancy_wardrobe)).assertIsDisplayed()
@@ -206,12 +206,12 @@ class BabyWardrobeTest {
 
             compose.onNode(button(R.string.pregnancy_wardrobe_of, "Mia")).performClick()
             compose.waitFor(hasText("4/6")).assertIsDisplayed()
-            compose.onNode(hasText(text(R.string.inventory_needed_button, 4))).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.inventory_needed_button, 4))).assertIsDisplayed()
             goBack()
 
             compose.waitFor(button(R.string.pregnancy_wardrobe_prepare_for, "Baby 1")).performClick()
             compose.waitFor(hasText(text(R.string.inventory_empty_title))).assertIsDisplayed()
-            compose.onNode(hasText(text(R.string.pregnancy_wardrobe_of, "Baby 1"))).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.pregnancy_wardrobe_of, "Baby 1"))).assertIsDisplayed()
         }
     }
 
