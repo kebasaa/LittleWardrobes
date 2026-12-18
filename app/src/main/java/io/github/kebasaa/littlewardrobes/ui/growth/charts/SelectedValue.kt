@@ -38,7 +38,7 @@ import java.time.LocalDate
  * The value selected in the chart: when it was measured, its percentile as an estimate, the note
  * and the photos (GRO-03), and the way to the form.
  *
- * @param entry the measurement it belongs to; null for the birth weight.
+ * @param entry the measurement it belongs to; null for the birth weight and length.
  */
 @Composable
 internal fun SelectedValue(
@@ -52,7 +52,7 @@ internal fun SelectedValue(
     val quantity = chart.request.indicator.quantity
     val value = valueText(quantity, dot.value)
     val date = if (entry == null) {
-        stringResource(R.string.growth_date_age, formatDate(dot.date), stringResource(R.string.growth_birth_weight))
+        stringResource(R.string.growth_date_age, formatDate(dot.date), stringResource(R.string.growth_at_birth))
     } else {
         dateAndAge(dot.date, birthDate)
     }

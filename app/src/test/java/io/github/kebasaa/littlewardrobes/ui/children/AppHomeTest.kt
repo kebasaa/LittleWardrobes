@@ -63,7 +63,7 @@ class AppHomeTest {
         compose.waitFor(hasText(text(R.string.children_welcome_title))).assertIsDisplayed()
         assertNotShown(button(R.string.nav_wardrobe))
 
-        // Neither a name nor a photo: only the date of birth and the gender.
+        // Neither a name nor a photo, a weight or a length: only the date of birth and the gender.
         compose.onNode(button(R.string.children_add)).performClick()
         compose.waitFor(button(R.string.child_form_birth_date)).performClick()
         compose.waitFor(hasText("Today, ", substring = true)).performClick()
@@ -76,6 +76,8 @@ class AppHomeTest {
         val child = runBlocking { app.container.children.children.first() }.single()
         assertNull(child.name)
         assertNull(child.photoAssetId)
+        assertNull(child.birthWeightG)
+        assertNull(child.birthLengthCm)
         assertEquals(LocalDate.now(), child.birthDate)
     }
 
@@ -92,7 +94,10 @@ class AppHomeTest {
     @Test
     fun unsavedInputSurvivesARotation() = start { scenario ->
         compose.waitFor(button(R.string.children_add)).performClick()
-        compose.waitFor(hasSetTextAction()).performTextInput("Anna")
+        compose.waitFor(button(R.string.child_form_more)).performScrollTo().performClick()
+        compose.waitFor(hasText(text(R.string.child_form_name)) and hasSetTextAction())
+            .performScrollTo()
+            .performTextInput("Anna")
         compose.onNode(hasText(text(R.string.child_label_girl)) and isSelectable()).performScrollTo().performClick()
 
         scenario.recreate()

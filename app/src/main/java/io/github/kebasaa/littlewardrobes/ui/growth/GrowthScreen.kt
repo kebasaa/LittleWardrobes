@@ -54,8 +54,9 @@ import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.children.ChildFormRoute
 import io.github.kebasaa.littlewardrobes.ui.common.Removal
 import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
-import io.github.kebasaa.littlewardrobes.ui.growth.measurements.BirthWeightRow
+import io.github.kebasaa.littlewardrobes.ui.growth.measurements.BirthRow
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.MeasurementRow
+import io.github.kebasaa.littlewardrobes.ui.growth.measurements.birthDetails
 import io.github.kebasaa.littlewardrobes.ui.growth.sizes.RecordedSize
 import io.github.kebasaa.littlewardrobes.ui.growth.sizes.sizeText
 import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
@@ -71,7 +72,7 @@ import kotlinx.coroutines.flow.stateIn
 /** What the Growth tab shows of the current child. */
 data class GrowthState(
     val child: ChildEntity,
-    /** Newest first. The birth weight is not among them: `child.birthWeightG`. */
+    /** Newest first. The weight and length at birth are not among them: `child.birthDetails`. */
     val measurements: List<MeasurementEntry>,
     /** The latest size the parents recorded, null if they recorded none. */
     val currentSize: RecordedSize?,
@@ -156,7 +157,7 @@ fun GrowthScreen(
 }
 
 private val GrowthState.isEmpty: Boolean
-    get() = measurements.isEmpty() && (child.birthDate == null || child.birthWeightG == null)
+    get() = measurements.isEmpty() && child.birthDetails == null
 
 @Composable
 private fun GrowthHistory(
@@ -208,11 +209,10 @@ private fun GrowthHistory(
                     onOpen(MeasurementFormRoute(child.id, entry.measurement.id))
                 }
             }
-            val birthDate = child.birthDate
-            val birthWeight = child.birthWeightG
-            if (birthDate != null && birthWeight != null) {
+            val birth = child.birthDetails
+            if (birth != null) {
                 item(key = "birth") {
-                    BirthWeightRow(birthWeight, birthDate) { onOpen(ChildFormRoute(child.id)) }
+                    BirthRow(birth) { onOpen(ChildFormRoute(child.id)) }
                 }
             }
         }

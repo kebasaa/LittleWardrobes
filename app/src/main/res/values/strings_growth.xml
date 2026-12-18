@@ -23,7 +23,8 @@
     <!-- A date and the child\'s age on that day, e.g. "Nov 3, 2026 · 9 months" -->
     <string name="growth_date_age">%1$s · %2$s</string>
     <string name="growth_day_of_birth">Day of birth</string>
-    <string name="growth_birth_weight">Birth weight</string>
+    <!-- Weight and length from the profile, e.g. "Jan 10, 2025 · At birth" -->
+    <string name="growth_at_birth">At birth</string>
     <string name="growth_no_value">No value</string>
     <!-- TalkBack: "Double-tap to …" -->
     <string name="growth_open">open</string>

@@ -156,6 +156,18 @@ class GrowthChartsTest {
         }
     }
 
+    /** Without any measurement: the height comes first, and both charts have their point. */
+    @Test
+    fun theBirthLengthIsInTheHeightChart() {
+        app.addChildWithBirthWeight("Anna", lengthCm = 50.5)
+        start {
+            compose.waitFor(app.chart(Quantity.HEIGHT, AgeRange.ONE_YEAR, values = 1)).assertIsDisplayed()
+            compose.waitFor(estimate(HEIGHT_FOR_AGE, 0, 50.5)).assertIsDisplayed()
+            compose.onNode(hasText(text(R.string.growth_weight)) and isSelectable()).performClick()
+            compose.waitFor(estimate(WEIGHT_FOR_AGE, 0, 3.4)).assertIsDisplayed()
+        }
+    }
+
     @Test
     fun heightAndWeightAndTheAgesCanBeChosen() {
         val anna = app.addChildWithBirthWeight("Anna").id

@@ -46,12 +46,27 @@ class GrowthChartTest {
             ),
             growthDots(child, newestFirst, WEIGHT_FOR_AGE),
         )
-        // It is no height, and without one there is nothing to draw.
+        // It is no height.
         assertEquals(listOf("a"), growthDots(child, newestFirst, HEIGHT_FOR_AGE).map { it.measurementId })
         assertEquals(
             listOf("a", "b"),
             growthDots(child.copy(birthWeightG = null), newestFirst, WEIGHT_FOR_AGE).map { it.measurementId },
         )
+    }
+
+    @Test
+    fun theBirthLengthIsTheFirstHeight() {
+        val withLength = child.copy(birthLengthCm = 50.5)
+        val newestFirst = listOf(measured("a", 33, height = 54.0, weight = 4.3))
+        assertEquals(
+            listOf(GrowthDot(null, birth, 0, 50.5), GrowthDot("a", birth.plusDays(33), 33, 54.0)),
+            growthDots(withLength, newestFirst, HEIGHT_FOR_AGE),
+        )
+        assertEquals(listOf(3.4, 4.3), growthDots(withLength, newestFirst, WEIGHT_FOR_AGE).map { it.value })
+        // Also as the only value, and the only one of the two.
+        val onlyLength = withLength.copy(birthWeightG = null)
+        assertEquals(listOf(50.5), growthDots(onlyLength, emptyList(), HEIGHT_FOR_AGE).map { it.value })
+        assertEquals(emptyList<GrowthDot>(), growthDots(onlyLength, emptyList(), WEIGHT_FOR_AGE))
     }
 
     /** After a merge of two phones a measurement can have no value at all, and a birth date can change. */

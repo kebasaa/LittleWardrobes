@@ -41,20 +41,36 @@
     <string name="child_form_title_new">New child</string>
     <string name="child_form_title_edit">Edit profile</string>
     <string name="child_form_birth_date">Date of birth</string>
+    <!-- For a new child without a date yet -->
+    <string name="child_form_birth_date_expected">If the baby is not born yet, choose the due date.</string>
     <string name="child_form_birth_date_choose">Choose a date</string>
     <string name="child_form_birth_date_missing">Choose the date of birth.</string>
     <string name="child_form_birth_date_future">The date of birth cannot be in the future.</string>
+    <!-- In place of "Date of birth" for a date in the future -->
+    <string name="child_form_due_date">Due date</string>
+    <string name="child_form_due_date_notice">This date is in the future, so it is the due date. Saving adds a pregnancy.</string>
+    <!-- Asks about a possible typing error. The date can be saved all the same. -->
+    <string name="child_form_due_date_check">Is the year right? This is more than 42 weeks away.</string>
+    <!-- If a photo, a weight or something else was entered before the date was changed -->
+    <string name="child_form_due_date_not_saved">With a due date, only the gender and the name are saved. You can add pictures and other details later.</string>
     <string name="child_form_gender">Gender</string>
     <string name="child_form_gender_neutral">Neutral or not specified</string>
     <string name="child_form_gender_missing">Choose one.</string>
     <string name="child_form_reference">Growth curves to compare with</string>
     <string name="child_form_reference_both">Show both</string>
     <string name="child_form_name">Name (optional)</string>
-    <string name="child_form_more">More details</string>
+    <string name="child_form_more">Name, photo and more</string>
     <string name="child_form_less">Fewer details</string>
-    <string name="child_form_birth_weight">Birth weight (optional)</string>
+    <string name="child_form_birth_weight">Birth weight</string>
     <string name="child_form_grams">g</string>
     <string name="child_form_birth_weight_invalid">Enter the weight in grams, e.g. 3400.</string>
+    <!-- Below a weight typed in kilograms, e.g. "3.45". \u00A0 keeps the number and its unit on one line -->
+    <string name="child_form_birth_weight_is">That is %1$s\u00A0g.</string>
+    <string name="child_form_birth_length">Birth length</string>
+    <string name="child_form_centimetres">cm</string>
+    <string name="child_form_birth_length_invalid">Enter the length in cm, e.g. 51.</string>
+    <!-- Below the birth weight and the birth length of a new child -->
+    <string name="child_form_birth_values_later">You can leave these empty and add them later.</string>
     <string name="child_form_sizes">Clothing sizes</string>
     <string name="child_form_sizes_eu">By height, e.g. 68 (EU)</string>
     <string name="child_form_sizes_age">By age, e.g. 3–6 months</string>

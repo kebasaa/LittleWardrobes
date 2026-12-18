@@ -6,7 +6,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.details
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-/** A value of another measurement, or the birth weight. */
+/** A value of another measurement, or of the birth. */
 data class DatedValue(val date: LocalDate, val value: Double)
 
 /**
@@ -78,20 +78,18 @@ fun doubtAbout(quantity: Quantity, value: Double, date: LocalDate, others: List<
  * The doubts about a measurement.
  *
  * @param others the child's other measurements, newest first.
+ * @param birth the weight and length at birth, if the parents entered them.
  */
 fun doubtsAbout(
     details: MeasurementDetails,
     others: List<MeasurementEntity>,
-    birthDate: LocalDate?,
-    birthWeightG: Int?,
+    birth: MeasurementDetails?,
 ): Map<Quantity, Doubt> = buildMap {
+    val entered = others.map { it.details } + listOfNotNull(birth)
     for (quantity in Quantity.entries) {
         val value = quantity.of(details) ?: continue
-        val known = others.mapNotNull { other ->
-            quantity.of(other.details)?.let { DatedValue(other.date, it) }
-        }.toMutableList()
-        if (quantity == Quantity.WEIGHT && birthDate != null && birthWeightG != null) {
-            known += DatedValue(birthDate, birthWeightG / 1000.0)
+        val known = entered.mapNotNull { other ->
+            quantity.of(other)?.let { DatedValue(other.date, it) }
         }
         doubtAbout(quantity, value, details.date, known)?.let { put(quantity, it) }
     }

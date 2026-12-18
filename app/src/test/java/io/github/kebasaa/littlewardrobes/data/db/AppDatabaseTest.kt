@@ -46,6 +46,7 @@ class AppDatabaseTest {
                 name = "Mia",
                 birthDate = day,
                 birthWeightG = 3400,
+                birthLengthCm = 50.5,
                 gender = Gender.GIRL,
                 referenceSex = ReferenceSex.GIRL,
                 photoAssetId = "asset",

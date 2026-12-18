@@ -48,6 +48,7 @@ class ChildRepositoryTest {
         assertNull(child.name)
         assertNull(child.photoAssetId)
         assertNull(child.birthWeightG)
+        assertNull(child.birthLengthCm)
         assertEquals(SizeSystem.EU, child.sizeSystem)
         assertEquals(false, child.fourSeasons)
     }
@@ -60,6 +61,7 @@ class ChildRepositoryTest {
                 gender = Gender.NEUTRAL,
                 name = "Robin",
                 birthWeightG = 3400,
+                birthLengthCm = 50.5,
                 referenceSex = ReferenceSex.GIRL,
                 sizeSystem = SizeSystem.AGE,
                 fourSeasons = true,
@@ -69,6 +71,7 @@ class ChildRepositoryTest {
         val stored = children.child(child.id).first()!!
         assertEquals("Robin", stored.name)
         assertEquals(3400, stored.birthWeightG)
+        assertEquals(50.5, stored.birthLengthCm)
         assertEquals(ReferenceSex.GIRL, stored.referenceSex)
         assertEquals(SizeSystem.AGE, stored.sizeSystem)
         assertEquals(true, stored.fourSeasons)
@@ -110,16 +113,18 @@ class ChildRepositoryTest {
         val child = children.create(details)
         phone.writer.update(phone.tables.children, child.id) { it.copy(name = "Anna") }
 
-        children.update(child.id, before = details, after = details.copy(birthWeightG = 3400))
+        val after = details.copy(birthWeightG = 3400, birthLengthCm = 50.5)
+        children.update(child.id, before = details, after = after)
 
         val stored = children.child(child.id).first()!!
         assertEquals("Anna", stored.name)
         assertEquals(3400, stored.birthWeightG)
+        assertEquals(50.5, stored.birthLengthCm)
     }
 
     @Test
     fun savingCanClearAField() = runTest {
-        val before = details.copy(name = "Anna", birthWeightG = 3400)
+        val before = details.copy(name = "Anna", birthWeightG = 3400, birthLengthCm = 50.5)
         val child = children.create(before)
 
         children.update(child.id, before, details)
@@ -127,6 +132,7 @@ class ChildRepositoryTest {
         val stored = children.child(child.id).first()!!
         assertNull(stored.name)
         assertNull(stored.birthWeightG)
+        assertNull(stored.birthLengthCm)
     }
 
     /** CHD-08: the fixed photo, and back to the newest picture. */

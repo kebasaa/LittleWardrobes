@@ -77,7 +77,7 @@ class GrowthScreenshotTest {
 
     private fun capture(mode: ThemeMode, name: String) {
         runBlocking { app.container.appearanceStore.setThemeMode(mode) }
-        val child = app.addChildWithBirthWeight("Anna").id
+        val child = app.addChildWithBirthWeight("Anna", lengthCm = 50.5).id
         val photos = listOf(app.addPhoto("aa"), app.addPhoto("bb"))
         app.addMeasurement(child, LocalDate.of(2025, 2, 12), height = 54.0, weight = 4.3, head = 37.5)
         app.addMeasurement(child, LocalDate.of(2025, 5, 14), height = 62.5, weight = 6.4, note = "At the check-up")
@@ -87,9 +87,9 @@ class GrowthScreenshotTest {
         app.addSize(child, LocalDate.of(2025, 11, 20), "eu74")
 
         start { scenario ->
-            compose.waitFor(app.chart(Quantity.HEIGHT, AgeRange.ONE_YEAR, values = 4))
+            compose.waitFor(app.chart(Quantity.HEIGHT, AgeRange.ONE_YEAR, values = 5))
             scenario.save("growth-$name")
-            compose.scrollTo(hasText(app.getString(R.string.growth_value_kg, "3.4")))
+            compose.scrollTo(hasText(app.getString(R.string.growth_value_kg, "3.4"), substring = true))
             scenario.save("growth-list-$name")
 
             compose.onNode(hasText(app.getString(R.string.growth_add_measurement)) and hasClickAction()).performClick()

@@ -25,6 +25,7 @@ data class ChildDetails(
     val gender: Gender,
     val name: String? = null,
     val birthWeightG: Int? = null,
+    val birthLengthCm: Double? = null,
     val referenceSex: ReferenceSex = ReferenceSex.BOTH,
     /** A fixed photo, or null for the newest picture (CHD-08). */
     val photoAssetId: String? = null,
@@ -72,6 +73,7 @@ class ChildRepository(
                 name = details.name,
                 birthDate = details.birthDate,
                 birthWeightG = details.birthWeightG,
+                birthLengthCm = details.birthLengthCm,
                 gender = details.gender,
                 referenceSex = details.referenceSex,
                 photoAssetId = details.photoAssetId,
@@ -95,6 +97,7 @@ class ChildRepository(
                 name = merged({ it.name }, child.name),
                 birthDate = merged({ it.birthDate }, child.birthDate),
                 birthWeightG = merged({ it.birthWeightG }, child.birthWeightG),
+                birthLengthCm = merged({ it.birthLengthCm }, child.birthLengthCm),
                 gender = merged({ it.gender }, child.gender),
                 referenceSex = merged({ it.referenceSex }, child.referenceSex),
                 photoAssetId = merged({ it.photoAssetId }, child.photoAssetId),

@@ -6,7 +6,6 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
-import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
 import io.github.kebasaa.littlewardrobes.ui.navigation.OverflowDestination
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyFormRoute
 import kotlinx.serialization.Serializable
@@ -62,7 +61,7 @@ fun NavGraphBuilder.childrenGraph(
     composable<ChildFormRoute> {
         ChildFormScreen(
             onBack = { navController.navigateUp() },
-            onCreated = { childId -> onOpenProfile(ProfileKey(ProfileKind.CHILD, childId)) },
+            onCreated = onOpenProfile,
         )
     }
     composable<ManageChildrenRoute> {

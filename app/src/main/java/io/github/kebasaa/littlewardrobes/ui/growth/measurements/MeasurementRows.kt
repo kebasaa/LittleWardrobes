@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.repo.MeasurementDetails
 import io.github.kebasaa.littlewardrobes.data.repo.MeasurementEntry
 import io.github.kebasaa.littlewardrobes.data.repo.details
 import io.github.kebasaa.littlewardrobes.ui.common.media.MediaGallery
@@ -30,19 +31,10 @@ private const val VALUE_SEPARATOR = " · "
 @Composable
 internal fun MeasurementRow(entry: MeasurementEntry, birthDate: LocalDate?, onClick: () -> Unit) {
     val details = entry.measurement.details
-    val values = Quantity.entries.mapNotNull { quantity -> quantity.of(details)?.let { quantity to it } }
-    val shown = values.map { (quantity, value) ->
-        val text = valueText(quantity, value)
-        // The unit tells height and weight apart, but not height and head circumference.
-        if (quantity == Quantity.HEAD) stringResource(R.string.growth_head_short, text) else text
-    }
-    val spoken = values.map { (quantity, value) ->
-        stringResource(R.string.growth_value_description, stringResource(quantity.label), valueText(quantity, value))
-    }
     Column(Modifier.fillMaxWidth()) {
         HistoryRow(
-            headline = if (shown.isEmpty()) stringResource(R.string.growth_no_value) else shown.joinToString(VALUE_SEPARATOR),
-            spokenHeadline = if (spoken.isEmpty()) stringResource(R.string.growth_no_value) else spoken.joinToString(", "),
+            headline = shownValues(details),
+            spokenHeadline = spokenValues(details),
             detail = dateAndAge(details.date, birthDate),
             note = details.note,
             onClickLabel = stringResource(R.string.growth_open),
@@ -58,28 +50,47 @@ internal fun MeasurementRow(entry: MeasurementEntry, birthDate: LocalDate?, onCl
 }
 
 /**
- * The birth weight as the first entry of the history (GRO-01). It is no measurement but belongs to
- * the profile, which [onClick] opens.
+ * The length and weight at birth as the first entry of the history (GRO-01). They are no measurement
+ * but belong to the profile, which [onClick] opens.
+ *
+ * @param birth from `ChildEntity.birthDetails`.
  */
 @Composable
-internal fun BirthWeightRow(birthWeightG: Int, birthDate: LocalDate, onClick: () -> Unit) {
-    val weight = valueText(Quantity.WEIGHT, birthWeightG / 1000.0)
+internal fun BirthRow(birth: MeasurementDetails, onClick: () -> Unit) {
     HistoryRow(
-        headline = weight,
-        spokenHeadline = stringResource(
-            R.string.growth_value_description,
-            stringResource(R.string.growth_birth_weight),
-            weight,
-        ),
+        headline = shownValues(birth),
+        spokenHeadline = spokenValues(birth),
         detail = stringResource(
             R.string.growth_date_age,
-            formatDate(birthDate),
-            stringResource(R.string.growth_birth_weight),
+            formatDate(birth.date),
+            stringResource(R.string.growth_at_birth),
         ),
-        note = null,
         onClickLabel = stringResource(R.string.growth_open_profile),
         onClick = onClick,
     )
+}
+
+private fun valuesOf(details: MeasurementDetails): List<Pair<Quantity, Double>> =
+    Quantity.entries.mapNotNull { quantity -> quantity.of(details)?.let { quantity to it } }
+
+/** "68.5 cm · 7.9 kg" */
+@Composable
+private fun shownValues(details: MeasurementDetails): String {
+    val values = valuesOf(details).map { (quantity, value) ->
+        val text = valueText(quantity, value)
+        // The unit tells height and weight apart, but not height and head circumference.
+        if (quantity == Quantity.HEAD) stringResource(R.string.growth_head_short, text) else text
+    }
+    return if (values.isEmpty()) stringResource(R.string.growth_no_value) else values.joinToString(VALUE_SEPARATOR)
+}
+
+/** "Height 68.5 cm, Weight 7.9 kg" */
+@Composable
+private fun spokenValues(details: MeasurementDetails): String {
+    val values = valuesOf(details).map { (quantity, value) ->
+        stringResource(R.string.growth_value_description, stringResource(quantity.label), valueText(quantity, value))
+    }
+    return if (values.isEmpty()) stringResource(R.string.growth_no_value) else values.joinToString(", ")
 }
 
 /**

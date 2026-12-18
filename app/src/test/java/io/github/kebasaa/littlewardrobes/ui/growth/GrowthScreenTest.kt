@@ -19,6 +19,8 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.db.Gender
+import io.github.kebasaa.littlewardrobes.data.repo.ChildDetails
 import io.github.kebasaa.littlewardrobes.data.repo.MeasurementDetails
 import io.github.kebasaa.littlewardrobes.data.repo.details
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
@@ -176,6 +178,33 @@ class GrowthScreenTest {
             assertNotShown(hasText(text(R.string.growth_empty_title)))
             compose.scrollToAndClick(hasText(kg("3.4")))
             compose.waitFor(hasText(text(R.string.child_form_title_edit))).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun theBirthLengthAndWeightAreOneEntryAfterTheMeasurements() {
+        val anna = app.addChildWithBirthWeight("Anna", lengthCm = 50.5).id
+        app.addMeasurement(anna, day, height = 68.5)
+        start {
+            val atBirth = text(R.string.growth_at_birth)
+            val birthDay = text(R.string.growth_date_age, formatDate(LocalDate.of(2025, 1, 10)), atBirth)
+            compose.scrollTo(hasText("${cm("50.5")} · ${kg("3.4")}") and hasText(birthDay)).assertIsDisplayed()
+            compose.scrollTo(hasText(cm("68.5")) and hasClickAction())
+            // They are not stored as a measurement.
+            assertEquals(listOf(68.5), saved(anna).map { it.heightCm })
+        }
+    }
+
+    @Test
+    fun aBirthLengthAloneIsEnoughForTheHistory() {
+        runBlocking {
+            app.container.children.create(
+                ChildDetails(birthDate = LocalDate.of(2025, 1, 10), gender = Gender.GIRL, birthLengthCm = 49.0),
+            )
+        }
+        start {
+            compose.scrollTo(hasText(cm("49")) and hasClickAction()).assertIsDisplayed()
+            assertNotShown(hasText(text(R.string.growth_empty_title)))
         }
     }
 

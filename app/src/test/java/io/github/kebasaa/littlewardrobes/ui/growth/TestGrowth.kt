@@ -25,9 +25,15 @@ import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 
 /** Born on 10 January 2025 with 3400 g. */
-fun LittleWardrobesApp.addChildWithBirthWeight(name: String): ChildEntity = runBlocking {
+fun LittleWardrobesApp.addChildWithBirthWeight(name: String, lengthCm: Double? = null): ChildEntity = runBlocking {
     container.children.create(
-        ChildDetails(birthDate = LocalDate.of(2025, 1, 10), gender = Gender.GIRL, name = name, birthWeightG = 3400),
+        ChildDetails(
+            birthDate = LocalDate.of(2025, 1, 10),
+            gender = Gender.GIRL,
+            name = name,
+            birthWeightG = 3400,
+            birthLengthCm = lengthCm,
+        ),
     )
 }
 

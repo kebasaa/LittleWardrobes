@@ -26,6 +26,7 @@ data class ChildEntity(
     /** Null only for an expected baby. */
     val birthDate: LocalDate? = null,
     val birthWeightG: Int? = null,
+    val birthLengthCm: Double? = null,
     val gender: Gender = Gender.NEUTRAL,
     /** Only used if [gender] is NEUTRAL. */
     val referenceSex: ReferenceSex = ReferenceSex.BOTH,

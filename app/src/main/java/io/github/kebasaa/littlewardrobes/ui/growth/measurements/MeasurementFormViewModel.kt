@@ -136,7 +136,7 @@ class MeasurementFormViewModel(
     /** What to ask about the numbers in the form. */
     fun doubts(): Map<Quantity, Doubt> {
         val form = form ?: return emptyMap()
-        return doubtsAbout(form.details, others, child?.birthDate, child?.birthWeightG)
+        return doubtsAbout(form.details, others, child?.birthDetails)
     }
 
     fun save() {

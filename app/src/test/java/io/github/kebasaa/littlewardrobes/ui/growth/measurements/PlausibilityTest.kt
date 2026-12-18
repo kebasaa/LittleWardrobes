@@ -1,5 +1,6 @@
 package io.github.kebasaa.littlewardrobes.ui.growth.measurements
 
+import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.MeasurementEntity
 import io.github.kebasaa.littlewardrobes.data.repo.MeasurementDetails
 import java.time.LocalDate
@@ -65,17 +66,42 @@ class PlausibilityTest {
     @Test
     fun theBirthWeightCountsAsAWeight() {
         val details = MeasurementDetails(day, heightCm = 50.0, weightKg = 34.0)
-        val birth = day.minusDays(7)
+        val birth = MeasurementDetails(day.minusDays(7), weightKg = 3.4)
 
         assertEquals(
-            mapOf(Quantity.WEIGHT to Doubt.MoreThan(DatedValue(birth, 3.4))),
-            doubtsAbout(details, emptyList(), birth, birthWeightG = 3400),
+            mapOf(Quantity.WEIGHT to Doubt.MoreThan(DatedValue(birth.date, 3.4))),
+            doubtsAbout(details, emptyList(), birth),
         )
         // A measurement without the value says nothing about it.
         val other = MeasurementEntity("m", childId = "anna", date = day.minusDays(1), heightCm = 49.5)
         assertEquals(
             emptyMap<Quantity, Doubt>(),
-            doubtsAbout(details.copy(weightKg = 3.5), listOf(other), birth, birthWeightG = 3400),
+            doubtsAbout(details.copy(weightKg = 3.5), listOf(other), birth),
         )
+    }
+
+    @Test
+    fun theBirthLengthCountsAsAHeight() {
+        val birth = MeasurementDetails(day.minusDays(30), heightCm = 50.5)
+        val details = MeasurementDetails(day, heightCm = 45.0)
+
+        assertEquals(
+            mapOf(Quantity.HEIGHT to Doubt.LessThan(DatedValue(birth.date, 50.5))),
+            doubtsAbout(details, emptyList(), birth),
+        )
+        assertEquals(emptyMap<Quantity, Doubt>(), doubtsAbout(details.copy(heightCm = 54.0), emptyList(), birth))
+        // Only as long as no measurement lies in between.
+        val other = MeasurementEntity("m", childId = "anna", date = day.minusDays(10), heightCm = 45.5)
+        assertEquals(emptyMap<Quantity, Doubt>(), doubtsAbout(details, listOf(other), birth))
+    }
+
+    @Test
+    fun onlyWhatWasEnteredAboutTheBirthIsKnown() {
+        val birth = LocalDate.of(2026, 10, 4)
+        val child = ChildEntity("anna", birthDate = birth, birthWeightG = 3400, birthLengthCm = 50.5)
+        assertEquals(MeasurementDetails(birth, heightCm = 50.5, weightKg = 3.4), child.birthDetails)
+        assertEquals(MeasurementDetails(birth, weightKg = 3.4), child.copy(birthLengthCm = null).birthDetails)
+        assertNull(child.copy(birthLengthCm = null, birthWeightG = null).birthDetails)
+        assertNull(child.copy(birthDate = null).birthDetails)
     }
 }

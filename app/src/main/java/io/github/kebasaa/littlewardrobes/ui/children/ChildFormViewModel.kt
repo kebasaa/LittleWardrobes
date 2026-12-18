@@ -1,6 +1,7 @@
 package io.github.kebasaa.littlewardrobes.ui.children
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -22,6 +23,12 @@ import io.github.kebasaa.littlewardrobes.data.db.ReferenceSex
 import io.github.kebasaa.littlewardrobes.data.db.SizeSystem
 import io.github.kebasaa.littlewardrobes.data.repo.ChildDetails
 import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
+import io.github.kebasaa.littlewardrobes.data.repo.PregnancyDetails
+import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
+import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
+import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
+import io.github.kebasaa.littlewardrobes.domain.pregnancy.PREGNANCY_DAYS
+import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,33 +41,53 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** What is in the form. Only the date of birth and the gender have to be filled in. */
+/** Later than that after today, a due date is probably a typing error. A little more than a whole pregnancy. */
+private const val LATEST_DUE_DATE_DAYS = PREGNANCY_DAYS + 20
+
+/**
+ * What is in the form. Only the date of birth and the gender have to be filled in.
+ *
+ * For a new child, a [birthDate] in the future is the due date (CHD-09), and the form then creates a
+ * pregnancy. What a pregnancy has no place for is not shown meanwhile, but stays in here, in case the
+ * date is changed back. Today counts as born.
+ */
 @Serializable
 data class ChildForm(
     val name: String = "",
     @Serializable(with = LocalDateSerializer::class) val birthDate: LocalDate? = null,
     val gender: Gender? = null,
     val referenceSex: ReferenceSex = ReferenceSex.BOTH,
-    /** In grams, as typed. */
-    val birthWeight: String = "",
+    val birth: BirthValues = BirthValues(),
     val photoAssetId: String? = null,
     val sizeSystem: SizeSystem = SizeSystem.EU,
     val fourSeasons: Boolean = false,
 ) {
-    fun isBirthDateValid(today: LocalDate): Boolean = birthDate != null && !birthDate.isAfter(today)
+    fun isInFuture(today: LocalDate): Boolean = birthDate != null && birthDate.isAfter(today)
 
-    /** Only catches typing errors, such as kilograms. */
-    val isBirthWeightValid: Boolean get() = birthWeight.isBlank() || birthWeight.trim().toIntOrNull() in 200..9_999
+    /** Nobody can be expecting a baby for that date yet. Asked about, but never refused. */
+    fun isTooFarAhead(today: LocalDate): Boolean = isInFuture(today.plusDays(LATEST_DUE_DATE_DAYS))
 
-    /** What to save; null as long as something is missing or wrong. */
+    /** The two that have to be filled in are, with a birth that has happened. */
+    fun hasRequired(today: LocalDate): Boolean = birthDate != null && !isInFuture(today) && gender != null
+
+    /** Something was entered that [toPregnancyDetails] leaves out. */
+    val hasMoreThanAPregnancy: Boolean
+        get() = this != ChildForm(name = name, birthDate = birthDate, gender = gender)
+
+    /** The pregnancy to save if the date is the due date. Its baby has the [gender], if it is known. */
+    fun toPregnancyDetails(): PregnancyDetails =
+        PregnancyDetails(dueDate = birthDate, names = listOf(name.trim().ifEmpty { null }))
+
+    /** The child to save; null as long as something is missing or wrong. */
     fun toDetails(today: LocalDate): ChildDetails? {
         if (birthDate == null || gender == null) return null
-        if (!isBirthDateValid(today) || !isBirthWeightValid) return null
+        if (!hasRequired(today) || !birth.isValid) return null
         return ChildDetails(
             birthDate = birthDate,
             gender = gender,
             name = name.trim().ifEmpty { null },
-            birthWeightG = birthWeight.trim().toIntOrNull(),
+            birthWeightG = birth.weightG,
+            birthLengthCm = birth.lengthCm,
             referenceSex = referenceSex,
             photoAssetId = photoAssetId,
             sizeSystem = sizeSystem,
@@ -74,12 +101,13 @@ class ChildFormViewModel(
     private val childId: String?,
     private val savedState: SavedStateHandle,
     private val children: ChildRepository,
-    private val today: () -> LocalDate = { LocalDate.now() },
+    private val pregnancies: PregnancyRepository,
 ) : ViewModel() {
 
     /** Where the form ends. */
     sealed interface Result {
-        data class Created(val childId: String) : Result
+        /** A child, or a pregnancy if the date was the due date. */
+        data class Created(val profile: ProfileKey) : Result
 
         /** The changes are saved, the child is archived, or it is no longer there. */
         data object Closed : Result
@@ -98,8 +126,8 @@ class ChildFormViewModel(
     /** Null until the child has been read. Survives a rotation and the end of the process. */
     val form: ChildForm? get() = draft?.form
 
-    /** Set by the first attempt to save: from then on the form says what is missing. */
-    var showErrors: Boolean by mutableStateOf(false)
+    /** How often saving has failed: from the first time on the form says what is missing. */
+    var failedSaves: Int by mutableIntStateOf(0)
         private set
 
     var result: Result? by mutableStateOf(null)
@@ -147,23 +175,40 @@ class ChildFormViewModel(
         savedState[DRAFT] = Json.encodeToString(new)
     }
 
-    fun save() {
+    /**
+     * @param today as the form shows it, so that just after midnight it still saves what it says:
+     *   a birth or a due date.
+     */
+    fun save(today: LocalDate) {
         val current = draft ?: return
         if (saving) return
-        val details = current.form.toDetails(today())
-        if (details == null) {
-            showErrors = true
+        val form = current.form
+        if (childId == null && form.isInFuture(today)) {
+            finish {
+                val genders = listOfNotNull(form.gender)
+                val pregnancy = pregnancies.create(form.toPregnancyDetails(), genders)
+                Result.Created(ProfileKey(ProfileKind.PREGNANCY, pregnancy.id))
+            }
             return
         }
-        saving = true
-        viewModelScope.launch {
-            result = if (childId == null || current.original == null) {
-                Result.Created(children.create(details).id)
+        val details = form.toDetails(today)
+        if (details == null) {
+            failedSaves++
+            return
+        }
+        finish {
+            if (childId == null || current.original == null) {
+                Result.Created(ProfileKey(ProfileKind.CHILD, children.create(details).id))
             } else {
                 children.update(childId, before = current.original, after = details)
                 Result.Closed
             }
         }
+    }
+
+    private fun finish(change: suspend () -> Result) {
+        saving = true
+        launchChange { result = change() }
     }
 
     fun archive() {
@@ -185,6 +230,7 @@ class ChildFormViewModel(
                     childId = savedState.toRoute<ChildFormRoute>().childId,
                     savedState = savedState,
                     children = app.container.children,
+                    pregnancies = app.container.pregnancies,
                 )
             }
         }
@@ -196,7 +242,7 @@ private fun ChildEntity.toForm() = ChildForm(
     birthDate = birthDate,
     gender = gender,
     referenceSex = referenceSex,
-    birthWeight = birthWeightG?.toString().orEmpty(),
+    birth = BirthValues(birthWeightG, birthLengthCm),
     photoAssetId = photoAssetId,
     sizeSystem = sizeSystem,
     fourSeasons = fourSeasons,
@@ -207,6 +253,7 @@ private fun ChildEntity.toDetails(birthDate: LocalDate) = ChildDetails(
     gender = gender,
     name = name,
     birthWeightG = birthWeightG,
+    birthLengthCm = birthLengthCm,
     referenceSex = referenceSex,
     photoAssetId = photoAssetId,
     sizeSystem = sizeSystem,
