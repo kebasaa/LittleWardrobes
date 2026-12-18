@@ -12,6 +12,8 @@ import io.github.kebasaa.littlewardrobes.data.repo.CatalogueRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ClothingSizeRepository
 import io.github.kebasaa.littlewardrobes.data.repo.CurrentProfileStore
+import io.github.kebasaa.littlewardrobes.data.repo.HandDownAnswerStore
+import io.github.kebasaa.littlewardrobes.data.repo.HandDownRepository
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryRepository
 import io.github.kebasaa.littlewardrobes.data.repo.MeasurementRepository
 import io.github.kebasaa.littlewardrobes.data.repo.MilestoneRepository
@@ -128,6 +130,11 @@ class AppContainer(context: Context) {
     /** "Next clothing size", only on this phone; shown by `SizeReminderWorker`. */
     val sizeReminders: SizeReminderRepository by lazy {
         SizeReminderRepository(SizeReminderStore.create(appContext), children, sizeStatus, inventory)
+    }
+
+    /** Clothes of older siblings to suggest for a younger child, and the answers on this phone. */
+    val handDowns: HandDownRepository by lazy {
+        HandDownRepository(database, sizeStatus, sizeSlots, HandDownAnswerStore.create(appContext))
     }
 
     /** What the children reached, and the parents' own milestones. The built-in ones: [milestoneCatalogue]. */

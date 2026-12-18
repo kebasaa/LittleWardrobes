@@ -30,6 +30,7 @@ import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.birthGraph
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.close.ClosePregnancyScreen
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.entry.EntryFormScreen
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.form.PregnancyFormScreen
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.wardrobe.ClosedWardrobeEntry
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.wardrobe.WardrobeCard
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.wardrobe.babyWardrobeGraph
 import io.github.kebasaa.littlewardrobes.ui.settings.pregnancies.PregnancyRecordsScreen
@@ -115,6 +116,7 @@ fun NavGraphBuilder.pregnancyGraph(
                 WardrobeCard(it.pregnancy.id, onOpen = open)
                 BirthCard(it, onOpen = open)
             },
+            end = { ClosedWardrobeEntry(it, onOpen = open) },
         )
     }
     composable<PregnancyFormRoute> { entry ->

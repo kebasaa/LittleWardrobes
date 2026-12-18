@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Suggestions to hand clothes down to a younger child (WP-7.2), and the way to copy or move the wardrobe of a
+     closed pregnancy record. A child is its name or label: "Anna", "Baby 2", "Girl, 3 years". The texts only say
+     what the family has: nothing about a child's size or about who the clothes would suit. -->
+<resources>
+    <!-- A card in the wardrobe of the younger child. %1$s is a size, e.g. 74 or 6–9 months -->
+    <string name="suggestion_title">Hand down size %1$s?</string>
+    <!-- %2$s is the older child, %3$s the size, %4$s the younger child or the expected baby. The answers belong
+         to the last sentence. -->
+    <plurals name="suggestion_text">
+        <item quantity="one">%2$s has %1$d piece of clothing in size %3$s. Would you like to copy or move it to %4$s?</item>
+        <item quantity="other">%2$s has %1$d pieces of clothing in size %3$s. Would you like to copy or move them to %4$s?</item>
+    </plurals>
+    <!-- Not again for this size and these two children -->
+    <string name="suggestion_no">No</string>
+    <!-- Again after two weeks -->
+    <string name="suggestion_later">Later</string>
+    <!-- Opens the selection. Nothing has changed by then. -->
+    <string name="suggestion_yes">Yes, show them</string>
+
+    <!-- At the end of a closed pregnancy record. The parents may have lost this baby (PREG-11): the text names
+         what the button does and nothing else. It asks nothing and suggests nothing, and speaks of no other
+         child. -->
+    <string name="suggestion_closed_wardrobe">Copy or move the wardrobe</string>
+    <!-- With several babies; %1$s is one of them: "Mia" or "Baby 2" -->
+    <string name="suggestion_closed_wardrobe_of">Copy or move the wardrobe: %1$s</string>
+</resources>

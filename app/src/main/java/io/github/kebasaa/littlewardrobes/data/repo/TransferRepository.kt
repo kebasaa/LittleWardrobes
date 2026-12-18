@@ -36,6 +36,8 @@ import kotlinx.coroutines.flow.map
 class CompletedTransfer internal constructor(
     val mode: TransferMode,
     val plan: TransferPlan,
+    /** The ID of its entry in the history. */
+    val historyId: String,
 )
 
 /**
@@ -129,7 +131,7 @@ class TransferRepository(
                 if (mode == TransferMode.MOVE) {
                     plan.lines.forEach { writer.remove(tables.inventoryLines, it.source.id) }
                 }
-                writer.add(
+                val entry = writer.add(
                     tables.inventoryTransfers,
                     InventoryTransferEntity(
                         id = uuidV7(),
@@ -141,7 +143,7 @@ class TransferRepository(
                         lineCount = plan.lines.size,
                     ),
                 )
-                CompletedTransfer(mode, plan)
+                CompletedTransfer(mode, plan, entry.id)
             }
         }
     }

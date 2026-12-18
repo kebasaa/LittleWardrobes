@@ -68,6 +68,8 @@ import io.github.kebasaa.littlewardrobes.ui.pregnancy.entry.valueLines
  * @param onOpen shows the screen of a route.
  * @param cards below the header, while it is on the screen. Extension point: the wardrobe card
  *   and "The baby is born", filled in Navigation.kt.
+ * @param end below everything else on the page, before the disclaimer. Extension point: the wardrobe of a
+ *   closed record, filled in Navigation.kt.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,6 +80,7 @@ internal fun PregnancyScreen(
     navigationIcon: @Composable () -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
     cards: @Composable ColumnScope.(PregnancyProfile) -> Unit = {},
+    end: @Composable (PregnancyProfile) -> Unit = {},
     viewModel: PregnancyViewModel =
         viewModel(key = "pregnancy:$pregnancyId", factory = PregnancyViewModel.factory(pregnancyId)),
 ) {
@@ -113,6 +116,7 @@ internal fun PregnancyScreen(
                 onChoosePhoto = viewModel::choosePhoto,
                 onReopen = viewModel::reopen,
                 cards = cards,
+                end = end,
             )
             // Not on a record that is closed: it is there to be looked at.
             if (state.entries.isNotEmpty() && state.profile.isOngoing) {
@@ -138,6 +142,7 @@ private fun PregnancyContent(
     onChoosePhoto: (babyNumber: Int, assetId: String?) -> Unit,
     onReopen: () -> Unit,
     cards: @Composable ColumnScope.(PregnancyProfile) -> Unit,
+    end: @Composable (PregnancyProfile) -> Unit,
 ) {
     val profile = state.profile
     val resources = LocalResources.current
@@ -177,6 +182,7 @@ private fun PregnancyContent(
                 }
             }
         }
+        item(key = "end") { end(profile) }
         item(key = "disclaimer") { PregnancyDisclaimer(Modifier.padding(16.dp)) }
     }
 }

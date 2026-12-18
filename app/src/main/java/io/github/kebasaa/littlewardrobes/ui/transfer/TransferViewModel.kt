@@ -18,6 +18,7 @@ import io.github.kebasaa.littlewardrobes.data.db.TransferMode
 import io.github.kebasaa.littlewardrobes.data.repo.ChildProfile
 import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.CompletedTransfer
+import io.github.kebasaa.littlewardrobes.data.repo.HandDownRepository
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryRepository
 import io.github.kebasaa.littlewardrobes.data.repo.TransferRepository
 import io.github.kebasaa.littlewardrobes.domain.transfer.LineFilter
@@ -83,6 +84,7 @@ internal class TransferViewModel(
     private val route: TransferRoute,
     private val savedState: SavedStateHandle,
     private val transfers: TransferRepository,
+    private val handDowns: HandDownRepository,
     inventory: InventoryRepository,
     children: ChildRepository,
     slots: Deferred<SizeSlots>,
@@ -242,7 +244,10 @@ internal class TransferViewModel(
         val done = finished ?: return
         if (done.isUndone || isUndoing) return
         isUndoing = true
-        launchChange { finished = done.copy(isUndone = true, leftAlone = transfers.undo(done.transfer)) }
+        launchChange {
+            finished = done.copy(isUndone = true, leftAlone = transfers.undo(done.transfer))
+            handDowns.onUndone(done.transfer)
+        }
     }
 
     companion object {
@@ -260,6 +265,7 @@ internal class TransferViewModel(
                     route = route,
                     savedState = createSavedStateHandle(),
                     transfers = container.transfers,
+                    handDowns = container.handDowns,
                     inventory = container.inventory,
                     children = container.children,
                     slots = container.sizeSlots,

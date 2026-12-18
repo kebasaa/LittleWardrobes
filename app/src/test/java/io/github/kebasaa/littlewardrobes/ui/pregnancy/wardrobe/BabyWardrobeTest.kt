@@ -244,7 +244,10 @@ class BabyWardrobeTest {
         }
     }
 
-    /** PREG-11: hidden with the closed record, which does not invite to prepare one either. */
+    /**
+     * PREG-11: hidden with the closed record, which does not invite to prepare one either. It can only be
+     * copied or moved from there (ClosedWardrobeTest).
+     */
     @Test
     fun aClosedRecordHidesTheWardrobeAndReopeningBringsItBack() {
         app.addChild("Anna")
@@ -258,7 +261,9 @@ class BabyWardrobeTest {
             compose.waitFor(button(R.string.pregnancy_settings_records)).performScrollTo().performClick()
             compose.waitFor(button(R.string.pregnancy_closed)).performClick()
             compose.waitFor(button(R.string.pregnancy_reopen))
-            assertNotShown(hasText(text(R.string.pregnancy_wardrobe), substring = true, ignoreCase = true))
+            assertNotShown(button(R.string.pregnancy_wardrobe))
+            assertNotShown(button(R.string.pregnancy_wardrobe_prepare))
+            assertNotShown(hasText(needed(4)))
 
             compose.onNode(button(R.string.pregnancy_reopen)).performClick()
             compose.waitFor(hasText(needed(4)) and hasClickAction()).assertIsDisplayed()
