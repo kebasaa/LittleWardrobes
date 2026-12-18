@@ -19,7 +19,7 @@ import io.github.kebasaa.littlewardrobes.domain.prediction.SizeBasis
 import io.github.kebasaa.littlewardrobes.domain.prediction.SizeHistory
 import io.github.kebasaa.littlewardrobes.domain.prediction.SizePrediction
 import io.github.kebasaa.littlewardrobes.domain.prediction.SizePredictor
-import io.github.kebasaa.littlewardrobes.domain.transfer.isNeutralTogether
+import io.github.kebasaa.littlewardrobes.domain.transfer.NeutralMark
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlot
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
@@ -229,6 +229,8 @@ class SizeRepository(
                 val wanted = line.missingCount
                 if (line.sync.deletedAt != null || wanted == 0) continue
 
+                // Only the wish moves, not the pieces. It is neutral if all of them are.
+                val wish = if (line.neutralMark.coversAll(line.haveCount)) NeutralMark.All else NeutralMark.None
                 val existing = lineDao.findLive(line.itemId, to, line.season)
                 if (existing == null) {
                     added += writer.add(
@@ -242,17 +244,14 @@ class SizeRepository(
                             haveCount = 0,
                             wantCount = wanted,
                             note = line.note,
-                            isNeutral = line.isNeutral,
-                        ),
+                        ).withMark(wish),
                     ).id
                 } else {
                     edit(existing) {
                         it.copy(
                             wantCount = maxOf(it.wantCount, wanted),
                             note = joinedNotes(it.note, line.note),
-                            // Only the wish moves, not the pieces.
-                            isNeutral = isNeutralTogether(it.isNeutral, it.haveCount, line.isNeutral, otherHave = 0),
-                        )
+                        ).withMark(it.neutralMark.together(it.haveCount, wish, otherHave = 0))
                     }
                 }
                 if (line.haveCount > 0) {
@@ -282,11 +281,12 @@ class SizeRepository(
                     now.copy(
                         wantCount = if (now.wantCount == edit.after.wantCount) edit.before.wantCount else now.wantCount,
                         note = if (now.note == edit.after.note) edit.before.note else now.note,
+                    ).withMark(
                         // Only a merge changes the mark, and that is taken back.
-                        isNeutral = if (edit.before.isNeutral == edit.after.isNeutral) {
-                            now.isNeutral
+                        if (edit.before.neutralMark == edit.after.neutralMark) {
+                            now.neutralMark
                         } else {
-                            edit.before.isNeutral
+                            edit.before.neutralMark
                         },
                     )
                 }

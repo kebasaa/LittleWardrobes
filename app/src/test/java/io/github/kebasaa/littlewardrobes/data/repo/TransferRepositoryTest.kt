@@ -10,6 +10,7 @@ import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntity
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.db.TransferMode
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
+import io.github.kebasaa.littlewardrobes.domain.transfer.NeutralMark
 import io.github.kebasaa.littlewardrobes.domain.transfer.Wardrobe
 import io.github.kebasaa.littlewardrobes.reference.inventory.CatalogueItem
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogueLoader
@@ -293,16 +294,61 @@ class TransferRepositoryTest {
         val cardigans = add(ANNA, cardigan, 1, 1)
         val bensCardigans = add(BEN, cardigan, 3, 3)
         catalogue.setNeutral(listOf(shirt, bensCardigans), true)
-        suspend fun marks(childId: String) = wardrobe(childId).lines.map { it.have to it.isNeutral }.toSet()
+        suspend fun marks(childId: String) =
+            wardrobe(childId).lines.map { it.have to it.neutral.piecesOf(it.have) }.toSet()
         val annasBefore = marks(ANNA)
 
         val done = move(shirt, cardigans)
-        // Anna's cardigan was not neutral, so the four together are not either.
-        assertEquals(setOf(2 to true, 4 to false), marks(BEN))
+        // Anna's cardigan was not neutral, so three of the four together are.
+        assertEquals(setOf(2 to 2, 4 to 3), marks(BEN))
 
         assertEquals(0, transfers.undo(done))
-        assertEquals(setOf(3 to true), marks(BEN))
+        assertEquals(setOf(3 to 3), marks(BEN))
         assertEquals(annasBefore, marks(ANNA))
+    }
+
+    /** XFER-08: from a girl to a boy. */
+    @Test
+    fun onlyTheNeutralPiecesAreMovedAndTheOthersStay() = runTest {
+        val shirt = add(ANNA, tShirt, 4, 6, note = "Small print")
+        val cardigans = add(ANNA, cardigan, 1, 1)
+        catalogue.setNeutralPieces(shirt, 3)
+        catalogue.setNeutral(listOf(cardigans), true)
+        val annasBefore = wardrobe(ANNA)
+        suspend fun moveNeutral() = checkNotNull(
+            transfers.transfer(ANNA, BEN, setOf(shirt, cardigans), TransferMode.MOVE, neutralOnly = true),
+        )
+
+        val done = moveNeutral()
+        assertEquals(listOf(Triple(1, 3, "Small print")), counts(ANNA))
+        assertEquals(listOf(NeutralMark.None), wardrobe(ANNA).lines.map { it.neutral })
+        assertEquals(setOf(Triple(3, 6, "Small print"), Triple(1, 1, null)), counts(BEN).toSet())
+        assertEquals(setOf(NeutralMark.All), wardrobe(BEN).lines.map { it.neutral }.toSet())
+
+        assertEquals(0, transfers.undo(done))
+        assertEquals(annasBefore, wardrobe(ANNA))
+        assertEquals(emptyList<Triple<Int, Int, String?>>(), counts(BEN))
+
+        // What stayed was changed since: then the shirts are left where they are.
+        val again = moveNeutral()
+        inventory.changeHave(shirt, 1)
+        assertEquals(1, transfers.undo(again))
+        assertEquals(setOf(Triple(2, 3, "Small print"), Triple(1, 1, null)), counts(ANNA).toSet())
+        assertEquals(listOf(Triple(3, 6, "Small print")), counts(BEN))
+    }
+
+    @Test
+    fun copyingTheNeutralPiecesLeavesTheOriginalUnchanged() = runTest {
+        val shirt = add(ANNA, tShirt, 4, 6)
+        catalogue.setNeutralPieces(shirt, 3)
+        val before = wardrobe(ANNA)
+        val done = checkNotNull(transfers.transfer(ANNA, BEN, setOf(shirt), TransferMode.COPY, neutralOnly = true))
+        assertEquals(before, wardrobe(ANNA))
+        assertEquals(listOf(Triple(3, 6, null)), counts(BEN))
+
+        assertEquals(0, transfers.undo(done))
+        assertEquals(before, wardrobe(ANNA))
+        assertEquals(emptyList<Triple<Int, Int, String?>>(), counts(BEN))
     }
 
     @Test

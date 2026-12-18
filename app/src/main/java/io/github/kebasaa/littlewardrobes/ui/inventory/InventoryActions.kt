@@ -70,7 +70,7 @@ internal fun InventoryLinks.lineActions(
     listOfNotNull(
         editAction(line) ?: customise?.let { InventoryAction(R.string.customise_rename) { it.askName(line.item) } },
         customise?.let { InventoryAction(noteLabel(line.line.note)) { it.askLineNote(line) } },
-        neutralAction(if (canBeNeutral && line.line.sizeKey != null) listOf(line) else emptyList()),
+        if (canBeNeutral && line.line.sizeKey != null) neutralAction(line) else null,
         onTransfer?.let { open ->
             InventoryAction(R.string.inventory_transfer) {
                 open(TransferRoute(fromChildId = line.line.childId, lineId = line.line.id))
@@ -87,6 +87,14 @@ private fun InventoryLinks.editAction(line: InventoryLineDetails): InventoryActi
     return InventoryAction(R.string.customise_edit) {
         open(OwnItemRoute(line.line.childId, sizeKey, season?.name, itemId = line.line.itemId))
     }
+}
+
+/** As below, for one line. With several pieces the parents are asked how many of them are neutral. */
+private fun InventoryLinks.neutralAction(line: InventoryLineDetails): InventoryAction? {
+    val customise = customise ?: return null
+    if (line.line.haveCount < 2) return neutralAction(listOf(line))
+    val label = if (line.line.isNeutral) R.string.suggestion_neutral_change else R.string.suggestion_neutral_mark
+    return InventoryAction(label) { customise.askNeutral(line) }
 }
 
 /**

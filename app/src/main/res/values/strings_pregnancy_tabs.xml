@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Growth and Milestones of a pregnancy. Neutral like strings_pregnancy.xml: the app assesses no value
-     (PREG-12), expects none and names no ages (PREG-11). -->
+     (PREG-12) and expects none (PREG-11). The texts about the curves only say what they are. -->
 <resources>
     <!-- Growth: the values from check-ups -->
     <string name="pregnancy_growth_empty_title">No measurements yet</string>
@@ -10,7 +10,14 @@
     <!-- TalkBack, in place of the chart. %1$s is e.g. "Estimated weight" -->
     <string name="pregnancy_growth_chart">%1$s by week of pregnancy. The values are listed below the chart.</string>
     <string name="pregnancy_growth_no_due_date">With a due date, these values are also shown as a chart.</string>
-    <string name="pregnancy_growth_curves_later">The growth curves to compare with start at birth.</string>
+    <!-- At the end of a line: "P2.5" is the 2.5th percentile -->
+    <string name="pregnancy_growth_line">P%1$s</string>
+    <!-- Below the chart, one after the other: what the lines are, two additions for some charts, and a last sentence -->
+    <string name="pregnancy_growth_lines">Lines: WHO fetal growth charts for weeks 14 to 40, 2.5th, 10th, 50th, 90th and 97.5th percentile.</string>
+    <string name="pregnancy_growth_lines_biparietal">They were measured from the outer to the inner edge of the skull; your clinic may measure differently.</string>
+    <string name="pregnancy_growth_lines_one_baby">They are from pregnancies with one baby.</string>
+    <string name="pregnancy_growth_lines_information">For information only. Your midwife or doctor can tell you what the values mean.</string>
+    <string name="pregnancy_growth_no_curves">There are no growth curves for this value.</string>
 
     <!-- Milestones: the greyed-out list -->
     <string name="pregnancy_milestones_hint">These are for after the birth. You can record them here then.</string>

@@ -8,6 +8,7 @@ import io.github.kebasaa.littlewardrobes.data.db.InventorySection
 import io.github.kebasaa.littlewardrobes.data.db.SyncedTables
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
+import io.github.kebasaa.littlewardrobes.domain.transfer.NeutralMark
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import kotlinx.coroutines.flow.Flow
@@ -16,6 +17,13 @@ import kotlinx.coroutines.flow.map
 
 /** How many pieces are still needed (INV-06). Having more than wanted needs nothing. */
 val InventoryLineEntity.missingCount: Int get() = (wantCount - haveCount).coerceAtLeast(0)
+
+/** The neutral mark (XFER-08). */
+val InventoryLineEntity.neutralMark: NeutralMark
+    get() = if (isNeutral) NeutralMark(isMarked = true, count = neutralCount) else NeutralMark.None
+
+internal fun InventoryLineEntity.withMark(mark: NeutralMark): InventoryLineEntity =
+    copy(isNeutral = mark.isMarked, neutralCount = mark.count)
 
 /**
  * What a child has and what is wanted (work_plan.md B3): the lines of the clothing and the

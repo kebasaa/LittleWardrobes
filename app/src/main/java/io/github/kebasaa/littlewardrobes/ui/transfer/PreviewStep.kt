@@ -42,6 +42,8 @@ import io.github.kebasaa.littlewardrobes.ui.inventory.components.ItemIllustratio
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.NoteText
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.itemName
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.labelRes
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.neutralLabel
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.neutralOnlyText
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.sizeLabel
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.Subject
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.subjectName
@@ -246,7 +248,11 @@ private fun ChangeRow(change: LineChange, source: InventoryLineDetails?, receive
             if (nameThere != name) SmallText(stringResource(R.string.transfer_other_name, nameThere, receiver))
             if (place != null) SmallText(place)
             if (change.before != null) MergedCounts(change, receiver)
-            if (change.after.isNeutral) SmallText(stringResource(R.string.suggestion_neutral))
+            change.rest?.let { rest ->
+                val neutral = change.source.have
+                SmallText(neutralOnlyText(neutral, have = neutral + rest.after.have))
+            }
+            neutralLabel(change.after.neutral, change.after.have)?.let { SmallText(it) }
             change.after.note?.takeIf { it.isNotBlank() }?.let { NoteText(it) }
         }
         if (change.before == null) {

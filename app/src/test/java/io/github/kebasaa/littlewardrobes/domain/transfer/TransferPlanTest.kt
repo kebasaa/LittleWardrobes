@@ -172,32 +172,72 @@ class TransferPlanTest {
         val bensShirt = item(BEN, bensTops, "shirt")
         val bensLine = line(bensShirt, 1, 1)
 
-        fun isNeutralAfter(annas: Boolean, bens: Boolean?): Boolean {
-            val source = anna.copy(lines = listOf(shirt68.copy(isNeutral = annas)))
-            val lines = if (bens == null) emptyList() else listOf(bensLine.copy(isNeutral = bens))
+        fun after(annas: NeutralMark, bens: NeutralMark?): NeutralMark {
+            val source = anna.copy(lines = listOf(shirt68.copy(neutral = annas)))
+            val lines = if (bens == null) emptyList() else listOf(bensLine.copy(neutral = bens))
             val target = Wardrobe(BEN, listOf(bensTops), listOf(bensShirt), lines)
-            return planTransfer(source, setOf(shirt68.id), target).lines.single().after.isNeutral
+            return planTransfer(source, setOf(shirt68.id), target).lines.single().after.neutral
         }
 
-        assertTrue(isNeutralAfter(annas = true, bens = null))
-        assertFalse(isNeutralAfter(annas = false, bens = null))
-        assertTrue(isNeutralAfter(annas = true, bens = true))
-        assertFalse(isNeutralAfter(annas = true, bens = false))
-        assertFalse(isNeutralAfter(annas = false, bens = true))
+        assertEquals(NeutralMark.All, after(annas = NeutralMark.All, bens = null))
+        assertEquals(NeutralMark.None, after(annas = NeutralMark.None, bens = null))
+        assertEquals(some(1), after(annas = some(1), bens = null))
+        // Two of Anna's and one of Ben's.
+        assertEquals(NeutralMark.All, after(annas = NeutralMark.All, bens = NeutralMark.All))
+        assertEquals(some(2), after(annas = NeutralMark.All, bens = NeutralMark.None))
+        assertEquals(some(1), after(annas = NeutralMark.None, bens = NeutralMark.All))
+        assertEquals(some(2), after(annas = some(1), bens = NeutralMark.All))
     }
 
     @Test
-    fun aMergedLineIsNeutralOnlyIfAllItsPiecesAre() {
-        for (isNeutral in listOf(true, false)) {
-            assertTrue(isNeutralTogether(true, 2, true, 3))
-            assertFalse(isNeutralTogether(isNeutral, 2, !isNeutral, 3))
+    fun theNeutralPiecesOfMergedLinesAreAddedUp() {
+        val marks = listOf(NeutralMark.All, NeutralMark.None)
+        for (mark in marks) {
+            val other = marks.first { it != mark }
+            assertEquals(mark, mark.together(2, mark, 3))
             // Without a piece a line does not count.
-            assertEquals(isNeutral, isNeutralTogether(isNeutral, 2, !isNeutral, 0))
-            assertEquals(isNeutral, isNeutralTogether(!isNeutral, 0, isNeutral, 2))
+            assertEquals(mark, mark.together(2, other, 0))
+            assertEquals(mark, other.together(0, mark, 2))
             // Two wishes.
-            assertFalse(isNeutralTogether(isNeutral, 0, !isNeutral, 0))
+            assertEquals(mark, mark.together(0, mark, 0))
+            assertEquals(NeutralMark.None, mark.together(0, other, 0))
         }
+        assertEquals(some(2), NeutralMark.All.together(2, NeutralMark.None, 3))
+        assertEquals(some(3), some(1).together(2, some(2), 3))
     }
+
+    @Test
+    fun theNeutralMarkKnowsHowManyPiecesItMeans() {
+        assertEquals(listOf(0, 4, 3), listOf(NeutralMark.None, NeutralMark.All, some(3)).map { it.piecesOf(4) })
+        // Fewer than when it was marked.
+        assertEquals(2, some(3).piecesOf(2))
+        assertTrue(some(3).coversAll(2))
+        assertFalse(some(3).coversAll(4))
+        assertEquals(NeutralMark.None, NeutralMark.of(0, have = 4))
+        assertEquals(some(3), NeutralMark.of(3, have = 4))
+        assertEquals(NeutralMark.All, NeutralMark.of(4, have = 4))
+    }
+
+    /** From a girl to a boy: the others stay, and so many fewer are needed. */
+    @Test
+    fun onlyTheNeutralPiecesCanBeTaken() {
+        val sleepsuits = sleepsuit68.copy(neutral = some(3))
+        val cardigans = cardigan68Winter.copy(neutral = NeutralMark.All)
+        val source = anna.copy(lines = listOf(shirt68, sleepsuits, cardigans))
+        val target = Wardrobe(BEN, emptyList(), emptyList(), emptyList())
+        val changes = planTransfer(source, source.lines.map { it.id }.toSet(), target, neutralOnly = true)
+            .lines.associateBy { it.source.id }
+
+        val change = changes.getValue(sleepsuits.id)
+        assertEquals(sleepsuits.copy(have = 3, neutral = NeutralMark.All), change.source)
+        assertEquals(Triple(3, 6, NeutralMark.All), Triple(change.after.have, change.after.want, change.after.neutral))
+        assertEquals(Change(sleepsuits, sleepsuits.copy(have = 1, want = 3, neutral = NeutralMark.None)), change.rest)
+        // Whole lines: with neutral pieces only, and with none, which the parents selected themselves.
+        assertEquals(listOf(1, 2), listOf(cardigans, shirt68).map { changes.getValue(it.id).after.have })
+        assertEquals(listOf(null, null), listOf(cardigans, shirt68).map { changes.getValue(it.id).rest })
+    }
+
+    private fun some(pieces: Int) = NeutralMark(isMarked = true, count = pieces)
 
     @Test
     fun notesAreJoinedWithoutRepeating() {

@@ -102,6 +102,9 @@ class TransferRepository(
      * history (XFER-07). Everything is read again inside it, so that a change that a sync has made since
      * the preview is kept. Lines that are gone by then are left out.
      *
+     * With [neutralOnly], a line with neutral and other pieces gives only the neutral ones, and the others stay with
+     * the first child also if they are moved (XFER-08).
+     *
      * Null, and nothing has changed, if none is left or if the other child cannot receive anything any
      * more, e.g. because it was archived on another phone.
      */
@@ -110,6 +113,7 @@ class TransferRepository(
         toChildId: String,
         lineIds: Set<String>,
         mode: TransferMode,
+        neutralOnly: Boolean = false,
     ): CompletedTransfer? {
         // Before the transaction, since a Room Flow is not for use inside one. It gives the IDs to read.
         val sourceBefore = wardrobe(fromChildId).first()
@@ -121,7 +125,7 @@ class TransferRepository(
                 otherCategoryIds = source.categories.map { receivedCategoryId(toChildId, it) },
                 otherItemIds = source.items.map { receivedItemId(toChildId, it) },
             )
-            val plan = planTransfer(source, lineIds, target)
+            val plan = planTransfer(source, lineIds, target, neutralOnly)
             if (plan.lines.isEmpty() || !canReceive(toChildId)) {
                 null
             } else {
@@ -129,7 +133,14 @@ class TransferRepository(
                 plan.items.forEach { store(it.after, toChildId) }
                 plan.lines.forEach { store(it.after, toChildId) }
                 if (mode == TransferMode.MOVE) {
-                    plan.lines.forEach { writer.remove(tables.inventoryLines, it.source.id) }
+                    plan.lines.forEach { change ->
+                        val rest = change.rest
+                        if (rest == null) {
+                            writer.remove(tables.inventoryLines, change.source.id)
+                        } else {
+                            store(rest.after, fromChildId)
+                        }
+                    }
                 }
                 val entry = writer.add(
                     tables.inventoryTransfers,
@@ -139,7 +150,10 @@ class TransferRepository(
                         toChildId = toChildId,
                         mode = mode,
                         date = today(),
-                        scope = source.scopeOf(plan.lines.map { it.source.id }.toSet()).toJson(),
+                        scope = source.scopeOf(
+                            lineIds = plan.lines.map { it.source.id }.toSet(),
+                            neutralOnlyIds = plan.lines.filter { it.rest != null }.map { it.source.id }.toSet(),
+                        ).toJson(),
                         lineCount = plan.lines.size,
                     ),
                 )
@@ -154,7 +168,8 @@ class TransferRepository(
      *
      * A line that was changed since, by a sync with the other parent's phone, is left alone, since
      * taking it back would lose that change. If it was moved, it then stays with the receiving child
-     * only. Returns how many such lines there are.
+     * only. The same goes for a changed rest of a line of which only the neutral pieces were moved. Returns how
+     * many such lines there are.
      *
      * The entry in the history stays, since nothing is ever removed from it (XFER-07).
      */
@@ -166,10 +181,13 @@ class TransferRepository(
         return writer.transaction {
             var leftAlone = 0
             for (change in plan.lines.asReversed()) {
-                if (undo(change)) {
-                    if (transfer.mode == TransferMode.MOVE) writer.restore(tables.inventoryLines, change.source.id)
-                } else {
-                    leftAlone++
+                val rest = change.rest.takeIf { transfer.mode == TransferMode.MOVE }
+                val restNow = rest?.let { liveLine(it.after.id) }
+                when {
+                    rest != null && restNow?.toWardrobe() != rest.after -> leftAlone++
+                    !undo(change) -> leftAlone++
+                    rest != null && restNow != null -> store(checkNotNull(rest.before), restNow.childId)
+                    transfer.mode == TransferMode.MOVE -> writer.restore(tables.inventoryLines, change.source.id)
                 }
             }
             for ((before, after) in plan.items.asReversed()) {
@@ -241,6 +259,9 @@ class TransferRepository(
     private suspend fun liveItem(id: String): InventoryItemEntity? =
         itemDao.findById(id)?.takeIf { it.sync.deletedAt == null }
 
+    private suspend fun liveLine(id: String): InventoryLineEntity? =
+        lineDao.findById(id)?.takeIf { it.sync.deletedAt == null }
+
     // A row that was removed before comes back with `add`, with the new values and not with its old
     // ones. `add` leaves a row that is there as it is, so `update` gives it its values; it writes nothing
     // if they are right already.
@@ -293,11 +314,10 @@ class TransferRepository(
                 haveCount = line.have,
                 wantCount = line.want,
                 note = line.note,
-                isNeutral = line.isNeutral,
-            ),
+            ).withMark(line.neutral),
         )
         writer.update(tables.inventoryLines, line.id) {
-            it.copy(haveCount = line.have, wantCount = line.want, note = line.note, isNeutral = line.isNeutral)
+            it.copy(haveCount = line.have, wantCount = line.want, note = line.note).withMark(line.neutral)
         }
     }
 }
@@ -309,4 +329,4 @@ private fun InventoryItemEntity.toWardrobe() =
     WardrobeItem(id, categoryId, builtInKey, customName, illustrationKey, sortOrder)
 
 private fun InventoryLineEntity.toWardrobe() =
-    WardrobeLine(id, itemId, sizeKey, season, haveCount, wantCount, note, isNeutral)
+    WardrobeLine(id, itemId, sizeKey, season, haveCount, wantCount, note, neutralMark)

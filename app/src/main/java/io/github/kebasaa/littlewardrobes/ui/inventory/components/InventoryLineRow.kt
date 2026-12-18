@@ -33,6 +33,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.InventoryLineDetails
+import io.github.kebasaa.littlewardrobes.data.repo.neutralMark
+import io.github.kebasaa.littlewardrobes.domain.transfer.NeutralMark
 
 /** From this font scale on, the stepper goes below the name, which has no room left beside it. */
 private const val LARGE_TEXT = 1.4f
@@ -59,12 +61,12 @@ fun InventoryLineRow(
     val have = line.line.haveCount
     val want = line.line.wantCount
     val note = line.line.note?.takeIf { it.isNotBlank() }
-    val isNeutral = line.line.isNeutral
+    val neutral = neutralLabel(line.line.neutralMark, have)
     val description = listOfNotNull(
         name,
         stringResource(R.string.inventory_have_want_description, have, want),
         lineStatus(have, want),
-        if (isNeutral) stringResource(R.string.suggestion_neutral) else null,
+        neutral,
         if (note == null) null else stringResource(R.string.inventory_note_description),
     ).joinToString(", ")
 
@@ -92,12 +94,12 @@ fun InventoryLineRow(
             .padding(start = 8.dp, top = 4.dp, bottom = 4.dp)
         if (LocalDensity.current.fontScale < LARGE_TEXT) {
             Row(summary, verticalAlignment = Alignment.CenterVertically) {
-                NameAndStatus(line.illustrationKey, name, have, want, isNeutral, note != null, Modifier.weight(1f))
+                NameAndStatus(line.illustrationKey, name, have, want, neutral, note != null, Modifier.weight(1f))
                 HaveStepper(name, have, want, onChangeHave)
             }
         } else {
             Column(summary) {
-                NameAndStatus(line.illustrationKey, name, have, want, isNeutral, note != null, Modifier.fillMaxWidth())
+                NameAndStatus(line.illustrationKey, name, have, want, neutral, note != null, Modifier.fillMaxWidth())
                 HaveStepper(name, have, want, onChangeHave, Modifier.align(Alignment.End))
             }
         }
@@ -111,7 +113,7 @@ private fun NameAndStatus(
     name: String,
     have: Int,
     want: Int,
-    isNeutral: Boolean,
+    neutral: String?,
     hasNote: Boolean,
     modifier: Modifier,
 ) {
@@ -140,9 +142,9 @@ private fun NameAndStatus(
                     fontWeight = if (complete) FontWeight.Normal else FontWeight.Medium,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                if (isNeutral) {
+                if (neutral != null) {
                     Text(
-                        text = "· " + stringResource(R.string.suggestion_neutral),
+                        text = "· $neutral",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -217,6 +219,19 @@ private fun LineDetails(
         }
     }
 }
+
+/** "Neutral" or, if only some of the pieces are, "2 neutral" (XFER-08). Null without the mark. */
+@Composable
+internal fun neutralLabel(mark: NeutralMark, have: Int): String? = when {
+    !mark.isMarked -> null
+    mark.coversAll(have) -> stringResource(R.string.suggestion_neutral)
+    else -> stringResource(R.string.suggestion_neutral_some, mark.piecesOf(have))
+}
+
+/** Says that only [neutral] of [have] pieces are copied or moved. */
+@Composable
+internal fun neutralOnlyText(neutral: Int, have: Int): String =
+    stringResource(R.string.suggestion_neutral_only, neutral, have)
 
 /** A note on a line or a category (INV-10). */
 @Composable

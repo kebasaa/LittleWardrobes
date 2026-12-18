@@ -7,7 +7,7 @@ data class Change<T>(val before: T?, val after: T)
 
 /** What happens to one line of the selection. */
 data class LineChange(
-    /** The line that is copied or moved. */
+    /** The line that is copied or moved. If only its neutral pieces are, it has those alone: see [rest]. */
     val source: WardrobeLine,
     /**
      * The line the receiving child has already, which is merged. Null if it has none. If two selected lines
@@ -18,13 +18,19 @@ data class LineChange(
     val after: WardrobeLine,
     /** The receiving child's item afterwards, with the name it has there. */
     val item: WardrobeItem,
+    /**
+     * If only the neutral pieces of a line are copied or moved, the giving child's whole line and what a move
+     * leaves of it. Null if all of it is copied or moved.
+     */
+    val rest: Change<WardrobeLine>? = null,
 ) {
     val isMerged: Boolean get() = before != null
 }
 
 /**
  * Everything that a copy or move changes for the receiving child, and so also what the preview shows
- * (XFER-06) and what undoing puts back. A move removes the [LineChange.source] lines besides.
+ * (XFER-06) and what undoing puts back. A move removes the [LineChange.source] lines besides, or leaves their
+ * [LineChange.rest].
  */
 data class TransferPlan(
     /** Only those that are created or changed. */
@@ -59,14 +65,26 @@ private fun copyKey(originalId: String): String = "copy:$originalId"
  * - **What the receiving child uses stays as it is**, its names and category notes included. An item or
  *   category left over from before, without a line, takes over what has no value yet.
  * - **A line that is there already** is merged: what they have is added up, the larger wanted number
- *   counts, and the notes are joined. For the neutral mark see [isNeutralTogether].
+ *   counts, and the notes are joined. For the neutral mark see [NeutralMark.together].
+ *
+ * @param neutralOnly takes only the neutral pieces of a line that has others as well (XFER-08). Lines without a
+ *   neutral piece, which the parents selected themselves, are taken as a whole.
  */
-fun planTransfer(source: Wardrobe, selected: Set<String>, target: Wardrobe): TransferPlan {
+fun planTransfer(
+    source: Wardrobe,
+    selected: Set<String>,
+    target: Wardrobe,
+    neutralOnly: Boolean = false,
+): TransferPlan {
     require(source.childId != target.childId) { "Nothing can be copied to the same child" }
-    return TransferPlanner(source, target).plan(selected)
+    return TransferPlanner(source, target, neutralOnly).plan(selected)
 }
 
-private class TransferPlanner(private val source: Wardrobe, private val target: Wardrobe) {
+private class TransferPlanner(
+    private val source: Wardrobe,
+    private val target: Wardrobe,
+    private val neutralOnly: Boolean,
+) {
     private val sourceCategories = source.categories.associateBy { it.id }
     private val targetCategories = target.categories.associateBy { it.id }
     private val targetItems = target.items.associateBy { it.id }
@@ -151,7 +169,13 @@ private class TransferPlanner(private val source: Wardrobe, private val target: 
             Change(before = match, after = after)
         }.after
 
-    private fun receive(line: WardrobeLine, item: WardrobeItem): LineChange {
+    private fun receive(whole: WardrobeLine, item: WardrobeItem): LineChange {
+        val rest = if (neutralOnly) restOf(whole) else null
+        val line = if (rest == null) {
+            whole
+        } else {
+            whole.copy(have = whole.have - rest.have, neutral = NeutralMark.All)
+        }
         val id = FixedIds.inventoryLine(item.id, line.sizeKey, line.season?.name)
         val before = targetLines[id]
         val after = if (before == null) {
@@ -161,27 +185,33 @@ private class TransferPlanner(private val source: Wardrobe, private val target: 
                 have = before.have + line.have,
                 want = maxOf(before.want, line.want),
                 note = joinNotes(before.note, line.note),
-                isNeutral = isNeutralTogether(before.isNeutral, before.have, line.isNeutral, line.have),
+                neutral = before.neutral.together(before.have, line.neutral, line.have),
             )
         }
         targetLines[id] = after
-        return LineChange(source = line, before = before, after = after, item = item)
+        return LineChange(
+            source = line,
+            before = before,
+            after = after,
+            item = item,
+            rest = rest?.let { Change(before = whole, after = it) },
+        )
+    }
+
+    /** [line] without its neutral pieces; null if it has none or no others. As many as before are still needed. */
+    private fun restOf(line: WardrobeLine): WardrobeLine? {
+        val neutral = line.neutral.piecesOf(line.have)
+        if (neutral == 0 || neutral == line.have) return null
+        return line.copy(
+            have = line.have - neutral,
+            want = (line.want - neutral).coerceAtLeast(0),
+            neutral = NeutralMark.None,
+        )
     }
 
     private fun sameName(one: String?, other: String?): Boolean =
         one != null && other != null && one.trim().equals(other.trim(), ignoreCase = true)
 }
-
-/**
- * Whether two merged lines are neutral (XFER-08): only if both are. One without any pieces is a mere wish and
- * does not count beside one with some.
- */
-internal fun isNeutralTogether(isNeutral: Boolean, have: Int, isOtherNeutral: Boolean, otherHave: Int): Boolean =
-    when {
-        have > 0 && otherHave == 0 -> isNeutral
-        have == 0 && otherHave > 0 -> isOtherNeutral
-        else -> isNeutral && isOtherNeutral
-    }
 
 /** Both notes, the receiving child's first, without repeating what it says already. */
 internal fun joinNotes(own: String?, added: String?): String? {

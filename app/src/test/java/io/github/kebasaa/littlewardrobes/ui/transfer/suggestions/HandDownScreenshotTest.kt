@@ -88,6 +88,9 @@ class HandDownScreenshotTest {
 
             compose.scrollToAndClick(hasText("2/6"))
             compose.scrollToAndClick(hasText(app.getString(R.string.suggestion_neutral_mark)))
+            compose.waitFor(hasContentDescription(app.getString(R.string.suggestion_neutral_less, 2))).performClick()
+            compose.waitFor(hasContentDescription(app.getString(R.string.suggestion_neutral_more, 1)))
+            compose.onNode(hasText(app.getString(R.string.customise_save)) and hasClickAction()).performClick()
             compose.waitFor(hasText(app.getString(R.string.suggestion_neutral_marked)))
             scenario.save("neutral-mark-$name")
 

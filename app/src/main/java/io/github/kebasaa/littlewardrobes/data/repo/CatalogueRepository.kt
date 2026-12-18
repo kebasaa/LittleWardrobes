@@ -9,6 +9,7 @@ import io.github.kebasaa.littlewardrobes.data.db.SyncedTables
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
 import io.github.kebasaa.littlewardrobes.domain.ids.uuidV7
+import io.github.kebasaa.littlewardrobes.domain.transfer.NeutralMark
 import io.github.kebasaa.littlewardrobes.reference.inventory.CatalogueCategory
 import io.github.kebasaa.littlewardrobes.reference.inventory.CatalogueItem
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
@@ -220,19 +221,41 @@ class CatalogueRepository(
         writer.update(tables.inventoryLines, lineId) { it.copy(note = note.trimmedOrNull()) }
 
     /**
-     * Marks the clothes of these lines as neutral, or removes the mark: they are then suggested for younger
-     * siblings whatever their gender (XFER-08). Essentials have no mark. Returns the IDs of the lines that
-     * changed, to undo it.
+     * Marks all clothes of these lines as neutral, or removes the mark: they are then suggested for younger
+     * siblings whatever their gender (XFER-08). A line that is marked already keeps its number of neutral pieces.
+     * Essentials have no mark. Returns the marks that the changed lines had before, by the ID of the line, for
+     * [restoreMarks].
      */
-    suspend fun setNeutral(lineIds: List<String>, isNeutral: Boolean): List<String> = writer.transaction {
-        lineIds.filter { id ->
-            val line = lineDao.findById(id)
-            if (line == null || line.isNeutral == isNeutral || line.place.kind != InventoryKind.CLOTHING) {
-                false
-            } else {
-                writer.update(tables.inventoryLines, id) { it.copy(isNeutral = isNeutral) } != null
+    suspend fun setNeutral(lineIds: List<String>, isNeutral: Boolean): Map<String, NeutralMark> =
+        changeMarks(lineIds) { line ->
+            when {
+                line.isNeutral == isNeutral -> line.neutralMark
+                isNeutral -> NeutralMark.All
+                else -> NeutralMark.None
             }
         }
+
+    /** As [setNeutral], for [pieces] of what there is in one line: 0 removes the mark. */
+    suspend fun setNeutralPieces(lineId: String, pieces: Int): Map<String, NeutralMark> =
+        changeMarks(listOf(lineId)) { NeutralMark.of(pieces, it.haveCount) }
+
+    /** Takes [setNeutral] or [setNeutralPieces] back. */
+    suspend fun restoreMarks(before: Map<String, NeutralMark>) {
+        changeMarks(before.keys) { before.getValue(it.id) }
+    }
+
+    private suspend fun changeMarks(
+        lineIds: Collection<String>,
+        markOf: (InventoryLineEntity) -> NeutralMark,
+    ): Map<String, NeutralMark> = writer.transaction {
+        val changed = mutableMapOf<String, NeutralMark>()
+        for (id in lineIds) {
+            val line = lineDao.findById(id) ?: continue
+            val mark = markOf(line)
+            if (line.place.kind != InventoryKind.CLOTHING || mark == line.neutralMark) continue
+            if (writer.update(tables.inventoryLines, id) { it.withMark(mark) } != null) changed[id] = line.neutralMark
+        }
+        changed
     }
 
     /** The note on a category, the same in all sizes. Null or blank removes it. */

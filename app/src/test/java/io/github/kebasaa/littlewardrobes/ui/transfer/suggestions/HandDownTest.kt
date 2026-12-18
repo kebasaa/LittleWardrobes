@@ -195,6 +195,27 @@ class HandDownTest {
         }
     }
 
+    /** XFER-08: the others stay with his sister. */
+    @Test
+    fun aBoyGetsOnlyTheNeutralPiecesOfALine() {
+        val anna = app.addSibling("Anna", ageMonths = 40, sizeKey = "eu104", gender = Gender.GIRL)
+        val ben = app.addSibling("Ben", ageMonths = 5, sizeKey = "eu68", gender = Gender.BOY)
+        val sleepsuits = app.addClothes(anna, SLEEPSUIT, have = 4, want = 6)
+        runBlocking { app.container.catalogue.setNeutralPieces(sleepsuits.id, 3) }
+        fun pieces(childId: String) = runBlocking {
+            app.container.inventory.lines(childId, InventoryKind.CLOTHING).first().map { it.line.haveCount }
+        }
+        start {
+            val question = "Anna has 3 pieces of clothing in size 68. Would you like to copy or move them to Ben?"
+            compose.waitFor(hasText(question)).assertIsDisplayed()
+            compose.onNode(button(R.string.suggestion_yes)).performClick()
+            val only = text(R.string.suggestion_neutral_only, 3, 4)
+            compose.waitFor(hasText(only, substring = true) or hasContentDescription(only, substring = true))
+            assertEquals(listOf(4), pieces(anna))
+            assertEquals(emptyList<Int>(), pieces(ben))
+        }
+    }
+
     /** The question about an outgrown size (PRED-07) comes first, and the suggestion not right after it. */
     @Test
     fun onlyOneQuestionIsShownAtATime() {

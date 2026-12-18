@@ -13,6 +13,7 @@ import io.github.kebasaa.littlewardrobes.domain.transfer.suggestions.HandDown
 import io.github.kebasaa.littlewardrobes.domain.transfer.suggestions.HandDownAnswers
 import io.github.kebasaa.littlewardrobes.reference.growth.GrowthReferenceLoader
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogueLoader
+import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import java.time.LocalDate
@@ -123,6 +124,25 @@ class HandDownRepositoryTest {
         catalogue.setNeutral(listOf(line), true)
         assertEquals(listOf("eu74" to 4), offers())
         assertEquals(listOf(line), handDowns.offers(BEN, today).first().single().lineIds)
+    }
+
+    /** XFER-08: if only some pieces are neutral, the boy gets those and the others stay with the girl. */
+    @Test
+    fun onlyTheNeutralPiecesAreOfferedAndMoved() = runBlocking {
+        val line = addShirts(ANNA, "eu74", 4)
+        phone.writer.update(phone.tables.children, ANNA) { it.copy(gender = Gender.GIRL) }
+        phone.writer.update(phone.tables.children, BEN) { it.copy(gender = Gender.BOY) }
+        catalogue.setNeutralPieces(line, 3)
+
+        val offer = handDowns.offers(BEN, today).first().single()
+        assertEquals(3 to true, offer.pieces to offer.neutralOnly)
+
+        transfers.transfer(ANNA, BEN, offer.lineIds.toSet(), TransferMode.MOVE, offer.neutralOnly)
+        suspend fun pieces(childId: String) =
+            inventory.lines(childId, InventoryKind.CLOTHING).first().map { it.line.haveCount to it.line.isNeutral }
+        assertEquals(listOf(1 to false), pieces(ANNA))
+        assertEquals(listOf(3 to true), pieces(BEN))
+        assertEquals(emptyList<Pair<String, Int>>(), offers())
     }
 
     /** As the form of the profile saves it. */

@@ -13,6 +13,8 @@ import io.github.kebasaa.littlewardrobes.data.db.InventoryLineDetails
 import io.github.kebasaa.littlewardrobes.data.repo.CatalogueRepository
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryPlace
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryRemoval
+import io.github.kebasaa.littlewardrobes.data.repo.neutralMark
+import io.github.kebasaa.littlewardrobes.domain.transfer.NeutralMark
 import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
 
 /** The item or category that is renamed, noted or removed. */
@@ -48,6 +50,14 @@ sealed interface CustomiseDialog {
         val isForAllSizes: Boolean,
     ) : CustomiseDialog
 
+    /** How many of the pieces are neutral? [neutral] is 0 if they are not marked yet. */
+    data class Neutral(
+        override val subject: Subject,
+        val lineId: String,
+        val have: Int,
+        val neutral: Int,
+    ) : CustomiseDialog
+
     /** Only here or everywhere? Asked if [subject] is in other sizes or seasons too. */
     data class Remove(override val subject: Subject, val place: InventoryPlace) : CustomiseDialog
 }
@@ -55,8 +65,12 @@ sealed interface CustomiseDialog {
 /** Something that was just removed. Not a data class: each removal is announced on its own. */
 class Removed(val subject: Subject, val removal: InventoryRemoval)
 
-/** Lines that were just marked as neutral, or whose mark was just removed. No data class, as [Removed]. */
-class Marked(val lineIds: List<String>, val isNeutral: Boolean)
+/**
+ * Lines that were just marked as neutral, or whose mark was just removed. No data class, as [Removed].
+ *
+ * @property before the marks they had, by the ID of the line.
+ */
+class Marked(val before: Map<String, NeutralMark>, val isNeutral: Boolean)
 
 /**
  * Renaming, notes, the neutral mark and removing with undo (INV-08, INV-10, INV-11, XFER-08). [CustomiseHost] shows the
@@ -118,17 +132,29 @@ class CustomiseViewModel(private val catalogue: CatalogueRepository) : ViewModel
         }
     }
 
+    fun askNeutral(line: InventoryLineDetails) {
+        val have = line.line.haveCount
+        dialog = CustomiseDialog.Neutral(line.item, line.line.id, have, line.line.neutralMark.piecesOf(have))
+    }
+
     /** Marks the clothes of these lines as neutral, or removes the mark (XFER-08). */
     fun setNeutral(lineIds: List<String>, isNeutral: Boolean) {
-        launchChange {
-            val changed = catalogue.setNeutral(lineIds, isNeutral)
-            if (changed.isNotEmpty()) marked = Marked(changed, isNeutral)
-        }
+        launchChange { onMarked(catalogue.setNeutral(lineIds, isNeutral), isNeutral) }
+    }
+
+    /** @param pieces how many of them are neutral; 0 removes the mark. */
+    fun saveNeutral(about: CustomiseDialog.Neutral, pieces: Int) {
+        closeDialog()
+        launchChange { onMarked(catalogue.setNeutralPieces(about.lineId, pieces), isNeutral = pieces > 0) }
+    }
+
+    private fun onMarked(before: Map<String, NeutralMark>, isNeutral: Boolean) {
+        if (before.isNotEmpty()) marked = Marked(before, isNeutral)
     }
 
     fun undo(what: Marked) {
         forget(what)
-        launchChange { catalogue.setNeutral(what.lineIds, !what.isNeutral) }
+        launchChange { catalogue.restoreMarks(what.before) }
     }
 
     fun forget(what: Marked) {

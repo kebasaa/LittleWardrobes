@@ -37,6 +37,8 @@ data class HandDownOffer(
     val pieces: Int,
     /** The lines they are in. */
     val lineIds: List<String>,
+    /** Only the neutral pieces of these lines are meant. */
+    val neutralOnly: Boolean,
 )
 
 /**
@@ -83,7 +85,7 @@ class HandDownRepository(
                 transfers = sources.flatMap { it.transfers },
                 answers = answers,
                 today = today,
-            ).map { (handDown, pieces, lineIds) ->
+            ).map { (handDown, pieces, lineIds, neutralOnly) ->
                 HandDownOffer(
                     handDown = handDown,
                     from = older.first { it.id == handDown.fromChildId },
@@ -91,6 +93,7 @@ class HandDownRepository(
                     size = checkNotNull(slots[handDown.sizeKey]),
                     pieces = pieces,
                     lineIds = lineIds,
+                    neutralOnly = neutralOnly,
                 )
             }
         }
@@ -140,7 +143,7 @@ private fun ChildEntity.asSibling(
                 itemKey = details.itemBuiltInKey,
                 itemName = details.itemCustomName,
                 have = details.line.haveCount,
-                isNeutral = details.line.isNeutral,
+                neutral = details.line.neutralMark.piecesOf(details.line.haveCount),
             )
         }
     },

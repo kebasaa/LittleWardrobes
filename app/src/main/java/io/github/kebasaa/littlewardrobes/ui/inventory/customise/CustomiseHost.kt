@@ -79,6 +79,11 @@ internal fun CustomiseHost(
             onSave = { viewModel.saveNote(dialog, it) },
             onDismiss = viewModel::closeDialog,
         )
+        is CustomiseDialog.Neutral -> NeutralDialog(
+            about = dialog,
+            onSave = { viewModel.saveNeutral(dialog, it) },
+            onDismiss = viewModel::closeDialog,
+        )
         is CustomiseDialog.Remove -> RemoveDialog(
             subject = dialog.subject,
             onRemoveHere = { viewModel.removeFrom(dialog.subject, dialog.place) },

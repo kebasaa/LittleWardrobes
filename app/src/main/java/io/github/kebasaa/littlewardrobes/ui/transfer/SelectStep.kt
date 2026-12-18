@@ -40,13 +40,15 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.InventoryLineDetails
-import io.github.kebasaa.littlewardrobes.data.db.SizeSystem
+import io.github.kebasaa.littlewardrobes.data.repo.neutralMark
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.ItemIllustration
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.categoryName
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.itemName
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.labelRes
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.neutralLabel
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.neutralOnlyText
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.sizeLabel
 
 /** From the top, about as many as are in sight on a small phone. */
@@ -85,7 +87,7 @@ internal fun SelectStep(
                 )
             }
             items(rows, key = { it.key }, contentType = { it::class }) { row ->
-                SelectionRowContent(row, state.child.sizeSystem, state.selected, onSelect, onToggleOpen)
+                SelectionRowContent(row, state, onSelect, onToggleOpen)
             }
         }
         BottomBar {
@@ -141,11 +143,11 @@ internal fun BottomBar(content: @Composable () -> Unit) {
 @Composable
 private fun SelectionRowContent(
     row: SelectionRow,
-    system: SizeSystem,
-    selected: Set<String>,
+    state: TransferState,
     onSelect: (List<String>, Boolean) -> Unit,
     onToggleOpen: (String) -> Unit,
 ) {
+    val selected = state.selected
     val typography = MaterialTheme.typography
     when (row) {
         is SelectionRow.Kind -> CheckRow(
@@ -162,7 +164,7 @@ private fun SelectionRowContent(
         )
         is SelectionRow.AllSizes -> SeasonsInAllSizes(row.seasons, selected, onSelect)
         is SelectionRow.Size -> {
-            val label = sizeLabel(row.node.size, system)
+            val label = sizeLabel(row.node.size, state.child.sizeSystem)
             CheckRow(
                 title = stringResource(R.string.inventory_size_heading, label.primary, label.secondary),
                 style = typography.titleMedium,
@@ -192,7 +194,7 @@ private fun SelectionRowContent(
             isOpen = row.isOpen,
             onToggleOpen = { onToggleOpen(row.key) },
         )
-        is SelectionRow.Line -> LineRow(row.line, row.line.line.id in selected, onSelect)
+        is SelectionRow.Line -> LineRow(row.line, row.line.line.id in selected, state.neutralOnly, onSelect)
     }
 }
 
@@ -303,11 +305,23 @@ internal fun OpenButton(groupTitle: String, isOpen: Boolean, onClick: () -> Unit
 }
 
 @Composable
-private fun LineRow(line: InventoryLineDetails, isSelected: Boolean, onSelect: (List<String>, Boolean) -> Unit) {
+private fun LineRow(
+    line: InventoryLineDetails,
+    isSelected: Boolean,
+    neutralOnly: Boolean,
+    onSelect: (List<String>, Boolean) -> Unit,
+) {
     val have = line.line.haveCount
     val want = line.line.wantCount
     val name = itemName(line)
     val counts = stringResource(R.string.inventory_have_want_description, have, want)
+    val mark = line.line.neutralMark
+    val neutral = if (neutralOnly && mark.isMarked && !mark.coversAll(have)) {
+        neutralOnlyText(mark.piecesOf(have), have)
+    } else {
+        neutralLabel(mark, have)
+    }
+    val description = listOfNotNull(name, counts, neutral).joinToString(", ")
     val toggleState = ToggleableState(isSelected)
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -318,7 +332,7 @@ private fun LineRow(line: InventoryLineDetails, isSelected: Boolean, onSelect: (
                 role = Role.Checkbox,
                 onClick = { onSelect(listOf(line.line.id), !isSelected) },
             )
-            .semantics { contentDescription = "$name, $counts" }
+            .semantics { contentDescription = description }
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
@@ -326,7 +340,16 @@ private fun LineRow(line: InventoryLineDetails, isSelected: Boolean, onSelect: (
         Spacer(Modifier.width(16.dp))
         ItemIllustration(line.illustrationKey, size = 40.dp)
         Spacer(Modifier.width(12.dp))
-        Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.bodyLarge)
+            if (neutral != null) {
+                Text(
+                    text = neutral,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         Spacer(Modifier.width(8.dp))
         Text(
             text = stringResource(R.string.inventory_have_want, have, want),

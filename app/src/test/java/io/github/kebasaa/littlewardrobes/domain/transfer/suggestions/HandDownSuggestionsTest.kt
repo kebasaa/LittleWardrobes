@@ -30,8 +30,8 @@ class HandDownSuggestionsTest {
         itemKey: String? = SLEEPSUIT,
         name: String? = null,
         season: Season = Season.YEAR_ROUND,
-        isNeutral: Boolean = false,
-    ) = SiblingClothes("$sizeKey-$itemKey-$name-$season", sizeKey, season, itemKey, name, have, isNeutral)
+        neutral: Int = 0,
+    ) = SiblingClothes("$sizeKey-$itemKey-$name-$season", sizeKey, season, itemKey, name, have, neutral)
 
     /** Five years old, the middle one three, and the youngest eight months. */
     private val anna = Sibling(
@@ -143,7 +143,8 @@ class HandDownSuggestionsTest {
     /** The pairs of the older and the younger child between whom these clothes are suggested. */
     private fun pairs(isNeutral: Boolean, youngerBirthDate: LocalDate?): Set<Pair<Gender, Gender>> =
         genders.flatMap { older -> genders.map { younger -> older to younger } }.filter { (older, younger) ->
-            val from = anna.copy(gender = older, clothes = listOf(clothes("eu56", 2, isNeutral = isNeutral)))
+            val bodysuits = clothes("eu56", 2, neutral = if (isNeutral) 2 else 0)
+            val from = anna.copy(gender = older, clothes = listOf(bodysuits))
             val to = clara.copy(gender = younger, birthDate = youngerBirthDate, size = SiblingSize("eu56", "eu62"))
             suggestions(to, listOf(from, to)).isNotEmpty()
         }.toSet()
@@ -171,7 +172,7 @@ class HandDownSuggestionsTest {
     @Test
     fun onlyTheLinesThatFitAreCountedAndNamed() {
         val sleepsuits = clothes("eu74", 4)
-        val bodysuits = clothes("eu74", 3, BODYSUIT, isNeutral = true)
+        val bodysuits = clothes("eu74", 3, BODYSUIT, neutral = 3)
         val girl = anna.copy(gender = Gender.GIRL, clothes = listOf(sleepsuits, bodysuits, clothes("eu74", 0, "other")))
 
         fun from(child: Sibling) =
@@ -181,6 +182,36 @@ class HandDownSuggestionsTest {
         assertEquals(3 to listOf(bodysuits.lineId), forBoy.pieces to forBoy.lineIds)
         val forGirl = from(clara.copy(gender = Gender.GIRL))
         assertEquals(7 to listOf(sleepsuits.lineId, bodysuits.lineId), forGirl.pieces to forGirl.lineIds)
+        assertEquals(listOf(true, false), listOf(forBoy.neutralOnly, forGirl.neutralOnly))
+    }
+
+    @Test
+    fun ofAPartlyNeutralLineOnlyTheNeutralPiecesAreForAnotherGender() {
+        val girl = anna.copy(gender = Gender.GIRL, clothes = listOf(clothes("eu74", 5, neutral = 2)))
+        fun pieces(gender: Gender) =
+            clara.copy(gender = gender).let { child -> suggestions(child, listOf(girl, child)).map { it.pieces } }
+
+        assertEquals(listOf(2), pieces(Gender.BOY))
+        assertEquals(listOf(5), pieces(Gender.GIRL))
+        assertEquals(listOf(2), pieces(Gender.NEUTRAL))
+    }
+
+    /** The neutral bodysuits went to the boy. The others are still there for the younger sister. */
+    @Test
+    fun whatStayedWhenTheNeutralPiecesWereMovedIsStillSuggested() {
+        val entry = TransferScope.Entry(BODYSUIT)
+        val scope =
+            TransferScope(listOf("eu74"), listOf(Season.YEAR_ROUND), items = listOf(entry), neutralOnly = listOf(entry))
+        val toBen = listOf(transfer(anna, ben, "eu74", BODYSUIT).copy(scope = scope))
+        val girl = clara.copy(gender = Gender.GIRL)
+        fun from(bodysuits: SiblingClothes) =
+            suggestions(girl, listOf(anna.copy(gender = Gender.GIRL, clothes = listOf(bodysuits)), ben, girl), toBen)
+                .filter { it.handDown.fromChildId == anna.id }
+                .map { it.pieces }
+
+        assertEquals(listOf(2), from(clothes("eu74", 2, BODYSUIT)))
+        // They were copied, so it is the same clothes that Ben has.
+        assertEquals(emptyList<Int>(), from(clothes("eu74", 4, BODYSUIT, neutral = 2)))
     }
 
     // Twins and expected babies

@@ -146,7 +146,7 @@ private class Plot(
 
     /** With two sets of lines the names would be on top of each other; the text below the chart has them. */
     private val names: LineNames? =
-        if (chart.request.sexes.size > 1) null else LineNames(chart.curves, lineNames, text)
+        if (chart.request.sexes.size > 1) null else LineNames(chart.curves.map { it.end(lineNames) }, text)
 
     private val curves = CurveLayer(chart.curves.map { it.style() }, ranges)
 
@@ -224,9 +224,14 @@ private class Plot(
         },
     )
 
+    private fun ChartCurve.end(names: Map<Double, String>): LineEnd {
+        val last = points.last()
+        return LineEnd(monthsOf(last.ageDays), last.value, names.getValue(percentile))
+    }
+
     private fun ChartCurve.style(): CurveLayer.Style {
         val style = curveStyles.getValue(sex)
-        val thickness = if (percentile == MEDIAN) 2f else 1f
+        val thickness = curveThickness(percentile)
         return CurveLayer.Style(
             color = style.color.toArgb(),
             stroke = if (style.dashed) {
@@ -242,17 +247,18 @@ private class Plot(
     }
 }
 
-private const val MEDIAN = 50.0
+/** The median stands out. In dp. */
+internal fun curveThickness(percentile: Double): Float = if (percentile == 50.0) 2f else 1f
 
 private fun GrowthDot.isAt(entry: LineCartesianLayerModel.Entry): Boolean =
     entry.x == months && entry.y == value
 
 /**
- * The WHO's lines. Unlike Vico's own layer it draws each line directly instead of through two
- * bitmaps of the chart's size, which for ten lines would be some 60 MB, and its points cannot be
- * tapped: they are not the child's.
+ * The lines of a reference, also before the birth (ui/pregnancy/tabs/BabyGrowthPlot.kt). Unlike Vico's
+ * own layer it draws each line directly instead of through two bitmaps of the chart's size, which for ten
+ * lines would be some 60 MB, and its points cannot be tapped: they are not the child's.
  */
-private class CurveLayer(
+internal class CurveLayer(
     private val styles: List<Style>,
     rangeProvider: CartesianLayerRangeProvider,
 ) : LineCartesianLayer(
@@ -289,33 +295,38 @@ private class CurveLayer(
     }
 }
 
-/** Where an age is on the canvas. */
-private fun CartesianDrawingContext.canvasX(months: Double): Float {
+/** Where an age is on the canvas, in the unit of the axis. */
+private fun CartesianDrawingContext.canvasX(age: Double): Float {
     val start = if (isLtr) layerBounds.left else layerBounds.right
-    val steps = ((months - ranges.minX) / ranges.xStep).toFloat()
+    val steps = ((age - ranges.minX) / ranges.xStep).toFloat()
     val distance = layerDimensions.startPadding + steps * layerDimensions.xSpacing
     return start + layoutDirectionMultiplier * distance - scroll
 }
 
-/** "P3" to "P97" at the ends of the lines, which for the weight may be before the end of the chart. */
-private class LineNames(
-    private val curves: List<ChartCurve>,
-    private val names: Map<Double, String>,
+/** Where a line of a reference ends: at an [age] in the unit of the axis. */
+internal class LineEnd(val age: Double, val value: Double, val name: String)
+
+/**
+ * "P3" to "P97" at the ends of the lines, which for the weight may be before the end of the chart.
+ *
+ * @param ends from the lowest line to the highest.
+ */
+internal class LineNames(
+    private val ends: List<LineEnd>,
     private val text: TextComponent,
 ) : Decoration {
     override fun drawOverLayers(context: CartesianDrawingContext) {
         with(context) {
             val values = ranges.getYRange(null)
-            val ends = curves.map { it.points.last() }
             val positions = ends.map { end ->
                 layerBounds.bottom - ((end.value - values.minY) / values.length).toFloat() * layerBounds.height()
             }
-            val lineHeight = text.getHeight(context = context, text = names.values.first())
+            val lineHeight = text.getHeight(context = context, text = ends.first().name)
             labelsWithRoom(positions, lineHeight).forEach { index ->
                 text.draw(
                     context = context,
-                    text = names.getValue(curves[index].percentile),
-                    x = canvasX(monthsOf(ends[index].ageDays)),
+                    text = ends[index].name,
+                    x = canvasX(ends[index].age),
                     y = positions[index],
                     horizontalPosition = Position.Horizontal.End,
                 )

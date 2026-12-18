@@ -100,9 +100,9 @@ class CustomiseTest {
     /** XFER-08: so that the clothes are suggested for every younger sibling. */
     @Test
     fun clothesAreMarkedAsNeutralWithUndoAndTheMarkIsRemovedAgain() {
-        app.addClothes(addAnna(), SLEEPSUIT_KEY, have = 4, want = 6)
+        app.addClothes(addAnna(), SLEEPSUIT_KEY, have = 1, want = 6)
         start {
-            compose.waitFor(hasText("4/6")).performClick()
+            compose.waitFor(hasText("1/6")).performClick()
             assertNotShown(marked)
             tap(R.string.suggestion_neutral_mark)
             compose.waitFor(hasText(text(R.string.suggestion_neutral_marked))).assertIsDisplayed()
@@ -114,6 +114,38 @@ class CustomiseTest {
             assertNotShown(marked)
 
             tap(R.string.suggestion_neutral_mark)
+            tap(R.string.suggestion_neutral_remove)
+            compose.waitFor(hasText(text(R.string.suggestion_neutral_removed))).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.suggestion_neutral_mark)))
+            assertNotShown(marked)
+        }
+    }
+
+    /** With several pieces, the parents say how many of them are neutral. */
+    @Test
+    fun onlySomePiecesAreMarkedAsNeutral() {
+        app.addClothes(addAnna(), SLEEPSUIT_KEY, have = 4, want = 6)
+        val twoMarked = hasContentDescription(", " + text(R.string.suggestion_neutral_some, 2), substring = true)
+        start {
+            compose.waitFor(hasText("4/6")).performClick()
+            tap(R.string.suggestion_neutral_mark)
+            // All of them, until the parents say otherwise.
+            compose.waitFor(hasText(text(R.string.suggestion_neutral_question, 4))).assertIsDisplayed()
+            compose.onNode(hasContentDescription(text(R.string.suggestion_neutral_more, 4))).assertIsNotEnabled()
+            compose.onNode(hasContentDescription(text(R.string.suggestion_neutral_less, 4))).performClick()
+            compose.waitFor(hasContentDescription(text(R.string.suggestion_neutral_less, 3))).performClick()
+            tap(R.string.customise_save)
+            compose.waitFor(hasText(text(R.string.suggestion_neutral_marked))).assertIsDisplayed()
+            compose.waitFor(twoMarked).assertIsDisplayed()
+
+            tap(R.string.suggestion_neutral_change)
+            compose.waitFor(hasContentDescription(text(R.string.suggestion_neutral_more, 2))).performClick()
+            compose.waitFor(hasContentDescription(text(R.string.suggestion_neutral_more, 3))).performClick()
+            tap(R.string.customise_save)
+            compose.waitFor(marked).assertIsDisplayed()
+            assertNotShown(twoMarked)
+
+            tap(R.string.suggestion_neutral_change)
             tap(R.string.suggestion_neutral_remove)
             compose.waitFor(hasText(text(R.string.suggestion_neutral_removed))).assertIsDisplayed()
             compose.waitFor(hasText(text(R.string.suggestion_neutral_mark)))

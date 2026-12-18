@@ -44,8 +44,8 @@ data class WardrobeLine(
     val have: Int,
     val want: Int,
     val note: String?,
-    /** Marked by the parents (XFER-08). */
-    val isNeutral: Boolean = false,
+    /** Set by the parents (XFER-08). */
+    val neutral: NeutralMark = NeutralMark.None,
 )
 
 /**

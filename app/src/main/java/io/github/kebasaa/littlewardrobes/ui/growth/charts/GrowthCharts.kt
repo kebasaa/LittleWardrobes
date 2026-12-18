@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -24,9 +26,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,19 +66,22 @@ import io.github.kebasaa.littlewardrobes.ui.growth.GrowthState
 import io.github.kebasaa.littlewardrobes.ui.growth.MeasurementFormRoute
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Calculates the charts, off the main thread. */
 class GrowthChartsViewModel(private val reference: Deferred<GrowthReference>) : ViewModel() {
-    private var latest: GrowthChart? = null
+    private val latest = mutableMapOf<GrowthIndicator, GrowthChart>()
 
     /** The chart if it was the last one calculated, e.g. when it is scrolled into view again. */
-    internal fun latest(request: ChartRequest): GrowthChart? = latest?.takeIf { it.request == request }
+    internal fun latest(request: ChartRequest): GrowthChart? =
+        latest[request.indicator]?.takeIf { it.request == request }
 
     /** Call it on the main thread. */
     internal suspend fun chart(request: ChartRequest): GrowthChart =
         latest(request)
-            ?: withContext(Dispatchers.Default) { reference.await().chart(request) }.also { latest = it }
+            ?: withContext(Dispatchers.Default) { reference.await().chart(request) }
+                .also { latest[request.indicator] = it }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
@@ -86,9 +93,10 @@ class GrowthChartsViewModel(private val reference: Deferred<GrowthReference>) : 
 }
 
 /**
- * The child's height or weight over the WHO's growth curves (GRO-04, GRO-05), one chart at a time,
- * and below it one of the values with its percentile: the latest until another is tapped. Shows
- * nothing as long as there is neither a height nor a weight.
+ * The child's height and weight over the WHO's growth curves (GRO-04, GRO-05), joined by a line. There is one
+ * chart at a time: a swipe to the side leads to the other one. Below it is one of the values with its
+ * percentile: the latest until another is tapped. Shows nothing as long as there is neither a height nor a
+ * weight.
  *
  * @param onOpen shows the screen of a route.
  */
@@ -108,26 +116,25 @@ fun GrowthCharts(
     if (dots.isEmpty()) return
 
     // Null: what fits the child's values best.
-    var chosenIndicator by rememberSaveable { mutableStateOf<GrowthIndicator?>(null) }
     var chosenRange by rememberSaveable { mutableStateOf<AgeRange?>(null) }
     var chosenDot by rememberSaveable { mutableStateOf<String?>(null) }
 
     val indicators = dots.keys.toList()
-    val indicator = chosenIndicator?.takeIf { it in indicators } ?: indicators.first()
+    val pager = rememberPagerState { indicators.size }
+    val scope = rememberCoroutineScope()
+    // The pager notices only with its next layout that there is a chart less.
+    val page = pager.targetPage.coerceIn(indicators.indices)
     // From the height and the weight, so that the ages stay when switching between them.
     val range = chosenRange ?: AgeRange.reaching(dots.values.maxOf { it.last().ageDays })
-    val request = ChartRequest(
-        indicator = indicator,
-        sexes = growthSexes(child.gender, child.referenceSex),
-        range = range,
-        dots = dots.getValue(indicator),
-    )
-    // Keeps the chart before while the next one is calculated.
-    val calculated by produceState(initialValue = viewModel.latest(request), request) {
-        value = viewModel.chart(request)
+    val sexes = growthSexes(child.gender, child.referenceSex)
+    // All of them, so that the next one is there when the parents swipe.
+    val charts = indicators.map { indicator ->
+        key(indicator) {
+            viewModel.chartOf(ChartRequest(indicator, sexes, range, dots.getValue(indicator)))
+        }
     }
-    val chart = calculated
-    val selected = chart?.dots?.let { shown -> shown.find { it.key == chosenDot } ?: shown.lastOrNull() }
+    fun selectedIn(chart: GrowthChart): GrowthDot? =
+        chart.dots.find { it.key == chosenDot } ?: chart.dots.lastOrNull()
 
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -141,24 +148,30 @@ fun GrowthCharts(
             itemVerticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            IndicatorSwitch(indicators, indicator, onChange = { chosenIndicator = it })
+            IndicatorSwitch(
+                indicators = indicators,
+                selected = indicators[page],
+                onChange = { scope.launch { pager.animateScrollToPage(indicators.indexOf(it)) } },
+            )
             RangeMenu(range, onChange = { chosenRange = it })
         }
-        ChartTitle(request.copy(indicator = chart?.request?.indicator ?: indicator))
-
-        val chartHeight = (180 + 30 * LocalDensity.current.fontScale.coerceIn(1f, 2f)).dp
-        if (chart == null) {
-            Spacer(Modifier.height(chartHeight))
-        } else {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(chartHeight)
-                    .chartSemantics(chart, selected, onSelect = { chosenDot = it.key }),
-            ) {
-                GrowthPlot(chart, selected, onSelect = { chosenDot = it.key })
-            }
+        HorizontalPager(
+            state = pager,
+            key = { indicators[it].name },
+            pageSpacing = 16.dp,
+            verticalAlignment = Alignment.Top,
+        ) { index ->
+            val chart = charts[index]
+            ChartPage(
+                indicator = indicators[index],
+                sexes = sexes,
+                chart = chart,
+                selected = chart?.let { selectedIn(it) },
+                onSelect = { chosenDot = it.key },
+            )
         }
+        val chart = charts[page]
+        val selected = chart?.let { selectedIn(it) }
         if (chart != null && selected != null) {
             val entry = state.measurements.find { it.measurement.id == selected.measurementId }
             // Not for a measurement that was just removed, until there is a chart without it.
@@ -181,12 +194,46 @@ fun GrowthCharts(
             }
         }
         Text(
-            text = stringResource(linesText(request.sexes)),
+            text = stringResource(linesText(sexes)),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp),
         )
         ComparisonDisclaimer()
+    }
+}
+
+/** Keeps the chart before while the next one is calculated; null until there is one. */
+@Composable
+private fun GrowthChartsViewModel.chartOf(request: ChartRequest): GrowthChart? {
+    val calculated by produceState(initialValue = latest(request), request) { value = chart(request) }
+    return calculated
+}
+
+/** One chart with its title. */
+@Composable
+private fun ChartPage(
+    indicator: GrowthIndicator,
+    sexes: List<GrowthSex>,
+    chart: GrowthChart?,
+    selected: GrowthDot?,
+    onSelect: (GrowthDot) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+        ChartTitle(indicator, sexes)
+        val chartHeight = (180 + 30 * LocalDensity.current.fontScale.coerceIn(1f, 2f)).dp
+        if (chart == null) {
+            Spacer(Modifier.height(chartHeight))
+        } else {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(chartHeight)
+                    .chartSemantics(chart, selected, onSelect),
+            ) {
+                GrowthPlot(chart, selected, onSelect)
+            }
+        }
     }
 }
 
@@ -257,12 +304,12 @@ private fun RangeMenu(range: AgeRange, onChange: (AgeRange) -> Unit) {
 
 /** "Height in cm" above the chart, and whose lines are whose if there are both. */
 @Composable
-private fun ChartTitle(request: ChartRequest) {
+private fun ChartTitle(indicator: GrowthIndicator, sexes: List<GrowthSex>) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        val quantity = request.indicator.quantity
+        val quantity = indicator.quantity
         Text(
             text = stringResource(
                 R.string.growth_chart_title,
@@ -272,8 +319,8 @@ private fun ChartTitle(request: ChartRequest) {
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (request.sexes.size > 1) {
-            curveStyles(request.sexes).forEach { (sex, style) -> LegendEntry(sex, style) }
+        if (sexes.size > 1) {
+            curveStyles(sexes).forEach { (sex, style) -> LegendEntry(sex, style) }
         }
     }
 }

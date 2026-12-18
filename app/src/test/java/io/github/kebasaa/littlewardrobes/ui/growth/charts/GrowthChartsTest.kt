@@ -9,11 +9,15 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.R
@@ -181,6 +185,29 @@ class GrowthChartsTest {
             compose.onNode(described(R.string.growth_chart_range_description, firstYear)).performClick()
             compose.waitFor(button(R.string.growth_chart_range_5)).performClick()
             compose.waitFor(app.chart(Quantity.WEIGHT, AgeRange.FIVE_YEARS, values = 2))
+        }
+    }
+
+    /** GRO-05: a swipe leads to the other chart, and the switch above follows. */
+    @Test
+    fun aSwipeChangesBetweenHeightAndWeight() {
+        val anna = app.addChildWithBirthWeight("Anna").id
+        app.addMeasurement(anna, early, height = 54.0, weight = 4.3)
+        app.addMeasurement(anna, late, height = 68.5, weight = 7.9)
+        start {
+            val height = app.chart(Quantity.HEIGHT, AgeRange.ONE_YEAR, values = 2)
+            val weight = app.chart(Quantity.WEIGHT, AgeRange.ONE_YEAR, values = 3)
+            fun segment(@StringRes label: Int) = hasText(text(label)) and isSelectable()
+
+            compose.waitFor(height).performTouchInput { swipeLeft() }
+            compose.waitFor(weight).assertIsDisplayed()
+            compose.waitFor(segment(R.string.growth_weight) and isSelected())
+            compose.waitFor(estimate(WEIGHT_FOR_AGE, 205, 7.9)).assertIsDisplayed()
+
+            compose.onNode(weight).performTouchInput { swipeRight() }
+            compose.waitFor(height).assertIsDisplayed()
+            compose.waitFor(segment(R.string.growth_height) and isSelected())
+            compose.waitFor(estimate(HEIGHT_FOR_AGE, 205, 68.5)).assertIsDisplayed()
         }
     }
 

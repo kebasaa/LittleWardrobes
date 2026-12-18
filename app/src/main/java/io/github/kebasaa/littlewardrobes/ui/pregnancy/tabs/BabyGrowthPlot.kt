@@ -8,6 +8,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
@@ -18,6 +19,7 @@ import com.patrykandpatrick.vico.core.cartesian.data.CartesianChartModel
 import com.patrykandpatrick.vico.core.cartesian.data.CartesianLayerRangeProvider
 import com.patrykandpatrick.vico.core.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.core.cartesian.data.LineCartesianLayerModel
+import com.patrykandpatrick.vico.core.cartesian.layer.CartesianLayerPadding
 import com.patrykandpatrick.vico.core.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.core.common.Fill
 import com.patrykandpatrick.vico.core.common.Insets
@@ -26,27 +28,39 @@ import com.patrykandpatrick.vico.core.common.component.ShapeComponent
 import com.patrykandpatrick.vico.core.common.component.TextComponent
 import com.patrykandpatrick.vico.core.common.shape.CorneredShape
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.ui.growth.charts.CurveLayer
+import io.github.kebasaa.littlewardrobes.ui.growth.charts.LineEnd
+import io.github.kebasaa.littlewardrobes.ui.growth.charts.LineNames
+import io.github.kebasaa.littlewardrobes.ui.growth.charts.curveThickness
 import io.github.kebasaa.littlewardrobes.ui.growth.formatNumber
 
 private const val TEXT_SIZE_SP = 12f
 private const val DOT_SIZE_DP = 8f
 
+/** The room for "P97.5" after the end of the lines, with normal text. */
+private const val LINE_NAME_WIDTH_DP = 40f
+
 /**
- * Draws a [BabyChart] with Vico, in the look of the child's charts (ui/growth/charts/GrowthPlot.kt) but
- * with the parents' values alone. Without semantics: the screen describes it to TalkBack. Nothing can be
- * tapped, since the values are listed below.
+ * Draws a [BabyChart] with Vico, in the look of the child's charts (ui/growth/charts/GrowthPlot.kt): the
+ * parents' values joined by a line, over the WHO's curves. Without semantics: the screen describes it to
+ * TalkBack. Nothing can be tapped, since the values are listed below.
  */
 @Composable
 internal fun BabyGrowthPlot(chart: BabyChart, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val weeksTitle = stringResource(R.string.pregnancy_growth_weeks)
-    val plot = remember(chart, colors, weeksTitle) {
+    val fontScale = LocalDensity.current.fontScale
+    val lineNames = chart.curves.map { stringResource(R.string.pregnancy_growth_line, formatNumber(it.percentile)) }
+    val plot = remember(chart, colors, weeksTitle, lineNames, fontScale) {
         BabyPlot(
             chart = chart,
             textColor = colors.onSurfaceVariant.toArgb(),
             gridColor = colors.outlineVariant.toArgb(),
             babyColor = colors.primary.toArgb(),
+            curveColor = colors.outline.toArgb(),
             weeksTitle = weeksTitle,
+            lineNames = lineNames,
+            fontScale = fontScale,
         )
     }
     key(plot) {
@@ -64,13 +78,43 @@ private class BabyPlot(
     textColor: Int,
     gridColor: Int,
     babyColor: Int,
+    curveColor: Int,
     weeksTitle: String,
+    /** In the order of the curves. */
+    lineNames: List<String>,
+    fontScale: Float,
 ) {
     private val text = TextComponent(
         color = textColor,
         textSizeSp = TEXT_SIZE_SP,
         padding = Insets(startDp = 4f, topDp = 2f, endDp = 4f, bottomDp = 2f),
     )
+
+    private val ranges = CartesianLayerRangeProvider.fixed(
+        minX = chart.firstWeek.toDouble(),
+        maxX = chart.lastWeek.toDouble(),
+        minY = chart.axis.min,
+        maxY = chart.axis.max,
+    )
+
+    /** Null for a value without curves: Vico cannot draw a layer without a line. */
+    private val curves: LineCartesianLayer? = chart.curves.takeIf { it.isNotEmpty() }?.let { curves ->
+        val styles = curves.map {
+            CurveLayer.Style(
+                color = curveColor,
+                stroke = LineCartesianLayer.LineStroke.Continuous(thicknessDp = curveThickness(it.percentile)),
+            )
+        }
+        CurveLayer(styles, ranges)
+    }
+
+    private val names: LineNames? = chart.curves.takeIf { it.isNotEmpty() }?.let { curves ->
+        val ends = curves.zip(lineNames) { curve, name ->
+            val last = curve.dots.last()
+            LineEnd(last.weeks, last.value, name)
+        }
+        LineNames(ends, text)
+    }
 
     private val line = LineCartesianLayer(
         lineProvider = LineCartesianLayer.LineProvider.series(
@@ -85,24 +129,27 @@ private class BabyPlot(
                 ),
             ),
         ),
-        rangeProvider = CartesianLayerRangeProvider.fixed(
-            minX = chart.firstWeek.toDouble(),
-            maxX = chart.lastWeek.toDouble(),
-            minY = chart.axis.min,
-            maxY = chart.axis.max,
-        ),
+        rangeProvider = ranges,
     )
 
     val model: CartesianChartModel = CartesianChartModel(
-        listOf(
+        listOfNotNull(
+            chart.curves.takeIf { it.isNotEmpty() }?.let { curves ->
+                LineCartesianLayerModel.build {
+                    curves.forEach { curve ->
+                        series(x = curve.dots.map { it.weeks }, y = curve.dots.map { it.value })
+                    }
+                }
+            },
             LineCartesianLayerModel.build {
                 series(x = chart.dots.map { it.weeks }, y = chart.dots.map { it.value })
             },
         ),
     )
 
+    // The baby's line is drawn last, above the curves.
     val vicoChart: CartesianChart = CartesianChart(
-        line,
+        *listOfNotNull(curves, line).toTypedArray(),
         startAxis = VerticalAxis.start(
             label = text,
             valueFormatter = CartesianValueFormatter { _, value, _ -> formatNumber(value) },
@@ -118,6 +165,10 @@ private class BabyPlot(
             titleComponent = text,
             title = weeksTitle,
         ),
+        layerPadding = {
+            CartesianLayerPadding(unscalableEndDp = if (names == null) 0f else LINE_NAME_WIDTH_DP * fontScale)
+        },
+        decorations = listOfNotNull(names),
         getXStep = { TICK_WEEKS.toDouble() },
     )
 }

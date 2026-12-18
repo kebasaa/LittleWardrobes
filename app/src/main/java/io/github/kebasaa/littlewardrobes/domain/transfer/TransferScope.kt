@@ -17,6 +17,8 @@ data class TransferScope(
     val seasons: List<Season> = emptyList(),
     val categories: List<Entry> = emptyList(),
     val items: List<Entry> = emptyList(),
+    /** Those of the [items] of which only the neutral pieces were taken, while others stayed (XFER-08). */
+    val neutralOnly: List<Entry> = emptyList(),
 ) {
     /**
      * @param key in the catalogue, null for one of the parents' own.
@@ -28,16 +30,22 @@ data class TransferScope(
     fun toJson(): String = Json.encodeToString(this)
 }
 
-/** The summary of the lines with these [lineIds]. */
-fun Wardrobe.scopeOf(lineIds: Set<String>): TransferScope {
+/**
+ * The summary of the lines with these [lineIds].
+ *
+ * @param neutralOnlyIds those of them of which only the neutral pieces were taken.
+ */
+fun Wardrobe.scopeOf(lineIds: Set<String>, neutralOnlyIds: Set<String> = emptySet()): TransferScope {
     val chosen = lines.filter { it.id in lineIds }
     val itemIds = chosen.map { it.itemId }.toSet()
     val chosenItems = items.filter { it.id in itemIds }
+    val partItemIds = chosen.filter { it.id in neutralOnlyIds }.map { it.itemId }.toSet()
     val categoryIds = chosenItems.map { it.categoryId }.toSet()
     return TransferScope(
         sizes = chosen.mapNotNull { it.sizeKey }.distinct(),
         seasons = chosen.mapNotNull { it.season }.distinct().sorted(),
         categories = categories.filter { it.id in categoryIds }.map { TransferScope.Entry(it.builtInKey, it.name) },
         items = chosenItems.map { TransferScope.Entry(it.builtInKey, it.name) },
+        neutralOnly = chosenItems.filter { it.id in partItemIds }.map { TransferScope.Entry(it.builtInKey, it.name) },
     )
 }

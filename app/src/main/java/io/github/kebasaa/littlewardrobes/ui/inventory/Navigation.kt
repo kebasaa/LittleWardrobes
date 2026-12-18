@@ -34,6 +34,7 @@ data class AddItemsRoute(val childId: String, val sizeKey: String? = null, val s
  * @param season the name of a `Season`.
  * @param toChildId the child or expected baby to suggest as the receiver, if there is one to suggest.
  * @param lineIds if there are any, only these of the lines that match are selected at the start.
+ * @param neutralOnly of a line with neutral and other pieces, only the neutral ones are taken (XFER-08).
  */
 @Serializable
 data class TransferRoute(
@@ -44,6 +45,7 @@ data class TransferRoute(
     val lineId: String? = null,
     val toChildId: String? = null,
     val lineIds: List<String> = emptyList(),
+    val neutralOnly: Boolean = false,
 )
 
 /**

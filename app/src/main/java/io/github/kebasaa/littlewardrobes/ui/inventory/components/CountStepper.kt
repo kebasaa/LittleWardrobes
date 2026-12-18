@@ -20,6 +20,7 @@ import io.github.kebasaa.littlewardrobes.R
  *
  * @param lessDescription and [moreDescription] are read out by TalkBack. They name the item and
  *   the number, since there are many steppers on the screen.
+ * @param range the numbers that can be reached.
  * @param number shows [count].
  */
 @Composable
@@ -29,17 +30,18 @@ fun CountStepper(
     lessDescription: String,
     moreDescription: String,
     modifier: Modifier = Modifier,
+    range: IntRange = 0..Int.MAX_VALUE,
     number: @Composable () -> Unit,
 ) {
     val colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary)
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         // An IconButton takes 48 dp, although its circle is smaller.
-        IconButton(onClick = { onChange(-1) }, enabled = count > 0, colors = colors) {
+        IconButton(onClick = { onChange(-1) }, enabled = count > range.first, colors = colors) {
             Icon(painterResource(R.drawable.ic_remove), contentDescription = lessDescription)
         }
         // Wide enough for "10/12", so that the buttons do not move under the finger.
         Box(Modifier.widthIn(min = 44.dp), contentAlignment = Alignment.Center) { number() }
-        IconButton(onClick = { onChange(1) }, colors = colors) {
+        IconButton(onClick = { onChange(1) }, enabled = count < range.last, colors = colors) {
             Icon(painterResource(R.drawable.ic_add), contentDescription = moreDescription)
         }
     }

@@ -37,7 +37,7 @@ import androidx.room.TypeConverters
         SyncConflictEntity::class,
         PhotoReminderEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @TypeConverters(SyncConverters::class, TimeConverters::class)
@@ -80,7 +80,7 @@ abstract class AppDatabase : RoomDatabase() {
         private const val FILE = "littlewardrobes.db"
 
         /** One per app (AppContainer.database). Opens the file with the first query. */
-        fun create(context: Context): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, FILE).build()
+        fun create(context: Context, file: String = FILE): AppDatabase =
+            Room.databaseBuilder(context, AppDatabase::class.java, file).addMigrations(*AppMigrations).build()
     }
 }

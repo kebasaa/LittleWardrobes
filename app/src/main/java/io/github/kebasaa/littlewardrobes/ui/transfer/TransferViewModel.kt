@@ -59,6 +59,8 @@ internal data class TransferState(
     val receiver: ChildProfile?,
     val mode: TransferMode?,
     val step: TransferStep,
+    /** Of lines with neutral and other pieces, only the neutral ones are taken (XFER-08). */
+    val neutralOnly: Boolean,
     /** Set in [TransferStep.PREVIEW]. */
     val preview: TransferPreview? = null,
 )
@@ -171,6 +173,7 @@ internal class TransferViewModel(
                 receiver == null || choices.mode == null -> minOf(choices.step, TransferStep.CHOOSE)
                 else -> choices.step
             },
+            neutralOnly = route.neutralOnly,
         )
     }
 
@@ -182,7 +185,8 @@ internal class TransferViewModel(
             transfers.wardrobe(route.fromChildId),
             transfers.wardrobe(receiver.child.id),
         ) { source, target ->
-            state.copy(preview = TransferPreview(planTransfer(source, state.selected, target), lines))
+            val plan = planTransfer(source, state.selected, target, route.neutralOnly)
+            state.copy(preview = TransferPreview(plan, lines))
         }
     }
 
@@ -230,7 +234,13 @@ internal class TransferViewModel(
         if (confirmed != null || finished != null || current.preview == null) return
         confirmed = current
         launchChange {
-            val transfer = transfers.transfer(route.fromChildId, receiver.child.id, current.selected, mode)
+            val transfer = transfers.transfer(
+                fromChildId = route.fromChildId,
+                toChildId = receiver.child.id,
+                lineIds = current.selected,
+                mode = mode,
+                neutralOnly = route.neutralOnly,
+            )
             if (transfer != null) {
                 // If the app is closed now and restored later, it must not offer the same copy again.
                 savedState[SELECTED] = ArrayList<String>()

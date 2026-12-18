@@ -99,6 +99,8 @@ class PregnancyTabsScreenshotTest {
 
             compose.onNode(tab(R.string.nav_growth)).performClick()
             compose.waitFor(hasContentDescription(text(R.string.pregnancy_estimated_weight), substring = true))
+            // The curves are read from a file.
+            compose.waitFor(hasText(text(R.string.pregnancy_growth_lines), substring = true))
             scenario.save("pregnancy-tab-growth-$name")
 
             compose.onNode(tab(R.string.nav_milestones)).performClick()

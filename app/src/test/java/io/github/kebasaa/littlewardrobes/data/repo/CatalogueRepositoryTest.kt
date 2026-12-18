@@ -7,6 +7,7 @@ import io.github.kebasaa.littlewardrobes.data.db.InventoryCategoryEntity
 import io.github.kebasaa.littlewardrobes.data.db.InventoryItemEntity
 import io.github.kebasaa.littlewardrobes.data.db.InventoryLineDetails
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
+import io.github.kebasaa.littlewardrobes.domain.transfer.NeutralMark
 import io.github.kebasaa.littlewardrobes.reference.inventory.CatalogueItem
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogueLoader
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
@@ -266,13 +267,39 @@ class CatalogueRepositoryTest {
         suspend fun neutral() = clothing().filter { it.line.isNeutral }.map { it.line.id }.toSet()
 
         assertEquals(emptySet<String>(), neutral())
-        assertEquals(listOf(summer), repository.setNeutral(listOf(summer), true))
+        assertEquals(mapOf(summer to NeutralMark.None), repository.setNeutral(listOf(summer), true))
         assertEquals(setOf(summer), neutral())
         // Only what has changed, for undoing it. Essentials have no mark.
-        assertEquals(listOf(winter), repository.setNeutral(listOf(summer, winter, towels, "unknown"), true))
+        assertEquals(
+            mapOf(winter to NeutralMark.None),
+            repository.setNeutral(listOf(summer, winter, towels, "unknown"), true),
+        )
         assertEquals(setOf(summer, winter), neutral())
         repository.setNeutral(listOf(winter), false)
         assertEquals(setOf(summer), neutral())
+    }
+
+    @Test
+    fun onlySomePiecesCanBeNeutral() = runTest {
+        val line = repository.addBuiltIn(ANNA, tShirt, summer68).id
+        inventory.changeHave(line, 5)
+        suspend fun mark() = clothing().single().line.neutralMark
+
+        val before = repository.setNeutralPieces(line, 2)
+        assertEquals(NeutralMark(isMarked = true, count = 2), mark())
+        // Marking the whole category keeps the number.
+        assertEquals(emptyMap<String, NeutralMark>(), repository.setNeutral(listOf(line), true))
+
+        val some = repository.setNeutralPieces(line, 5)
+        assertEquals(NeutralMark.All, mark())
+        repository.restoreMarks(some)
+        assertEquals(NeutralMark(isMarked = true, count = 2), mark())
+        repository.restoreMarks(before)
+        assertEquals(NeutralMark.None, mark())
+
+        repository.setNeutralPieces(line, 2)
+        repository.setNeutralPieces(line, 0)
+        assertEquals(NeutralMark.None, mark())
     }
 
     @Test

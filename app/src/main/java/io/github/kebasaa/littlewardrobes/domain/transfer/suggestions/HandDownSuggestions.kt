@@ -19,8 +19,14 @@ data class HandDown(val fromChildId: String, val toChildId: String, val sizeKey:
 /**
  * @property pieces how many pieces the family has, at least 1.
  * @property lineIds the lines of the older child's wardrobe that they are in.
+ * @property neutralOnly of these lines only the neutral pieces are meant: the two children differ in gender.
  */
-data class HandDownSuggestion(val handDown: HandDown, val pieces: Int, val lineIds: List<String>)
+data class HandDownSuggestion(
+    val handDown: HandDown,
+    val pieces: Int,
+    val lineIds: List<String>,
+    val neutralOnly: Boolean = false,
+)
 
 /** A child or an expected baby, as far as the suggestions depend on it. */
 data class Sibling(
@@ -51,8 +57,8 @@ data class SiblingClothes(
     val itemKey: String?,
     val itemName: String?,
     val have: Int,
-    /** Marked by the parents. */
-    val isNeutral: Boolean = false,
+    /** How many of them the parents marked as neutral. */
+    val neutral: Int = 0,
 )
 
 /** A copy or move from the history (XFER-07). */
@@ -81,9 +87,10 @@ data class HandDownAnswers(
  * - **Sizes:** the current and the next one; for an expected baby all up to `eu62`.
  * - **From whom:** children born earlier ([isOlderThan]) who have outgrown the size, so that nothing is
  *   suggested that may be in use ([hasOutgrown]). Expected babies never give anything.
- * - **Which clothes:** those that the family has and that are neutral or for the same gender ([isFor]). Clothes that
- *   were copied on to someone in the family are no longer suggested from the child they came from: they are in
- *   the other wardrobe now, perhaps in use.
+ * - **Which clothes:** those that the family has and that are neutral or for the same gender ([isNeutralOnly]). If
+ *   only some pieces of a line are neutral, only those are suggested for another gender. Clothes that were copied
+ *   on to someone in the family are no longer suggested from the child they came from: they are in the other
+ *   wardrobe now, perhaps in use.
  * - **Not now:** for [LATER_DAYS] after "later", and after a transfer of clothes of that size between the two.
  *
  * @param family everybody who counts now: the children and the expected babies, without archived children and
@@ -106,12 +113,14 @@ fun handDownSuggestions(
     fun suggestionFrom(sibling: Sibling, sizeKey: String): HandDownSuggestion? {
         val handDown = HandDown(sibling.id, child.id, sizeKey)
         if (!sibling.hasOutgrown(sizeKey, slots) || isQuiet(handDown, counting, answers, today)) return null
+        val neutralOnly = isNeutralOnly(child.gender, owner = sibling.gender)
+        fun piecesOf(line: SiblingClothes): Int = if (neutralOnly) line.neutral else line.have
         val passedOn = counting.filter { it.fromChildId == sibling.id }.map { it.scope }
         val clothes = sibling.clothes
-            .filter { it.sizeKey == sizeKey && it.have > 0 && it.isFor(child.gender, owner = sibling.gender) }
+            .filter { it.sizeKey == sizeKey && piecesOf(it) > 0 }
             .filter { line -> passedOn.none { it.includes(line) } }
         if (clothes.isEmpty()) return null
-        return HandDownSuggestion(handDown, pieces = clothes.sumOf { it.have }, lineIds = clothes.map { it.lineId })
+        return HandDownSuggestion(handDown, clothes.sumOf { piecesOf(it) }, clothes.map { it.lineId }, neutralOnly)
     }
     return sizesFor(child, slots).flatMap { sizeKey -> older.mapNotNull { suggestionFrom(it, sizeKey) } }
 }
@@ -127,13 +136,12 @@ fun Sibling.isOlderThan(other: Sibling): Boolean {
 }
 
 /**
- * Whether clothes of the [owner]'s wardrobe are suggested for a child of this [gender]. The app knows nothing about
- * the clothes themselves: they count as those of the child whose wardrobe they are in, unless the parents marked
- * them as neutral. Neutral ones are for everybody, the others only for the same gender, so a child whose gender is
- * not known gets neutral ones only. This is the only place with the rule (work_plan.md B10).
+ * Whether only the neutral clothes of the [owner]'s wardrobe are suggested for a child of this [gender]. The app
+ * knows nothing about the clothes themselves: they count as those of the child whose wardrobe they are in, unless
+ * the parents marked them as neutral. Neutral ones are for everybody, the others only for the same gender, so a
+ * child whose gender is not known gets neutral ones only. This is the only place with the rule (work_plan.md B10).
  */
-internal fun SiblingClothes.isFor(gender: Gender, owner: Gender): Boolean =
-    isNeutral || owner == Gender.NEUTRAL || owner == gender
+private fun isNeutralOnly(gender: Gender, owner: Gender): Boolean = owner != Gender.NEUTRAL && owner != gender
 
 private fun sizesFor(child: Sibling, slots: SizeSlots): List<String> =
     if (child.birthDate == null) {
@@ -164,10 +172,14 @@ private fun isQuiet(
     return (chosenOn + listOfNotNull(answers.later[handDown])).any { today.isBefore(it.plusDays(LATER_DAYS)) }
 }
 
-private fun TransferScope.includes(clothes: SiblingClothes): Boolean =
-    clothes.sizeKey in sizes && clothes.season in seasons && items.any { item ->
-        if (clothes.itemKey != null) item.key == clothes.itemKey else item.key == null && item.name == clothes.itemName
-    }
+private fun TransferScope.includes(clothes: SiblingClothes): Boolean {
+    if (clothes.sizeKey !in sizes || clothes.season !in seasons || items.none { it.isOf(clothes) }) return false
+    // Without a neutral piece these are the ones that stayed when the neutral ones were moved.
+    return clothes.neutral > 0 || neutralOnly.none { it.isOf(clothes) }
+}
+
+private fun TransferScope.Entry.isOf(clothes: SiblingClothes): Boolean =
+    if (clothes.itemKey != null) key == clothes.itemKey else key == null && name == clothes.itemName
 
 private val scopeJson = Json { ignoreUnknownKeys = true }
 

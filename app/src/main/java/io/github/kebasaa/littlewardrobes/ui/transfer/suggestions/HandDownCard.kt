@@ -67,6 +67,7 @@ internal fun HandDownSection(
                         toChildId = toChildId,
                         // Not the others of that size, for example those for another gender (XFER-08).
                         lineIds = offer.lineIds,
+                        neutralOnly = offer.neutralOnly,
                     ),
                 )
             },

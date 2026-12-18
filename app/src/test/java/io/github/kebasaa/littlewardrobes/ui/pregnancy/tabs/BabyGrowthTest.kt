@@ -7,6 +7,8 @@ import io.github.kebasaa.littlewardrobes.data.repo.ExpectedBaby
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyEntry
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyEntryDetails
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
+import io.github.kebasaa.littlewardrobes.domain.pregnancy.FetalGrowthReference
+import io.github.kebasaa.littlewardrobes.domain.pregnancy.FetalMeasure
 import io.github.kebasaa.littlewardrobes.ui.growth.charts.ValueAxis
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.entry.PregnancyValue
 import java.time.LocalDate
@@ -72,6 +74,39 @@ class BabyGrowthTest {
         val chart = babyChart(listOf(weight(at(20), 330)), dueDate)!!
         assertEquals(listOf(WeekDot(20.0, 330.0)), chart.dots)
         assertEquals(20 to 28, chart.firstWeek to chart.lastWeek)
+    }
+
+    /** All of both: the curves behind a single early value, and a value after their end. */
+    @Test
+    fun theChartHasRoomForTheValuesAndTheCurves() {
+        val curves = listOf(
+            BabyCurve(2.5, listOf(WeekDot(14.0, 70.0), WeekDot(40.0, 2_775.0))),
+            BabyCurve(97.5, listOf(WeekDot(14.0, 113.0), WeekDot(40.0, 4_515.0))),
+        )
+        val chart = babyChart(listOf(weight(at(20), 330)), dueDate, curves)!!
+        assertEquals(curves, chart.curves)
+        assertEquals(listOf(WeekDot(20.0, 330.0)), chart.dots)
+        assertEquals(12 to 40, chart.firstWeek to chart.lastWeek)
+        assertEquals(ValueAxis(min = 0.0, max = 5_000.0, step = 1_000.0), chart.axis)
+
+        val late = babyChart(listOf(weight(at(41), 5_100)), dueDate, curves)!!
+        assertEquals(12 to 44, late.firstWeek to late.lastWeek)
+        assertEquals(6_000.0, late.axis.max, 0.0)
+    }
+
+    @Test
+    fun theCurvesAreThoseOfTheValue() {
+        val values = FetalMeasure.entries.associateWith { measure ->
+            FetalGrowthReference.PERCENTILES.associateWith { percentile ->
+                FetalGrowthReference.WEEKS.map { week -> measure.ordinal * 1_000 + percentile + week }
+            }
+        }
+        val curves = FetalGrowthReference(values).curvesOf(PregnancyValue.FEMUR)
+        assertEquals(listOf(2.5, 10.0, 50.0, 90.0, 97.5), curves.map { it.percentile })
+        assertEquals(WeekDot(14.0, 4_016.5), curves.first().dots.first())
+        assertEquals(WeekDot(40.0, 4_137.5), curves.last().dots.last())
+        // The WHO has none for it.
+        assertEquals(emptyList<BabyCurve>(), FetalGrowthReference(values).curvesOf(PregnancyValue.CROWN_RUMP))
     }
 
     /** Two entries on one day: the later one counts, and the chart needs one value for each day. */

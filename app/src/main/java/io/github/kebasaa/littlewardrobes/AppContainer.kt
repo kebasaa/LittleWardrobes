@@ -31,7 +31,9 @@ import io.github.kebasaa.littlewardrobes.data.repo.TransferRepository
 import io.github.kebasaa.littlewardrobes.data.repo.base.LocalDevice
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
+import io.github.kebasaa.littlewardrobes.domain.pregnancy.FetalGrowthReference
 import io.github.kebasaa.littlewardrobes.domain.pregnancy.WeekCount
+import io.github.kebasaa.littlewardrobes.reference.fetal.FetalGrowthLoader
 import io.github.kebasaa.littlewardrobes.reference.growth.GrowthReferenceLoader
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogue
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogueLoader
@@ -96,6 +98,11 @@ class AppContainer(context: Context) {
     /** The WHO growth curves and the calculations with them; `await()` them. */
     val growthReference: Deferred<GrowthReference> by lazy {
         referenceScope.async { GrowthReferenceLoader.load(appContext.assets) }
+    }
+
+    /** The WHO's growth curves before the birth; `await()` them. */
+    val fetalGrowthReference: Deferred<FetalGrowthReference> by lazy {
+        referenceScope.async { FetalGrowthLoader.load(appContext.assets) }
     }
 
     /** The built-in milestones and their typical ages; `await()` them. */

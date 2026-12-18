@@ -260,9 +260,18 @@ class SizeRepositoryTest {
         val shirt = addItem("shirt")
         val vest = addItem("vest")
         val hat = addItem("hat")
-        suspend fun add(item: InventoryItemEntity, sizeKey: String, isNeutral: Boolean, have: Int = 1) {
+        val scarf = addItem("scarf")
+        suspend fun add(
+            item: InventoryItemEntity,
+            sizeKey: String,
+            isNeutral: Boolean,
+            have: Int = 1,
+            neutralCount: Int? = null,
+        ) {
             val line = inventory.addLine(item, sizeKey, Season.WINTER, have, want = 3)
-            phone.writer.update(phone.tables.inventoryLines, line.id) { it.copy(isNeutral = isNeutral) }
+            phone.writer.update(phone.tables.inventoryLines, line.id) {
+                it.copy(isNeutral = isNeutral, neutralCount = neutralCount)
+            }
         }
         suspend fun neutral() = inventory.lines(ANNA, InventoryKind.CLOTHING).first().map { it.line }
             .filter { it.isNeutral }
@@ -273,10 +282,15 @@ class SizeRepositoryTest {
         add(vest, "eu74", isNeutral = true)
         add(hat, "eu68", isNeutral = false)
         add(hat, "eu74", isNeutral = true, have = 0)
+        // Not all of them, so what is still needed is not neutral.
+        add(scarf, "eu68", isNeutral = true, have = 2, neutralCount = 1)
         val before = neutral()
 
         val change = sizes.moveStillNeeded(ANNA, from = "eu68", to = "eu74")
-        assertEquals(setOf("shirt" to "eu68", "shirt" to "eu74", "vest" to "eu74"), neutral())
+        assertEquals(
+            setOf("shirt" to "eu68", "shirt" to "eu74", "vest" to "eu74", "scarf" to "eu68"),
+            neutral(),
+        )
 
         sizes.undo(change)
         assertEquals(before, neutral())

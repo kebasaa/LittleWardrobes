@@ -13,6 +13,9 @@ import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
@@ -175,6 +178,31 @@ class PregnancyTabsTest {
             waitUntilGone(row("Femur length"))
             compose.onNode(button(R.string.growth_undo)).performClick()
             compose.waitFor(hasText(text(R.string.pregnancy_femur)) and isSelectable())
+        }
+    }
+
+    /** A chart for each kind of value, with the WHO's curves if there are any (PREG-12: without a judgement). */
+    @Test
+    fun aSwipeChangesBetweenTheCharts() {
+        val id = app.addPregnancy(PregnancyDetails(dueDate = today.plusDays(84)))
+        app.addPregnancyEntry(id, checkup(112, 1 to BabyValues(crownRumpMm = 55.0)))
+        app.addPregnancyEntry(id, checkup(28, 1 to BabyValues(estimatedWeightG = 650, crownRumpMm = 200.0)))
+        compose.launchApp().use {
+            compose.onNode(tab(R.string.nav_growth)).performClick()
+            fun chart(@StringRes value: Int) = hasContentDescription(text(R.string.pregnancy_growth_chart, text(value)))
+            val lines = hasText(text(R.string.pregnancy_growth_lines), substring = true)
+            compose.waitFor(chart(R.string.pregnancy_estimated_weight))
+            compose.scrollTo(lines).assertIsDisplayed()
+
+            compose.scrollTo(chart(R.string.pregnancy_estimated_weight)).performTouchInput { swipeLeft() }
+            compose.waitFor(chart(R.string.pregnancy_crown_rump)).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.pregnancy_crown_rump)) and isSelectable() and isSelected())
+            compose.scrollTo(hasText(text(R.string.pregnancy_growth_no_curves))).assertIsDisplayed()
+            assertNotShown(lines)
+            compose.scrollTo(row("Crown-rump length 55\u00A0mm")).assertIsDisplayed()
+
+            compose.scrollTo(chart(R.string.pregnancy_crown_rump)).performTouchInput { swipeRight() }
+            compose.waitFor(chart(R.string.pregnancy_estimated_weight)).assertIsDisplayed()
         }
     }
 
