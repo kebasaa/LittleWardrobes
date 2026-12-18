@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.dp
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
 import io.github.kebasaa.littlewardrobes.ui.common.ChildAvatar
+import io.github.kebasaa.littlewardrobes.ui.common.media.MediaPickerButton
+import io.github.kebasaa.littlewardrobes.ui.common.media.MediaThumbnail
 
 /**
  * The profile photo in the form (CHD-08): [picture] as it will be shown, a button to choose a fixed
@@ -55,14 +57,22 @@ fun ChildPhotoSection(
     }
 }
 
-// Stubs until WP-1.3 (media store) is merged:
-// - ChildPhoto -> MediaThumbnail(picture, contentDescription = null, modifier, placeholder = ic_child_placeholder)
-// - ChildPhotoPicker -> MediaPickerButton(onAdded = { onPicked(it.last()) }, multiple = false, allowVideo = false)
-
-@Suppress("UNUSED_PARAMETER")
+/** The picture of a child, or the child symbol if its file is not on this phone. */
 @Composable
-fun ChildPhoto(picture: MediaAssetEntity, modifier: Modifier = Modifier) = Unit
+fun ChildPhoto(picture: MediaAssetEntity, modifier: Modifier = Modifier) {
+    MediaThumbnail(
+        asset = picture,
+        contentDescription = null,
+        modifier = modifier,
+        placeholder = R.drawable.ic_child_placeholder,
+    )
+}
 
-@Suppress("UNUSED_PARAMETER")
 @Composable
-private fun ChildPhotoPicker(onPicked: (MediaAssetEntity) -> Unit) = Unit
+private fun ChildPhotoPicker(onPicked: (MediaAssetEntity) -> Unit) {
+    MediaPickerButton(
+        onAdded = { onPicked(it.last()) },
+        multiple = false,
+        allowVideo = false,
+    )
+}
