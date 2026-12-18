@@ -71,12 +71,14 @@ import kotlinx.coroutines.launch
  * for essentials, for the child's age.
  *
  * @param onOwnItem opens the form for an own item, with the name that was searched for.
+ * @param onEditItem opens the form to change the own item with this ID.
  */
 @Composable
 fun AddItemsScreen(
     childId: String,
     place: InventoryPlace,
     onOwnItem: (name: String) -> Unit,
+    onEditItem: (itemId: String) -> Unit,
     onBack: () -> Unit,
     viewModel: AddItemsViewModel = viewModel(factory = AddItemsViewModel.factory(childId, place)),
 ) {
@@ -140,7 +142,14 @@ fun AddItemsScreen(
                             CategoryHeader(
                                 name = name,
                                 actions = if (category.builtIn == null) {
-                                    ownActions(category.subject, place.kind, customise)
+                                    ownActions(
+                                        edit = InventoryAction(R.string.customise_rename) {
+                                            customise.askName(category.subject)
+                                        },
+                                        subject = category.subject,
+                                        kind = place.kind,
+                                        customise = customise,
+                                    )
                                 } else {
                                     emptyList()
                                 },
@@ -155,7 +164,12 @@ fun AddItemsScreen(
                                     if (isSelected) viewModel.add(item) else customise.removeFrom(item.subject, place)
                                 },
                                 actions = if (item.builtIn == null) {
-                                    ownActions(item.subject, place.kind, customise)
+                                    ownActions(
+                                        edit = InventoryAction(R.string.customise_edit) { onEditItem(item.id) },
+                                        subject = item.subject,
+                                        kind = place.kind,
+                                        customise = customise,
+                                    )
                                 } else {
                                     emptyList()
                                 },
@@ -270,17 +284,18 @@ private val ItemChoice.subject: Subject
 private val CategoryChoices.subject: Subject
     get() = Subject(Subject.Level.CATEGORY, id, customName, builtIn?.key)
 
-/** Own items and categories are renamed and removed here too: without a line they are only here. */
-@Composable
-private fun ownActions(subject: Subject, kind: InventoryKind, customise: CustomiseViewModel): List<InventoryAction> =
-    remember(subject, kind, customise) {
-        listOf(
-            InventoryAction(R.string.customise_rename) { customise.askName(subject) },
-            InventoryAction(
-                if (kind == InventoryKind.CLOTHING) R.string.customise_remove_all_sizes else R.string.customise_remove,
-            ) { customise.removeFrom(subject, place = null) },
-        )
-    }
+/** Own items and categories are changed and removed here too: without a line they are only here. */
+private fun ownActions(
+    edit: InventoryAction,
+    subject: Subject,
+    kind: InventoryKind,
+    customise: CustomiseViewModel,
+): List<InventoryAction> = listOf(
+    edit,
+    InventoryAction(
+        if (kind == InventoryKind.CLOTHING) R.string.customise_remove_all_sizes else R.string.customise_remove,
+    ) { customise.removeFrom(subject, place = null) },
+)
 
 /** One item; the whole row is the check box, which TalkBack reads out as ticked or not. */
 @Composable

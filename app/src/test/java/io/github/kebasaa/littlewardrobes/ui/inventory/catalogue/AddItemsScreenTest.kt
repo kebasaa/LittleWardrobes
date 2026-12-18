@@ -187,7 +187,7 @@ class AddItemsScreenTest {
             scenario.onActivity { activity ->
                 activity.setContent {
                     LittleWardrobesTheme {
-                        AddItemsScreen(baby.id, InventoryPlace(), onOwnItem = {}, onBack = {})
+                        AddItemsScreen(baby.id, InventoryPlace(), onOwnItem = {}, onEditItem = {}, onBack = {})
                     }
                 }
             }

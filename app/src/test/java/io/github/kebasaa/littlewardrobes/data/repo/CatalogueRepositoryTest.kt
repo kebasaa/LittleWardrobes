@@ -156,6 +156,58 @@ class CatalogueRepositoryTest {
     }
 
     @Test
+    fun anOwnItemChangesInAllSizesAndKeepsItsCounts() = runTest {
+        val line = repository.createItem(ANNA, "Cape", ItemCategory.New("Dressing up"), "ill_custom", summer68)
+        repository.addOwn(line.itemId, winter74)
+        inventory.changeHave(line.id, 2)
+
+        repository.changeOwnItem(
+            line.itemId,
+            " Cloak ",
+            ItemCategory.BuiltIn(tShirt.category),
+            "ill_blouse",
+            InventoryKind.CLOTHING,
+        )
+        val item = items().single()
+        assertEquals(listOf(line.itemId, "Cloak", "ill_blouse"), listOf(item.id, item.customName, item.illustrationKey))
+        assertEquals(listOf("clothing.tops", "clothing.tops"), clothing().map { it.categoryBuiltInKey })
+        assertEquals(2, clothing().first { it.line.id == line.id }.line.haveCount)
+        // The category is still there for other items.
+        assertEquals(setOf(null, "Dressing up"), categories().map { it.customName }.toSet())
+
+        repository.changeOwnItem(
+            line.itemId,
+            "Cloak",
+            ItemCategory.New("Carnival"),
+            "ill_blouse",
+            InventoryKind.CLOTHING,
+        )
+        assertEquals(listOf("Carnival", "Carnival"), clothing().map { it.categoryCustomName })
+    }
+
+    @Test
+    fun onlyAnOwnItemThatIsThereCanBeChangedAndNeedsAName() = runTest {
+        suspend fun change(itemId: String, name: String) = repository.changeOwnItem(
+            itemId,
+            name,
+            ItemCategory.New("Carnival"),
+            "ill_blouse",
+            InventoryKind.CLOTHING,
+        )
+
+        val shirt = repository.addBuiltIn(ANNA, tShirt, summer68)
+        assertRefused { change(shirt.itemId, "Tee") }
+        val own = repository.createItem(ANNA, "Cape", ItemCategory.BuiltIn(tShirt.category), "ill_custom", summer68)
+        assertRefused { change(own.itemId, " ") }
+        assertEquals("Cape", items().first { it.id == own.itemId }.customName)
+
+        repository.removeItem(own.itemId)
+        assertNull(change(own.itemId, "Cloak"))
+        // None of them left its new category behind.
+        assertEquals(listOf("clothing.tops"), categories().map { it.builtInKey })
+    }
+
+    @Test
     fun nothingIsLeftOfAnOwnItemWithoutAName() = runTest {
         assertRefused { repository.createItem(ANNA, "  ", ItemCategory.New("Dressing up"), "ill_custom", summer68) }
         assertRefused { repository.createItem(ANNA, "Cape", ItemCategory.New(""), "ill_custom", summer68) }

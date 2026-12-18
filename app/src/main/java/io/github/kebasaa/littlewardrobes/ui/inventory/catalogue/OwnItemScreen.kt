@@ -72,29 +72,36 @@ private const val NEW_CATEGORY = "new"
 /**
  * The form for an item of the parents' own (INV-09): its name, a category, which can be a new one,
  * and a picture from the catalogue's. Adding it also puts it into [place].
+ *
+ * @param itemId the item to change; null for a new one, which starts with [initialName].
  */
 @Composable
 internal fun OwnItemScreen(
     childId: String,
     place: InventoryPlace,
+    itemId: String?,
     initialName: String,
     onBack: () -> Unit,
     viewModel: AddItemsViewModel = viewModel(factory = AddItemsViewModel.factory(childId, place)),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var name by rememberSaveable { mutableStateOf(initialName) }
-    var categoryId by rememberSaveable { mutableStateOf<String?>(null) }
-    var newCategory by rememberSaveable { mutableStateOf("") }
-    var illustration by rememberSaveable { mutableStateOf(NEUTRAL_ILLUSTRATION) }
-    // From the first attempt to add it on, the form says what is missing.
-    var showErrors by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(viewModel.isCreated) {
-        if (viewModel.isCreated) onBack()
+    LaunchedEffect(viewModel.isSaved) {
+        if (viewModel.isSaved) onBack()
     }
 
-    SecondaryScreenScaffold(title = stringResource(R.string.own_item_title), onBack = onBack) { padding ->
+    val title = if (itemId == null) R.string.own_item_title else R.string.own_item_edit_title
+    SecondaryScreenScaffold(title = stringResource(title), onBack = onBack) { padding ->
         val choices = state?.choices ?: return@SecondaryScreenScaffold
+        // As it was when the form opened; what is saved or synced later does not change the fields.
+        val oldCategory = remember { choices.firstOrNull { category -> category.items.any { it.id == itemId } } }
+        val oldItem = remember { oldCategory?.items?.first { it.id == itemId } }
+        var name by rememberSaveable { mutableStateOf(oldItem?.customName ?: initialName) }
+        var categoryId by rememberSaveable { mutableStateOf(oldCategory?.id) }
+        var newCategory by rememberSaveable { mutableStateOf("") }
+        var illustration by rememberSaveable { mutableStateOf(oldItem?.illustration ?: NEUTRAL_ILLUSTRATION) }
+        // From the first attempt to save it on, the form says what is missing.
+        var showErrors by rememberSaveable { mutableStateOf(false) }
         val catalogueNames = rememberCatalogueNames()
         val names = remember(catalogueNames) { ChoiceNames(catalogueNames) }
 
@@ -132,6 +139,7 @@ internal fun OwnItemScreen(
                 choices = choices,
                 categoryId = categoryId,
                 catalogueNames = catalogueNames,
+                current = oldItem?.illustration,
                 selected = illustration,
                 onSelect = { illustration = it },
             )
@@ -141,7 +149,7 @@ internal fun OwnItemScreen(
                     if (name.isBlank() || category == null) {
                         showErrors = true
                     } else {
-                        viewModel.create(name, category, illustration)
+                        viewModel.saveOwnItem(itemId, name, category, illustration)
                     }
                 },
                 modifier = Modifier
@@ -149,7 +157,7 @@ internal fun OwnItemScreen(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp),
             ) {
-                Text(stringResource(R.string.own_item_add))
+                Text(stringResource(if (itemId == null) R.string.own_item_add else R.string.customise_save))
             }
         }
     }
@@ -276,12 +284,16 @@ private fun CategoryField(
 
 private data class Picture(val illustration: String, val description: String)
 
-/** The neutral picture, then those of the chosen category, then all others of the catalogue. */
+/**
+ * The neutral picture, then the [current] one of the item, so that it is in sight, then those of the
+ * chosen category, then all others of the catalogue.
+ */
 private fun pictures(
     choices: List<CategoryChoices>,
     categoryId: String?,
     names: CatalogueNames,
     neutral: String,
+    current: String?,
 ): List<Picture> {
     val (chosen, others) = choices.partition { it.id == categoryId }
     val fromCatalogue = (chosen + others).flatMap { it.items }.mapNotNull { it.builtIn }.map { item ->
@@ -289,7 +301,8 @@ private fun pictures(
         val isCategoryPicture = item.illustration == item.category.illustration
         Picture(item.illustration, if (isCategoryPicture) names.category(item.category.key) else names.item(item.key))
     }
-    return listOf(Picture(NEUTRAL_ILLUSTRATION, neutral)) + fromCatalogue.distinctBy { it.illustration }
+    return listOf(Picture(NEUTRAL_ILLUSTRATION, neutral)) +
+        fromCatalogue.distinctBy { it.illustration }.sortedByDescending { it.illustration == current }
 }
 
 @Composable
@@ -297,12 +310,13 @@ private fun PictureChoice(
     choices: List<CategoryChoices>,
     categoryId: String?,
     catalogueNames: CatalogueNames,
+    current: String?,
     selected: String,
     onSelect: (String) -> Unit,
 ) {
     val neutral = stringResource(R.string.own_item_picture_neutral)
-    val pictures = remember(choices, categoryId, catalogueNames, neutral) {
-        pictures(choices, categoryId, catalogueNames, neutral)
+    val pictures = remember(choices, categoryId, catalogueNames, neutral, current) {
+        pictures(choices, categoryId, catalogueNames, neutral, current)
     }
     val gridState = rememberLazyGridState()
     // Another category brings its own pictures to the front.

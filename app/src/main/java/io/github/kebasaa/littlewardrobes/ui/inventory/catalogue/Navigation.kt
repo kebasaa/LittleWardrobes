@@ -14,13 +14,16 @@ import kotlinx.serialization.Serializable
  * [AddItemsRoute].
  *
  * @param name what they searched for and did not find.
+ * @param itemId an own item to change instead of adding one; the place then says only whether it is
+ *   clothing or an essential.
  */
 @Serializable
-internal data class OwnItemRoute(
+data class OwnItemRoute(
     val childId: String,
     val sizeKey: String? = null,
     val season: String? = null,
     val name: String = "",
+    val itemId: String? = null,
 )
 
 private fun placeOf(sizeKey: String?, season: String?) = InventoryPlace(sizeKey, season?.let(Season::valueOf))
@@ -29,13 +32,13 @@ private fun placeOf(sizeKey: String?, season: String?) = InventoryPlace(sizeKey,
 internal fun NavGraphBuilder.catalogueGraph(navController: NavController) {
     composable<AddItemsRoute> { entry ->
         val route = entry.toRoute<AddItemsRoute>()
+        val openForm = { form: OwnItemRoute -> navController.navigate(form) { launchSingleTop = true } }
         AddItemsScreen(
             childId = route.childId,
             place = placeOf(route.sizeKey, route.season),
-            onOwnItem = { name ->
-                navController.navigate(OwnItemRoute(route.childId, route.sizeKey, route.season, name)) {
-                    launchSingleTop = true
-                }
+            onOwnItem = { name -> openForm(OwnItemRoute(route.childId, route.sizeKey, route.season, name)) },
+            onEditItem = { itemId ->
+                openForm(OwnItemRoute(route.childId, route.sizeKey, route.season, itemId = itemId))
             },
             onBack = { navController.navigateUp() },
         )
@@ -45,6 +48,7 @@ internal fun NavGraphBuilder.catalogueGraph(navController: NavController) {
         OwnItemScreen(
             childId = route.childId,
             place = placeOf(route.sizeKey, route.season),
+            itemId = route.itemId,
             initialName = route.name,
             onBack = { navController.navigateUp() },
         )

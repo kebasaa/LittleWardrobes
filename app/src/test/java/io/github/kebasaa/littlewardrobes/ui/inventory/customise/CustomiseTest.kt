@@ -4,11 +4,16 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -88,24 +93,62 @@ class CustomiseTest {
         }
     }
 
+    /** "Cape" in the category "Dressing up". */
+    private fun addCape(childId: String) = runBlocking {
+        app.container.catalogue.createItem(
+            childId = childId,
+            name = "Cape",
+            category = ItemCategory.New("Dressing up"),
+            illustration = "ill_custom",
+            place = InventoryPlace("eu68", Season.YEAR_ROUND),
+        )
+    }
+
     @Test
-    fun anOwnItemCannotGoWithoutAName() {
-        val anna = addAnna()
-        runBlocking {
-            app.container.catalogue.createItem(
-                childId = anna,
-                name = "Cape",
-                category = ItemCategory.New("Dressing up"),
-                illustration = "ill_custom",
-                place = InventoryPlace("eu68", Season.YEAR_ROUND),
-            )
-        }
+    fun anOwnCategoryCannotGoWithoutAName() {
+        addCape(addAnna())
         start {
-            compose.waitFor(hasText("0/0")).performClick()
+            openCategoryMenu("Dressing up")
             tap(R.string.customise_rename)
             compose.waitFor(hasSetTextAction()).performTextReplacement(" ")
             compose.onNode(hasText(text(R.string.customise_save))).assertIsNotEnabled()
             assertNotShown(hasText(text(R.string.customise_reset_name)))
+        }
+    }
+
+    @Test
+    fun anOwnItemGetsAnotherNameCategoryAndPicture() {
+        val anna = addAnna()
+        addCape(anna)
+        start {
+            compose.waitFor(hasText("0/0")).performClick()
+            assertNotShown(hasText(text(R.string.customise_rename)))
+            tap(R.string.customise_edit)
+
+            compose.waitFor(hasText(text(R.string.own_item_edit_title)))
+            compose.waitFor(hasSetTextAction() and hasText("Cape")).performTextReplacement("Cloak")
+            compose.onNode(hasText("Dressing up") and hasClickAction()).performClick()
+            compose.waitFor(hasText("Tops") and hasClickAction()).performScrollTo().performClick()
+            compose.waitFor(hasContentDescription("T-shirt") and isSelectable()).performClick()
+            compose.onNode(hasText(text(R.string.customise_save))).performScrollTo().performClick()
+
+            // In the wardrobe, not in the field of the form.
+            compose.waitFor(hasText("Cloak") and !hasSetTextAction()).assertIsDisplayed()
+            compose.waitForIdle()
+            compose.onNode(hasText("Tops")).assertIsDisplayed()
+            assertNotShown(hasText("Dressing up"))
+            val item = runBlocking { app.container.catalogue.items(anna).first().single() }
+            assertEquals("ill_t_shirt", item.illustrationKey)
+
+            // The same form from "Add items".
+            tap(R.string.inventory_add_items)
+            val menu = hasContentDescription(text(R.string.add_items_actions, "Cloak"))
+            compose.waitFor(hasSetTextAction())
+            compose.waitForIdle()
+            compose.onNode(hasScrollToNodeAction()).performScrollToNode(menu)
+            compose.onNode(menu).performClick()
+            tap(R.string.customise_edit)
+            compose.waitFor(hasSetTextAction() and hasText("Cloak")).assertIsDisplayed()
         }
     }
 

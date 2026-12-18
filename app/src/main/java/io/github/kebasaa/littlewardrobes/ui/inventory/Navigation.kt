@@ -5,6 +5,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import io.github.kebasaa.littlewardrobes.ui.inventory.catalogue.OwnItemRoute
 import io.github.kebasaa.littlewardrobes.ui.inventory.catalogue.catalogueGraph
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.CustomiseViewModel
 import io.github.kebasaa.littlewardrobes.ui.navigation.WardrobeRoute
@@ -46,6 +47,7 @@ data class TransferRoute(
  * Where the inventory leads. [onAddItems] and [onTransfer] are null while those screens do not
  * exist, and nothing on the screen refers to them then.
  *
+ * @param onEditItem opens the form to change an own item. Without it, own items are only renamed.
  * @param customise opens the dialogs to rename, note and remove. Only the screens themselves set it,
  *   with [customisedBy].
  */
@@ -53,11 +55,12 @@ class InventoryLinks(
     val onStillNeeded: (StillNeededRoute) -> Unit,
     val onAddItems: ((AddItemsRoute) -> Unit)? = null,
     val onTransfer: ((TransferRoute) -> Unit)? = null,
+    val onEditItem: ((OwnItemRoute) -> Unit)? = null,
     internal val customise: CustomiseViewModel? = null,
 ) {
     /** The same links on a screen inside `CustomiseHost`, which shows the dialogs. */
     internal fun customisedBy(customise: CustomiseViewModel): InventoryLinks =
-        InventoryLinks(onStillNeeded, onAddItems, onTransfer, customise)
+        InventoryLinks(onStillNeeded, onAddItems, onTransfer, onEditItem, customise)
 }
 
 /** The links of [InventoryScreen] and [StillNeededScreen], wherever they are shown (also WP-5.5). */
@@ -68,6 +71,7 @@ fun inventoryLinks(navController: NavController): InventoryLinks {
         onStillNeeded = open,
         onAddItems = open.takeIf { graph.findNode<AddItemsRoute>() != null },
         onTransfer = open.takeIf { graph.findNode<TransferRoute>() != null },
+        onEditItem = open.takeIf { graph.findNode<OwnItemRoute>() != null },
     )
 }
 

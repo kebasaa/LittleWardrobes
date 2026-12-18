@@ -22,6 +22,7 @@
 
     <!-- The form for an own item -->
     <string name="own_item_title">Your own item</string>
+    <string name="own_item_edit_title">Edit your own item</string>
     <string name="own_item_name">Name</string>
     <string name="own_item_name_missing">Please enter a name</string>
     <string name="own_item_category">Category</string>
@@ -36,6 +37,8 @@
 
     <!-- Actions on an item or a category -->
     <string name="customise_rename">Rename…</string>
+    <!-- For own items, instead of "Rename…": opens their form -->
+    <string name="customise_edit">Edit…</string>
     <string name="customise_note_add">Add a note…</string>
     <string name="customise_note_edit">Edit the note…</string>
     <string name="customise_remove">Remove</string>

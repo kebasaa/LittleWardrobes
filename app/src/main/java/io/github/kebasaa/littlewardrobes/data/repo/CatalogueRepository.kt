@@ -126,17 +126,12 @@ class CatalogueRepository(
         illustration: String,
         place: InventoryPlace,
     ): InventoryLineEntity = writer.transaction {
-        val categoryId = when (category) {
-            is ItemCategory.BuiltIn -> addBuiltInCategory(childId, category.category).id
-            is ItemCategory.Own -> category.id
-            is ItemCategory.New -> createCategory(childId, place.kind, category.name).id
-        }
         val item = writer.add(
             tables.inventoryItems,
             InventoryItemEntity(
                 id = uuidV7(),
                 childId = childId,
-                categoryId = categoryId,
+                categoryId = findOrAddCategory(childId, category, place.kind),
                 customName = customName(name, builtInKey = null),
                 illustrationKey = illustration,
                 sortOrder = OWN_SORT_ORDER,
@@ -144,6 +139,44 @@ class CatalogueRepository(
         )
         inventory.addLine(item, place.sizeKey, place.season)
     }
+
+    /**
+     * Changes an item of the parents' own, in all its sizes and seasons. Its lines stay as they are,
+     * and so does a category that has nothing in it any more. Null if there is no such item, or no
+     * longer.
+     *
+     * @param kind that of the item, for a new [category].
+     */
+    suspend fun changeOwnItem(
+        itemId: String,
+        name: String,
+        category: ItemCategory,
+        illustration: String,
+        kind: InventoryKind,
+    ): InventoryItemEntity? = writer.transaction {
+        val item = itemDao.findById(itemId)
+        if (item == null || item.sync.deletedAt != null) {
+            null
+        } else {
+            require(item.builtInKey == null) { "Only the parents' own items can be changed" }
+            val categoryId = findOrAddCategory(item.childId, category, kind)
+            writer.update(tables.inventoryItems, itemId) {
+                it.copy(
+                    categoryId = categoryId,
+                    customName = customName(name, builtInKey = null),
+                    illustrationKey = illustration,
+                )
+            }
+        }
+    }
+
+    /** The ID of the child's row for [category], which is created if need be. */
+    private suspend fun findOrAddCategory(childId: String, category: ItemCategory, kind: InventoryKind): String =
+        when (category) {
+            is ItemCategory.BuiltIn -> addBuiltInCategory(childId, category.category).id
+            is ItemCategory.Own -> category.id
+            is ItemCategory.New -> createCategory(childId, kind, category.name).id
+        }
 
     private suspend fun addBuiltInCategory(childId: String, category: CatalogueCategory): InventoryCategoryEntity =
         writer.add(
