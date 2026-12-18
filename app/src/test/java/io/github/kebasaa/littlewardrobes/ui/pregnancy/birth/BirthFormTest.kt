@@ -31,6 +31,14 @@ class BirthFormTest {
         assertEquals(BabyBirth(birth, "Mia", Gender.GIRL), form.copy(birthDate = birth).toBirth(today))
     }
 
+    /** After a birth that was undone. */
+    @Test
+    fun theWeightAndLengthKnownAlreadyAreInTheForm() {
+        val form = BabyBirthForm(baby(1).copy(birthWeightG = 3400, birthLengthCm = 51.5))
+        assertEquals(BirthValues(3400, 51.5), form.values)
+        assertEquals(BabyBirth(birth, weightG = 3400, lengthCm = 51.5), form.copy(birthDate = birth).toBirth(today))
+    }
+
     @Test
     fun todayCountsAsBornButTomorrowDoesNot() {
         val form = BabyBirthForm(1)

@@ -126,6 +126,32 @@ class BirthScreenshotTest {
         scenario.save("birth-twins-one-$name")
     }
 
+    @Test
+    fun undoLight() = captureUndo(ThemeMode.LIGHT, "light")
+
+    @Test
+    fun undoDark() = captureUndo(ThemeMode.DARK, "dark")
+
+    @Test
+    fun undoLargeText() {
+        RuntimeEnvironment.setFontScale(2f)
+        captureUndo(ThemeMode.LIGHT, "large-text")
+    }
+
+    private fun captureUndo(mode: ThemeMode, name: String) = start(mode, {
+        app.recordBirth(app.addPregnancy(), 1 to LocalDate.of(2025, 1, 10))
+    }) { scenario ->
+        compose.waitForWardrobe()
+        compose.waitFor(hasContentDescription(text(R.string.child_switcher_description, "Baby"))).performClick()
+        compose.waitFor(button(R.string.children_manage)).performClick()
+        compose.waitFor(hasText("Baby") and hasClickAction()).performClick()
+        compose.waitFor(button(R.string.birth_undo)).performScrollTo()
+        scenario.save("birth-undo-profile-$name")
+        compose.onNode(button(R.string.birth_undo)).performClick()
+        compose.waitFor(hasText(text(R.string.birth_undo_text)))
+        scenario.save("birth-undo-$name")
+    }
+
     /** The pregnancy in the profile of a child, and what it can be. */
     private fun captureLink(mode: ThemeMode, name: String) = start(mode, {
         val id = app.addPregnancy(PregnancyDetails(dueDate = LocalDate.of(2025, 1, 14), names = listOf("Mia")))

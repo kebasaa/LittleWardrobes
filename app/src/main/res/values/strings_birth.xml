@@ -30,6 +30,14 @@
     <string name="birth_unlink_title">Unlink the pregnancy?</string>
     <string name="birth_unlink_text">Its entries are no longer shown in this child\'s timeline. Nothing is deleted: you find the pregnancy in Settings under Pregnancies.</string>
     <string name="birth_unlink_confirm">Unlink</string>
+    <!-- For a birth entered by mistake, in the same place if the profile began as the pregnancy -->
+    <string name="birth_undo">Undo the birth</string>
+    <string name="birth_undo_title">Undo the birth?</string>
+    <string name="birth_undo_text">The pregnancy is shown again in place of this profile. The date of birth is removed. Nothing else is deleted.</string>
+    <string name="birth_undo_text_several">The pregnancy is shown again in place of the profiles of all its babies. Their dates of birth are removed. Nothing else is deleted.</string>
+    <!-- Added to this if there is anything of the kind -->
+    <string name="birth_undo_records">Measurements, milestones, photos and other entries recorded since are hidden until a birth is entered again.</string>
+    <string name="birth_undo_confirm">Undo</string>
     <!-- The screen that adds or links it -->
     <string name="birth_link_hint">You can add check-ups, pictures and other moments afterwards. They appear in the child\'s timeline before the birth.</string>
     <string name="birth_link_which">Which pregnancy?</string>

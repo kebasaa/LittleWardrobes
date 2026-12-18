@@ -15,6 +15,7 @@ import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntryKind
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.db.SyncedTables
 import io.github.kebasaa.littlewardrobes.data.db.Tables
+import io.github.kebasaa.littlewardrobes.data.db.TimelineKind
 import io.github.kebasaa.littlewardrobes.data.db.observeWithBabyValues
 import io.github.kebasaa.littlewardrobes.data.media.MediaStore
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
@@ -336,9 +337,9 @@ class PregnancyRepository(
                     baby.copy(
                         name = birth.name,
                         birthDate = birth.birthDate,
-                        // The other phone may have entered them already.
-                        birthWeightG = birth.weightG ?: baby.birthWeightG,
-                        birthLengthCm = birth.lengthCm ?: baby.birthLengthCm,
+                        // If it is born already, the other phone may have entered them meanwhile.
+                        birthWeightG = birth.weightG ?: baby.birthWeightG.takeIf { baby.birthDate != null },
+                        birthLengthCm = birth.lengthCm ?: baby.birthLengthCm.takeIf { baby.birthDate != null },
                         gender = birth.gender,
                         sortOrder = if (baby.birthDate == null) last + 1 + position else baby.sortOrder,
                         archivedAt = null,
@@ -347,6 +348,66 @@ class PregnancyRepository(
             }
         }
     }
+
+    /**
+     * Undoes [recordBirth], for a birth that was entered by mistake: the pregnancy is ongoing again, with the
+     * babies that were counted before, also those that the birth has set aside. Only the dates of birth are
+     * taken out of their rows. Everything else stays there, also what was recorded since
+     * ([hasRecordsSinceBirth]): it is not shown before a birth is entered again.
+     *
+     * If a child that was linked ([link]) is from this pregnancy too, the pregnancy stays completed by that
+     * child, and the others are set aside.
+     *
+     * @return whether the pregnancy is ongoing again.
+     */
+    suspend fun undoBirth(id: String): Boolean {
+        val rows = database.childDao().observeByPregnancy(id).first()
+        val (babies, linked) = rows.filter { it.birthDate != null }.partition { it.beganAsPregnancy() }
+        if (babies.isEmpty()) return false
+        val isOngoing = linked.isEmpty()
+        // The birth has set them aside after the status was changed; the parents did so before it.
+        val completedAt = database.pregnancyDao().observeById(id).first()?.sync?.fieldClocks?.get(STATUS)
+        val setAsideByBirth = rows.filter { baby ->
+            val archivedAt = baby.sync.fieldClocks[ARCHIVED_AT]
+            baby.birthDate == null && baby.archivedAt != null &&
+                completedAt != null && archivedAt != null && archivedAt > completedAt
+        }
+        val count = (babies + setAsideByBirth).size
+        return writer.transaction {
+            writer.update(tables.pregnancies, id) { row ->
+                if (isOngoing) {
+                    row.copy(status = PregnancyStatus.ONGOING, endDate = null, babyCount = count)
+                } else {
+                    row.copy(endDate = linked.mapNotNull { it.birthDate }.min(), babyCount = linked.size)
+                }
+            } ?: return@transaction false
+            for (baby in babies) {
+                // The profile of the child may have been archived, which says nothing about the baby.
+                writer.update(tables.children, baby.id) { it.copy(birthDate = null, archivedAt = null) }
+                if (!isOngoing) baby.babyIndex?.let { setCounted(id, it, isCounted = false) }
+            }
+            if (isOngoing) {
+                setAsideByBirth.mapNotNull { it.babyIndex }.forEach { setCounted(id, it, isCounted = true) }
+            }
+            isOngoing
+        }
+    }
+
+    /** Whether something would be hidden by [undoBirth], such as measurements, milestones or photos. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun hasRecordsSinceBirth(id: String): Flow<Boolean> = database.childDao().observeByPregnancy(id)
+        .map { rows -> rows.filter { it.birthDate != null && it.beganAsPregnancy() }.map { it.id } }
+        .distinctUntilChanged()
+        .flatMapLatest { childIds ->
+            if (childIds.isEmpty()) {
+                flowOf(false)
+            } else {
+                combine(childIds.map { database.timelineDao().observeByChild(it) }) { timelines ->
+                    timelines.any { rows -> rows.any { it.kind != TimelineKind.PREGNANCY_ENTRY } }
+                }
+            }
+        }
+        .distinctUntilChanged()
 
     /**
      * Adds a pregnancy afterwards, for a child who already has a profile (PREG-08). It is completed from the
@@ -595,6 +656,8 @@ class PregnancyRepository(
                 name = row?.name?.ifBlank { null },
                 gender = row?.gender ?: Gender.NEUTRAL,
                 photo = row?.let { photoByBaby[it.id] },
+                birthWeightG = row?.birthWeightG,
+                birthLengthCm = row?.birthLengthCm,
             )
         }
         val numbers = babies.mapNotNull { it.babyIndex }.distinct()
@@ -676,6 +739,9 @@ internal fun countedBabies(babies: List<ChildEntity>, babyCount: Int): List<Int>
 
 /** The field of `Child`, as in `SyncMeta.fieldClocks`. */
 private const val ARCHIVED_AT = "archivedAt"
+
+/** The field of `Pregnancy`. */
+private const val STATUS = "status"
 
 /** What to store in a field: the value from the form only if it was changed there. */
 private fun <T> merged(before: T, after: T, now: T): T = if (after != before) after else now

@@ -65,6 +65,7 @@ import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
 import io.github.kebasaa.littlewardrobes.data.db.ReferenceSex
 import io.github.kebasaa.littlewardrobes.data.db.SizeSystem
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
+import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
 import io.github.kebasaa.littlewardrobes.domain.children.ageOn
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.ChildPregnancySection
@@ -79,7 +80,7 @@ import kotlin.math.roundToInt
  * and the weight and length at birth are asked for at the top and the rest is folded; a date in the
  * future is the due date of a pregnancy instead (CHD-09).
  *
- * @param onCreated gets the new child, or the new pregnancy.
+ * @param onCreated gets the new child, or the new pregnancy; also a pregnancy whose birth was undone here.
  * @param onOpen shows the screen of a route, on top of the form.
  */
 @Composable
@@ -145,7 +146,13 @@ fun ChildFormScreen(
             }
             val childId = viewModel.childId
             if (childId != null) {
-                ChildPregnancySection(childId, onOpen)
+                ChildPregnancySection(
+                    childId = childId,
+                    onOpen = onOpen,
+                    onBirthUndone = { id ->
+                        if (id == null) onBack() else onCreated(ProfileKey(ProfileKind.PREGNANCY, id))
+                    },
+                )
                 ArchiveButton(onArchive = viewModel::archive, modifier = Modifier.align(Alignment.CenterHorizontally))
             }
         }

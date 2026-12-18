@@ -20,7 +20,12 @@ internal data class BabyBirthForm(
     val gender: Gender = Gender.NEUTRAL,
     val values: BirthValues = BirthValues(),
 ) {
-    constructor(baby: ExpectedBaby) : this(number = baby.number, name = baby.name.orEmpty(), gender = baby.gender)
+    constructor(baby: ExpectedBaby) : this(
+        number = baby.number,
+        name = baby.name.orEmpty(),
+        gender = baby.gender,
+        values = BirthValues(baby.birthWeightG, baby.birthLengthCm),
+    )
 
     /** Today counts as born. */
     fun hasDate(today: LocalDate): Boolean = birthDate != null && !birthDate.isAfter(today)

@@ -34,6 +34,7 @@ import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
+import io.github.kebasaa.littlewardrobes.ui.growth.addMeasurement
 import io.github.kebasaa.littlewardrobes.ui.growth.formatDate
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollToAndClick
 import io.github.kebasaa.littlewardrobes.ui.inventory.addClothes
@@ -226,6 +227,50 @@ class BirthScreenTest {
         }
     }
 
+    /** From the profile of the child back to the page of the pregnancy, and everything is still there. */
+    @Test
+    fun aBirthEnteredByMistakeIsUndone() {
+        val id = app.addPregnancy()
+        val baby = FixedIds.expectedBaby(id, 1)
+        app.addClothes(baby, "clothing.sleepsuit_footed", have = 4, want = 6, sizeKey = "eu56")
+        app.recordBirth(id, 1 to today)
+        val prepared = clothes(baby)
+        start {
+            openProfileOf("Baby")
+            compose.waitFor(button(R.string.birth_undo)).performScrollTo().performClick()
+            compose.waitFor(hasText(text(R.string.birth_undo_text))).assertIsDisplayed()
+            compose.onNode(button(R.string.pregnancy_cancel)).performClick()
+            assertNotShown(hasText(text(R.string.birth_undo_text)))
+            assertEquals(listOf(baby), children().map { it.id })
+
+            compose.onNode(button(R.string.birth_undo)).performScrollTo().performClick()
+            compose.waitFor(button(R.string.birth_undo_confirm)).performClick()
+            compose.waitFor(button(R.string.birth_card))
+            compose.waitFor(hasContentDescription(text(R.string.pregnancy_edit))).assertIsDisplayed()
+            // It is the only profile again, not a screen on top of another one.
+            assertNotShown(hasContentDescription(text(R.string.navigate_back)))
+            assertEquals(emptyList<ChildEntity>(), children())
+            assertEquals(PregnancyStatus.ONGOING, pregnancy(id).pregnancy.status)
+            assertEquals(prepared, clothes(baby))
+        }
+    }
+
+    /** The question names what is hidden, but only if there is any. */
+    @Test
+    fun theQuestionSaysWhatIsHidden() {
+        val id = app.addPregnancy(twins)
+        val mia = app.recordBirth(id, 1 to today.minusDays(60), 2 to today.minusDays(60)).last().id
+        // Of the other child: the birth is undone for both.
+        app.addMeasurement(mia, today.minusDays(30), height = 55.0)
+        start {
+            compose.waitFor(hasText("Baby 1") and hasClickAction()).performClick()
+            openProfileOf("Baby 1")
+            compose.waitFor(button(R.string.birth_undo)).performScrollTo().performClick()
+            val question = text(R.string.birth_undo_text_several) + "\n\n" + text(R.string.birth_undo_records)
+            compose.waitFor(hasText(question)).assertIsDisplayed()
+        }
+    }
+
     // The reminder
 
     @Test
@@ -325,6 +370,7 @@ class BirthScreenTest {
             compose.waitFor(hasText(born) and !hasClickAction()).assertIsDisplayed()
             // Born already, so there is nothing to enter, and no profile beside Anna.
             assertNotShown(button(R.string.birth_card))
+            assertNotShown(button(R.string.birth_undo))
             val id = checkNotNull(children().single().pregnancyId)
             assertEquals(1, runBlocking { app.container.profiles.state.first() }.profiles.size)
 

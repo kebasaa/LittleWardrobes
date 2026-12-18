@@ -44,6 +44,9 @@ data class ExpectedBaby(
     val gender: Gender = Gender.NEUTRAL,
     /** The photo the parents chose from the pictures of the pregnancy (PREG-14). */
     val photo: MediaAssetEntity? = null,
+    /** Known before the birth only if one was entered by mistake and undone. */
+    val birthWeightG: Int? = null,
+    val birthLengthCm: Double? = null,
 )
 
 /**

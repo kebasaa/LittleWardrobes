@@ -1,5 +1,6 @@
 package io.github.kebasaa.littlewardrobes.ui.pregnancy.birth
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -7,6 +8,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,6 +27,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
@@ -34,21 +37,25 @@ import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyRecordRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.statusText
 import io.github.kebasaa.littlewardrobes.ui.settings.pregnancies.RecordRow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /**
  * The pregnancy of a child.
  *
  * @property profile null if there is none yet.
- * @property canUnlink the parents have added it to the profile, which did not begin as this pregnancy.
+ * @property isLinked the parents have added it to the profile, which did not begin as this pregnancy.
+ * @property hasRecords something was recorded for the children since the birth.
  */
-internal data class ChildPregnancy(val profile: PregnancyProfile?, val canUnlink: Boolean)
+internal data class ChildPregnancy(
+    val profile: PregnancyProfile?,
+    val isLinked: Boolean = false,
+    val hasRecords: Boolean = false,
+)
 
 internal class ChildPregnancyViewModel(
     private val childId: String,
@@ -60,14 +67,27 @@ internal class ChildPregnancyViewModel(
     val state: StateFlow<ChildPregnancy?> = children.child(childId)
         .flatMapLatest { child ->
             val pregnancyId = child?.pregnancyId
-            val profiles: Flow<PregnancyProfile?> =
-                if (pregnancyId == null) flowOf(null) else pregnancies.pregnancy(pregnancyId)
-            val isOwnLink = child != null && !child.beganAsPregnancy()
-            profiles.map { ChildPregnancy(it, canUnlink = it != null && isOwnLink) }
+            if (child == null || pregnancyId == null) {
+                flowOf(ChildPregnancy(profile = null))
+            } else {
+                val isOwnLink = !child.beganAsPregnancy()
+                combine(
+                    pregnancies.pregnancy(pregnancyId),
+                    pregnancies.hasRecordsSinceBirth(pregnancyId),
+                ) { profile, hasRecords ->
+                    ChildPregnancy(profile, isLinked = profile != null && isOwnLink, hasRecords = hasRecords)
+                }
+            }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = null)
 
+    /** After [undoBirth]: whether the pregnancy is ongoing again. Null before that. */
+    var isExpectedAgain: Boolean? by mutableStateOf(null)
+        private set
+
     fun unlink() = launchChange { pregnancies.unlink(childId) }
+
+    fun undoBirth(pregnancyId: String) = launchChange { isExpectedAgain = pregnancies.undoBirth(pregnancyId) }
 
     companion object {
         fun factory(childId: String): ViewModelProvider.Factory = viewModelFactory {
@@ -80,14 +100,18 @@ internal class ChildPregnancyViewModel(
 }
 
 /**
- * The pregnancy in the profile of a child (PREG-08): a row that opens it, or that adds it afterwards.
+ * The pregnancy in the profile of a child (PREG-08): a row that opens it, or that adds it afterwards. Below
+ * it, the way back: unlinking it, or undoing the birth of a child whose profile began as the pregnancy.
  *
  * @param onOpen shows the screen of a route. What is in the form around this is kept meanwhile.
+ * @param onBirthUndone this profile is gone. Gets the pregnancy that is a profile again, or null if it stays
+ *   completed by another child.
  */
 @Composable
 internal fun ChildPregnancySection(
     childId: String,
     onOpen: (route: Any) -> Unit,
+    onBirthUndone: (pregnancyId: String?) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ChildPregnancyViewModel =
         viewModel(key = "pregnancyOf:$childId", factory = ChildPregnancyViewModel.factory(childId)),
@@ -95,6 +119,11 @@ internal fun ChildPregnancySection(
     val current by viewModel.state.collectAsStateWithLifecycle()
     val state = current ?: return
     val pregnancy = state.profile?.pregnancy
+    val areSeveral = state.profile?.babies.orEmpty().size > 1
+    val isExpectedAgain = viewModel.isExpectedAgain
+    LaunchedEffect(isExpectedAgain) {
+        if (isExpectedAgain != null) onBirthUndone(pregnancy?.id.takeIf { isExpectedAgain })
+    }
     Column(modifier) {
         if (pregnancy == null) {
             RecordRow(
@@ -109,12 +138,38 @@ internal fun ChildPregnancySection(
                 onClick = { onOpen(PregnancyRecordRoute(pregnancy.id)) },
             )
         }
-        if (state.canUnlink) UnlinkButton(onUnlink = { viewModel.unlink() })
+        if (state.isLinked) {
+            ConfirmedButton(
+                label = R.string.birth_unlink,
+                title = R.string.birth_unlink_title,
+                text = stringResource(R.string.birth_unlink_text),
+                confirm = R.string.birth_unlink_confirm,
+                onConfirm = { viewModel.unlink() },
+            )
+        } else if (pregnancy != null && pregnancy.status != PregnancyStatus.CLOSED) {
+            ConfirmedButton(
+                label = R.string.birth_undo,
+                title = R.string.birth_undo_title,
+                text = listOfNotNull(
+                    if (areSeveral) R.string.birth_undo_text_several else R.string.birth_undo_text,
+                    R.string.birth_undo_records.takeIf { state.hasRecords },
+                ).map { stringResource(it) }.joinToString("\n\n"),
+                confirm = R.string.birth_undo_confirm,
+                onConfirm = { viewModel.undoBirth(pregnancy.id) },
+            )
+        }
     }
 }
 
+/** Asks before it does something that cannot be taken back with one tap. */
 @Composable
-private fun UnlinkButton(onUnlink: () -> Unit) {
+private fun ConfirmedButton(
+    @StringRes label: Int,
+    @StringRes title: Int,
+    text: String,
+    @StringRes confirm: Int,
+    onConfirm: () -> Unit,
+) {
     var isAsking by rememberSaveable { mutableStateOf(false) }
     TextButton(
         onClick = { isAsking = true },
@@ -122,21 +177,21 @@ private fun UnlinkButton(onUnlink: () -> Unit) {
             .padding(horizontal = 4.dp)
             .heightIn(min = 48.dp),
     ) {
-        Text(stringResource(R.string.birth_unlink))
+        Text(stringResource(label))
     }
     if (isAsking) {
         AlertDialog(
             onDismissRequest = { isAsking = false },
-            title = { Text(stringResource(R.string.birth_unlink_title)) },
-            text = { Text(stringResource(R.string.birth_unlink_text)) },
+            title = { Text(stringResource(title)) },
+            text = { Text(text) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         isAsking = false
-                        onUnlink()
+                        onConfirm()
                     },
                 ) {
-                    Text(stringResource(R.string.birth_unlink_confirm))
+                    Text(stringResource(confirm))
                 }
             },
             dismissButton = {

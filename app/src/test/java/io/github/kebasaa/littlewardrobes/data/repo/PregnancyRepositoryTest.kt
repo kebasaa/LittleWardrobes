@@ -5,6 +5,7 @@ import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.DueDateBasis
 import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.InventoryLineEntity
+import io.github.kebasaa.littlewardrobes.data.db.MeasurementEntity
 import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
 import io.github.kebasaa.littlewardrobes.data.db.MediaRole
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntity
@@ -12,6 +13,7 @@ import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntryKind
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.db.SyncMeta
 import io.github.kebasaa.littlewardrobes.data.db.SyncedRow
+import io.github.kebasaa.littlewardrobes.data.db.TimelineKind
 import io.github.kebasaa.littlewardrobes.data.media.MediaFiles
 import io.github.kebasaa.littlewardrobes.data.media.MediaStore
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedTable
@@ -348,6 +350,107 @@ class PregnancyRepositoryTest {
         assertEquals(listOf(2), counted(id))
         assertNull(babies(id)[0].birthDate)
         assertEquals(listOf(2), profile(id).babyNumbers)
+    }
+
+    /** A birth entered by mistake: the same rows, and nothing else that was recorded is lost. */
+    @Test
+    fun aBirthCanBeUndone() = runTest {
+        val details = PregnancyDetails(dueDate, babyCount = 2, names = listOf(null, "Mia"))
+        val id = pregnancies.create(details).id
+        val first = FixedIds.expectedBaby(id, 1)
+        val line = phone.writer.add(phone.tables.inventoryLines, InventoryLineEntity("line", first, "item", "eu56"))
+        val scan = addAsset("aa")
+        pregnancies.choosePhoto(id, 2, scan)
+        pregnancies.recordBirth(id, mapOf(1 to BabyBirth(birth, weightG = 3400), 2 to BabyBirth(birth, "Mia")))
+        // Also a profile that was archived since.
+        phone.writer.update(phone.tables.children, first) { it.copy(archivedAt = Instant.ofEpochMilli(5_000)) }
+
+        assertTrue(pregnancies.undoBirth(id))
+        assertEquals(details, profile(id).details)
+        assertEquals(PregnancyStatus.ONGOING, pregnancy(id).status)
+        assertNull(pregnancy(id).endDate)
+        assertEquals(listOf(id), pregnancies.ongoing.first().map { it.pregnancy.id })
+        assertEquals(listOf(1, 2), counted(id))
+        assertEquals(emptyList<ChildEntity>(), children())
+        assertEquals(listOf(null, null), babies(id).map { it.birthDate })
+        // Suggested in the form the next time.
+        assertEquals(listOf(3400, null), profile(id).unborn.map { it.birthWeightG })
+        assertEquals(listOf(null, scan), babies(id).map { it.photoAssetId })
+        assertEquals(line, phone.db.inventoryLineDao().findById("line"))
+
+        // Nothing is left to undo.
+        assertFalse(pregnancies.undoBirth(id))
+        assertFalse(pregnancies.undoBirth("none"))
+        pregnancies.recordBirth(id, mapOf(1 to BabyBirth(birth), 2 to BabyBirth(birth, "Mia")))
+        assertEquals(listOf(1, 2), profile(id).babyNumbers)
+        // The form was empty there.
+        assertNull(babies(id)[0].birthWeightG)
+    }
+
+    /** The babies are as they were before the birth: only what the birth has set aside comes back. */
+    @Test
+    fun undoingABirthBringsBackTheBabiesItHasSetAside() = runTest {
+        val three = PregnancyDetails(babyCount = 3, names = listOf("Ben", "Mia", null))
+        val id = pregnancies.create(three).id
+        pregnancies.update(id, three, three.copy(babyCount = 2, names = listOf("Ben", "Mia"), setAside = setOf(3)))
+        val before = profile(id)
+
+        pregnancies.recordBirth(id, mapOf(2 to BabyBirth(birth, "Mia")))
+        assertEquals(listOf(2), counted(id))
+        assertTrue(pregnancies.undoBirth(id))
+        assertEquals(listOf(1, 2), counted(id))
+        assertEquals(before.details, profile(id).details)
+
+        // Also if the two were entered one after the other.
+        pregnancies.recordBirth(id, mapOf(2 to BabyBirth(birth, "Mia")))
+        pregnancies.recordBirth(id, mapOf(1 to BabyBirth(birth, "Ben")))
+        assertTrue(pregnancies.undoBirth(id))
+        assertEquals(listOf(1, 2), counted(id))
+    }
+
+    /** What was recorded for the child is hidden meanwhile, and there again with the next birth. */
+    @Test
+    fun recordsMadeSinceTheBirthAreKept() = runTest {
+        val id = pregnancies.create(PregnancyDetails()).id
+        pregnancies.addEntry(id, checkup)
+        val baby = pregnancies.recordBirth(id, mapOf(1 to BabyBirth(birth))).single().id
+        // Not the entries of the pregnancy itself.
+        assertFalse(pregnancies.hasRecordsSinceBirth(id).first())
+        val measurement = phone.writer.add(
+            phone.tables.measurements,
+            MeasurementEntity("measured", baby, birth.plusDays(20), heightCm = 54.0),
+        )
+        assertTrue(pregnancies.hasRecordsSinceBirth(id).first())
+
+        pregnancies.undoBirth(id)
+        assertFalse(pregnancies.hasRecordsSinceBirth(id).first())
+        assertEquals(measurement, phone.db.measurementDao().findById("measured"))
+
+        pregnancies.recordBirth(id, mapOf(1 to BabyBirth(birth.plusDays(2))))
+        assertEquals(
+            listOf("measured"),
+            phone.db.timelineDao().observeByChild(baby).first()
+                .filter { it.kind == TimelineKind.MEASUREMENT }
+                .map { it.id },
+        )
+    }
+
+    /** The profile of a linked child is its own. The pregnancy stays completed by it. */
+    @Test
+    fun undoingABirthLeavesALinkedChildAlone() = runTest {
+        val id = pregnancies.create(PregnancyDetails()).id
+        pregnancies.recordBirth(id, mapOf(1 to BabyBirth(birth)))
+        addChild()
+        pregnancies.link("anna", id, 2)
+
+        assertFalse(pregnancies.undoBirth(id))
+        assertEquals(birth, child().birthDate)
+        assertEquals(PregnancyStatus.BORN, pregnancy(id).status)
+        assertEquals(listOf(2), profile(id).babyNumbers)
+        assertEquals(listOf(1), profile(id).unborn.map { it.number })
+        // Nor is there anything to undo for a pregnancy with only linked children.
+        assertFalse(pregnancies.undoBirth(id))
+        assertEquals(birth, child().birthDate)
     }
 
     @Test
