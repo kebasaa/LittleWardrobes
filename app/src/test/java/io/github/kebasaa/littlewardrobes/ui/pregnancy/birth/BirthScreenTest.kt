@@ -35,6 +35,7 @@ import io.github.kebasaa.littlewardrobes.ui.children.addChild
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import io.github.kebasaa.littlewardrobes.ui.growth.addMeasurement
+import io.github.kebasaa.littlewardrobes.ui.growth.addSize
 import io.github.kebasaa.littlewardrobes.ui.growth.formatDate
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollToAndClick
 import io.github.kebasaa.littlewardrobes.ui.inventory.addClothes
@@ -268,6 +269,31 @@ class BirthScreenTest {
             compose.waitFor(button(R.string.birth_undo)).performScrollTo().performClick()
             val question = text(R.string.birth_undo_text_several) + "\n\n" + text(R.string.birth_undo_records)
             compose.waitFor(hasText(question)).assertIsDisplayed()
+        }
+    }
+
+    /** As after a sync with the other phone: the form stays, and back leads to no screen of the child. */
+    @Test
+    fun aBirthIsUndoneWhileAFormOfTheChildIsOpen() {
+        val id = app.addPregnancy()
+        app.recordBirth(id, 1 to today)
+        app.addSize(FixedIds.expectedBaby(id, 1), today, "eu56")
+        start {
+            compose.waitForWardrobe()
+            compose.onNode(button(R.string.nav_growth)).performClick()
+            compose.waitFor(hasText(text(R.string.growth_size_since, formatDate(today)))).performClick()
+            compose.waitFor(hasText(text(R.string.growth_sizes_title)))
+            compose.waitFor(button(R.string.growth_size_new)).performClick()
+            compose.waitFor(hasText(text(R.string.growth_size_form_new)))
+
+            runBlocking { app.container.pregnancies.undoBirth(id) }
+            compose.waitForIdle()
+            compose.onNode(hasText(text(R.string.growth_size_form_new))).assertIsDisplayed()
+
+            goBack()
+            compose.waitFor(button(R.string.birth_card))
+            assertNotShown(hasText(text(R.string.growth_sizes_title)))
+            assertNotShown(hasContentDescription(text(R.string.navigate_back)))
         }
     }
 

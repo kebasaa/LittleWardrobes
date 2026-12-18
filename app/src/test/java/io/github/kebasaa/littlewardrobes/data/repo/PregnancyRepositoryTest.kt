@@ -715,6 +715,52 @@ class PregnancyRepositoryTest {
         assertEquals(listOf(birth, birth), babies(id).map { it.birthDate })
     }
 
+    /** The change of the other phone is kept, and the birth stays undone on both. */
+    @Test
+    fun aBirthIsUndoneWhileTheOtherPhoneEditsTheChild() = runTest {
+        val id = pregnancies.create(PregnancyDetails(dueDate)).id
+        val baby = pregnancies.recordBirth(id, mapOf(1 to BabyBirth(birth, weightG = 3400))).single().id
+        sync(id)
+
+        phone.wall.now += 1_000
+        assertTrue(pregnancies.undoBirth(id))
+        otherPhone.wall.now = phone.wall.now + 1_000
+        otherPhone.writer.update(otherPhone.tables.children, baby) { it.copy(name = "Mia", birthWeightG = 3450) }
+        sync(id)
+
+        for (on in listOf(phone, otherPhone)) {
+            val row = babies(id, on).single()
+            assertNull(row.birthDate)
+            assertEquals("Mia", row.name)
+            assertEquals(3450, row.birthWeightG)
+            assertEquals(PregnancyStatus.ONGOING, on.db.pregnancyDao().findById(id)?.status)
+            assertEquals(emptyList<ChildEntity>(), on.db.childDao().observeChildren().first())
+        }
+    }
+
+    /** The later date of birth counts, so the child is there again. It can be undone once more. */
+    @Test
+    fun aBirthIsUndoneWhileTheOtherPhoneCorrectsItsDate() = runTest {
+        val id = pregnancies.create(PregnancyDetails(dueDate)).id
+        val baby = pregnancies.recordBirth(id, mapOf(1 to BabyBirth(birth))).single().id
+        sync(id)
+
+        phone.wall.now += 1_000
+        assertTrue(pregnancies.undoBirth(id))
+        otherPhone.wall.now = phone.wall.now + 1_000
+        otherPhone.writer.update(otherPhone.tables.children, baby) { it.copy(birthDate = birth.plusDays(1)) }
+        sync(id)
+        assertEquals(listOf(baby), children().map { it.id })
+
+        phone.wall.now = otherPhone.wall.now + 1_000
+        assertTrue(pregnancies.undoBirth(id))
+        sync(id)
+        for (on in listOf(phone, otherPhone)) {
+            assertNull(babies(id, on).single().birthDate)
+            assertEquals(PregnancyStatus.ONGOING, on.db.pregnancyDao().findById(id)?.status)
+        }
+    }
+
     @Test
     fun babiesWhoseProfilesHaveNotArrivedYetAreCounted() {
         assertEquals(listOf(1, 2), countedBabies(emptyList(), babyCount = 2))

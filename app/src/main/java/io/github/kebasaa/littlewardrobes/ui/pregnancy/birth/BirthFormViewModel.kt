@@ -17,6 +17,7 @@ import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
+import io.github.kebasaa.littlewardrobes.notifications.PhotoReminderWorker
 import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
@@ -28,6 +29,8 @@ internal class BirthFormViewModel(
     private val pregnancyId: String,
     private val savedState: SavedStateHandle,
     private val pregnancies: PregnancyRepository,
+    /** A birth that was undone and entered again has its photo reminder back. */
+    private val onSaved: () -> Unit,
 ) : ViewModel() {
 
     /** Where the form ends. */
@@ -94,6 +97,7 @@ internal class BirthFormViewModel(
         saving = true
         launchChange {
             val child = pregnancies.recordBirth(pregnancyId, births).firstOrNull()
+            if (child != null) onSaved()
             result = if (child == null) Result.Closed else Result.Born(child.id)
         }
     }
@@ -103,9 +107,14 @@ internal class BirthFormViewModel(
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                val container = (this[APPLICATION_KEY] as LittleWardrobesApp).container
+                val app = this[APPLICATION_KEY] as LittleWardrobesApp
                 val savedState = createSavedStateHandle()
-                BirthFormViewModel(savedState.toRoute<BirthRoute>().pregnancyId, savedState, container.pregnancies)
+                BirthFormViewModel(
+                    pregnancyId = savedState.toRoute<BirthRoute>().pregnancyId,
+                    savedState = savedState,
+                    pregnancies = app.container.pregnancies,
+                    onSaved = { PhotoReminderWorker.schedule(app) },
+                )
             }
         }
     }

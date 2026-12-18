@@ -7,15 +7,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
 import io.github.kebasaa.littlewardrobes.data.repo.ProfilesState
 import io.github.kebasaa.littlewardrobes.ui.common.ChildSwitcher
+import io.github.kebasaa.littlewardrobes.ui.growth.ClothingSizesRoute
 import io.github.kebasaa.littlewardrobes.ui.navigation.AppShell
 import io.github.kebasaa.littlewardrobes.ui.navigation.TopLevelDestination
 import io.github.kebasaa.littlewardrobes.ui.navigation.WardrobeRoute
@@ -24,6 +27,7 @@ import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.BirthReminder
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.BirthRoute
 import io.github.kebasaa.littlewardrobes.ui.timeline.ChildPhotoFormRoute
+import io.github.kebasaa.littlewardrobes.ui.timeline.ChildPhotosRoute
 import kotlinx.coroutines.launch
 
 /**
@@ -33,7 +37,8 @@ import kotlinx.coroutines.launch
  *
  * If the current profile changes while the app runs (another one chosen in the switcher, a child
  * archived, a pregnancy closed, something removed by a sync), the main sections and the page of the
- * pregnancy give way to whichever of these screens is right then.
+ * pregnancy give way to whichever of these screens is right then. So do the screens that only show what was
+ * recorded for a child that is no longer a profile. A form stays until it is left: something may be typed in.
  *
  * Around the due date, [BirthReminder] asks on top of these screens whether to enter the birth.
  *
@@ -77,8 +82,8 @@ fun AppHome(
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
-    LaunchedEffect(destination?.id, home) {
-        val target = destination?.let { redirectFrom(it, home) }
+    LaunchedEffect(backStackEntry?.id, home) {
+        val target = backStackEntry?.let { redirectFrom(it, home) }
         if (target != null) navController.startAgainAt(target)
     }
     LaunchedEffect(photoRequest, destination == null) {
@@ -116,7 +121,17 @@ private fun homeRoute(kind: ProfileKind): Any = when (kind) {
 }
 
 /** Where to go if the screen no longer fits the profiles; null if it does. */
-private fun redirectFrom(destination: NavDestination, home: ProfilesState): Any? {
+private fun redirectFrom(entry: NavBackStackEntry, home: ProfilesState): Any? {
+    val destination = entry.destination
+    val shownChild = when {
+        destination.hasRoute<ClothingSizesRoute>() -> entry.toRoute<ClothingSizesRoute>().childId
+        destination.hasRoute<ChildPhotosRoute>() -> entry.toRoute<ChildPhotosRoute>().childId
+        else -> null
+    }
+    if (shownChild != null && home.profiles.none { it.key == ProfileKey(ProfileKind.CHILD, shownChild) }) {
+        val current = home.current ?: return startRoute(home)
+        return homeRoute(current.key.kind)
+    }
     val onWelcome = destination.hasRoute<WelcomeRoute>()
     val onSelection = destination.hasRoute<ProfileSelectionRoute>()
     val onMainSection = TopLevelDestination.entries.any { destination.hasRoute(it.route::class) }

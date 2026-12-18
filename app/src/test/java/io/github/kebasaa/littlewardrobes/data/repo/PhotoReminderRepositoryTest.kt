@@ -110,4 +110,20 @@ class PhotoReminderRepositoryTest {
         assertFalse(reminders.isAnyOn(today))
         assertEquals(emptyList<String>(), reminders.takeDue(march))
     }
+
+    /** After a birth that was undone (B11): silent without a date of birth, and back with the next one. */
+    @Test
+    fun itWaitsWhileTheChildHasNoDateOfBirth() = runTest {
+        addChild("anna")
+        reminders.turnOn("anna", PhotoInterval.MONTH, today)
+        phone.writer.update(phone.tables.children, "anna") { it.copy(birthDate = null) }
+        assertFalse(reminder().isOn)
+        assertFalse(reminders.isAnyOn(march))
+        assertEquals(emptyList<String>(), reminders.takeDue(march))
+
+        phone.writer.update(phone.tables.children, "anna") { it.copy(birthDate = birth.plusDays(2)) }
+        assertTrue(reminders.isAnyOn(march))
+        assertEquals(march.plusDays(2), reminder(day = march).nextDue)
+        assertEquals(listOf("anna"), reminders.takeDue(march.plusDays(2)))
+    }
 }

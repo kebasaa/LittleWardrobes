@@ -32,6 +32,8 @@ import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
 import io.github.kebasaa.littlewardrobes.data.repo.beganAsPregnancy
+import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
+import io.github.kebasaa.littlewardrobes.notifications.PhotoReminderNotification
 import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyRecordRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.statusText
@@ -49,11 +51,13 @@ import kotlinx.coroutines.flow.stateIn
  *
  * @property profile null if there is none yet.
  * @property isLinked the parents have added it to the profile, which did not begin as this pregnancy.
+ * @property isBorn false once the birth was undone, here or on the other phone.
  * @property hasRecords something was recorded for the children since the birth.
  */
 internal data class ChildPregnancy(
     val profile: PregnancyProfile?,
     val isLinked: Boolean = false,
+    val isBorn: Boolean = false,
     val hasRecords: Boolean = false,
 )
 
@@ -61,6 +65,8 @@ internal class ChildPregnancyViewModel(
     private val childId: String,
     children: ChildRepository,
     private val pregnancies: PregnancyRepository,
+    /** The birth of these children was undone. */
+    private val onUndone: (childIds: List<String>) -> Unit,
 ) : ViewModel() {
     /** Null until it has been read. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -75,7 +81,12 @@ internal class ChildPregnancyViewModel(
                     pregnancies.pregnancy(pregnancyId),
                     pregnancies.hasRecordsSinceBirth(pregnancyId),
                 ) { profile, hasRecords ->
-                    ChildPregnancy(profile, isLinked = profile != null && isOwnLink, hasRecords = hasRecords)
+                    ChildPregnancy(
+                        profile = profile,
+                        isLinked = profile != null && isOwnLink,
+                        isBorn = child.birthDate != null,
+                        hasRecords = hasRecords,
+                    )
                 }
             }
         }
@@ -87,13 +98,26 @@ internal class ChildPregnancyViewModel(
 
     fun unlink() = launchChange { pregnancies.unlink(childId) }
 
-    fun undoBirth(pregnancyId: String) = launchChange { isExpectedAgain = pregnancies.undoBirth(pregnancyId) }
+    fun undoBirth(pregnancyId: String) {
+        val numbers = state.value?.profile?.babies.orEmpty().map { it.number }
+        launchChange {
+            val isOngoing = pregnancies.undoBirth(pregnancyId)
+            onUndone(numbers.map { FixedIds.expectedBaby(pregnancyId, it) })
+            isExpectedAgain = isOngoing
+        }
+    }
 
     companion object {
         fun factory(childId: String): ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                val container = (this[APPLICATION_KEY] as LittleWardrobesApp).container
-                ChildPregnancyViewModel(childId, container.children, container.pregnancies)
+                val app = this[APPLICATION_KEY] as LittleWardrobesApp
+                ChildPregnancyViewModel(
+                    childId = childId,
+                    children = app.container.children,
+                    pregnancies = app.container.pregnancies,
+                    // A photo reminder that is still among the notifications.
+                    onUndone = { childIds -> childIds.forEach { PhotoReminderNotification.cancel(app, it) } },
+                )
             }
         }
     }
@@ -146,7 +170,7 @@ internal fun ChildPregnancySection(
                 confirm = R.string.birth_unlink_confirm,
                 onConfirm = { viewModel.unlink() },
             )
-        } else if (pregnancy != null && pregnancy.status != PregnancyStatus.CLOSED) {
+        } else if (pregnancy != null && state.isBorn && pregnancy.status != PregnancyStatus.CLOSED) {
             ConfirmedButton(
                 label = R.string.birth_undo,
                 title = R.string.birth_undo_title,
