@@ -21,6 +21,26 @@ interface MeasurementDao : SyncedDao<MeasurementEntity> {
         """,
     )
     fun observeByChild(childId: String): Flow<List<MeasurementEntity>>
+
+    /** The newest measurement with a height. The newest weight may be in another one. */
+    @Query(
+        """
+        SELECT * FROM Measurement
+        WHERE childId = :childId AND heightCm IS NOT NULL AND deletedAt IS NULL
+        ORDER BY date DESC, createdAt DESC LIMIT 1
+        """,
+    )
+    fun observeLatestHeight(childId: String): Flow<MeasurementEntity?>
+
+    /** The newest measurement with a weight, see [observeLatestHeight]. */
+    @Query(
+        """
+        SELECT * FROM Measurement
+        WHERE childId = :childId AND weightKg IS NOT NULL AND deletedAt IS NULL
+        ORDER BY date DESC, createdAt DESC LIMIT 1
+        """,
+    )
+    fun observeLatestWeight(childId: String): Flow<MeasurementEntity?>
 }
 
 @Dao

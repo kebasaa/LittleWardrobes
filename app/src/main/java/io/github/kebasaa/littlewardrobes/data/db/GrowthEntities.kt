@@ -10,7 +10,10 @@ import java.time.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
-/** What was measured on a day (GRO-02); a value that was not measured is null. */
+/**
+ * What was measured on a day (GRO-02). A value that was not measured is null; the repository makes
+ * sure that there is at least one.
+ */
 @Serializable
 @Entity(
     tableName = Tables.MEASUREMENT,

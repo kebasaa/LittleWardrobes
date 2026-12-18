@@ -26,7 +26,10 @@ data class MilestoneDefinitionEntity(
     override fun withSync(sync: SyncMeta): MilestoneDefinitionEntity = copy(sync = sync)
 }
 
-/** A milestone a child reached (MS-02): on a [date], or at about [approxAgeMonths]. */
+/**
+ * A milestone a child reached (MS-02): either on a [date] or at about [approxAgeMonths]. The
+ * repository makes sure that exactly one of them is set.
+ */
 @Serializable
 @Entity(
     tableName = Tables.MILESTONE_RECORD,
@@ -39,7 +42,7 @@ data class MilestoneRecordEntity(
     val definitionKey: String,
     val date: LocalDate? = null,
     val approxAgeMonths: Int? = null,
-    /** Set for "between [approxAgeMonths] and this many months". */
+    /** For "between [approxAgeMonths] and this many months": only set with it, never smaller. */
     val approxAgeMonthsTo: Int? = null,
     val notes: String? = null,
     @Embedded override val sync: SyncMeta = SyncMeta.Unsaved,
