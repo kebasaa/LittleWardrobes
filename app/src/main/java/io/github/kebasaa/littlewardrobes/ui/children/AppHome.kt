@@ -18,6 +18,7 @@ import io.github.kebasaa.littlewardrobes.ui.common.ChildSwitcher
 import io.github.kebasaa.littlewardrobes.ui.navigation.AppShell
 import io.github.kebasaa.littlewardrobes.ui.navigation.TopLevelDestination
 import io.github.kebasaa.littlewardrobes.ui.navigation.WardrobeRoute
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyFormRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyRoute
 import kotlinx.coroutines.launch
 
@@ -56,6 +57,7 @@ fun AppHome(viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory
                 onSelect = viewModel::select,
                 onAddChild = { navController.navigate(ChildFormRoute()) { launchSingleTop = true } },
                 onManageChildren = { navController.navigate(ManageChildrenRoute) { launchSingleTop = true } },
+                onAddPregnancy = { navController.navigate(PregnancyFormRoute()) { launchSingleTop = true } },
             )
         },
     )

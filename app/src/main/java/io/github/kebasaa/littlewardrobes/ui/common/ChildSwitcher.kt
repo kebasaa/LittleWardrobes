@@ -50,7 +50,9 @@ import kotlinx.coroutines.launch
 
 /**
  * The avatar of the current profile in the top bar; a tap opens a sheet to switch to another one
- * (NAV-03). [profiles] are children, later also ongoing pregnancies (B11).
+ * (NAV-03). [profiles] are children and ongoing pregnancies (B11).
+ *
+ * @param onAddPregnancy null: the sheet does not offer it.
  */
 @Composable
 fun ChildSwitcher(
@@ -59,6 +61,7 @@ fun ChildSwitcher(
     onSelect: (ProfileKey) -> Unit,
     onAddChild: () -> Unit,
     onManageChildren: () -> Unit,
+    onAddPregnancy: (() -> Unit)? = null,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     val description = if (current == null) {
@@ -75,6 +78,7 @@ fun ChildSwitcher(
             current = current,
             onSelect = onSelect,
             onAddChild = onAddChild,
+            onAddPregnancy = onAddPregnancy,
             onManageChildren = onManageChildren,
             onClose = { open = false },
         )
@@ -88,6 +92,7 @@ private fun SwitcherSheet(
     current: Profile?,
     onSelect: (ProfileKey) -> Unit,
     onAddChild: () -> Unit,
+    onAddPregnancy: (() -> Unit)?,
     onManageChildren: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -134,6 +139,9 @@ private fun SwitcherSheet(
             }
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             ActionRow(R.drawable.ic_add, R.string.children_add) { closeAnd(onAddChild) }
+            if (onAddPregnancy != null) {
+                ActionRow(R.drawable.ic_add, R.string.pregnancy_add) { closeAnd(onAddPregnancy) }
+            }
             ActionRow(R.drawable.ic_edit, R.string.children_manage) { closeAnd(onManageChildren) }
         }
     }

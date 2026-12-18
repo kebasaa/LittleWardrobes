@@ -12,6 +12,9 @@ data object SettingsRoute
 fun NavGraphBuilder.settingsGraph(navController: NavController) {
     composable<SettingsRoute> {
         // navigateUp, not popBackStack: a double tap cannot pop the start destination.
-        SettingsScreen(onBack = { navController.navigateUp() })
+        SettingsScreen(
+            onBack = { navController.navigateUp() },
+            onOpen = { route -> navController.navigate(route) { launchSingleTop = true } },
+        )
     }
 }

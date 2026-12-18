@@ -3,6 +3,7 @@ package io.github.kebasaa.littlewardrobes.data.repo
 import io.github.kebasaa.littlewardrobes.data.db.AppDatabase
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.DueDateBasis
+import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.LinkedMedia
 import io.github.kebasaa.littlewardrobes.data.db.LocalDateSerializer
 import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
@@ -159,8 +160,12 @@ class PregnancyRepository(
             combine(assetIds.map { database.mediaAssetDao().observeById(it) }) { it.filterNotNull() }
         }
 
-    /** Adds a pregnancy after the others, with the profile of each baby, all or nothing. */
-    suspend fun create(details: PregnancyDetails): PregnancyEntity {
+    /**
+     * Adds a pregnancy after the others, with the profile of each baby, all or nothing.
+     *
+     * @param genders if the parents know them, the first one for baby 1. Those left out are neutral.
+     */
+    suspend fun create(details: PregnancyDetails, genders: List<Gender> = emptyList()): PregnancyEntity {
         requireValid(details)
         val last = database.pregnancyDao().observeAll().first().maxOfOrNull { it.sortOrder } ?: -1
         return writer.transaction {
@@ -175,7 +180,9 @@ class PregnancyRepository(
                     sortOrder = last + 1,
                 ),
             )
-            for (index in 1..details.babyCount) addBaby(added.id, index, details.nameOf(index))
+            for (index in 1..details.babyCount) {
+                addBaby(added.id, index, details.nameOf(index), genders.getOrNull(index - 1) ?: Gender.NEUTRAL)
+            }
             added
         }
     }
@@ -320,10 +327,18 @@ class PregnancyRepository(
     suspend fun restoreEntry(id: String): PregnancyEntryEntity? = writer.restore(tables.pregnancyEntries, id)
 
     /** If the baby was counted before, its profile is there already and stays as it is. */
-    private suspend fun addBaby(pregnancyId: String, index: Int, name: String?) {
+    private suspend fun addBaby(
+        pregnancyId: String,
+        index: Int,
+        name: String?,
+        gender: Gender = Gender.NEUTRAL,
+    ) {
         val id = FixedIds.expectedBaby(pregnancyId, index)
         if (writer.restore(tables.children, id) == null) {
-            writer.add(tables.children, ChildEntity(id, name = name, pregnancyId = pregnancyId, babyIndex = index))
+            writer.add(
+                tables.children,
+                ChildEntity(id, name = name, gender = gender, pregnancyId = pregnancyId, babyIndex = index),
+            )
         }
     }
 

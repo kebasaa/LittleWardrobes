@@ -182,6 +182,21 @@ class AppHomeTest {
         }
     }
 
+    /** With one child the selection is never shown, so this is the only way to a second profile. */
+    @Test
+    fun aFamilyWithOneChildAddsAPregnancyInTheSwitcher() {
+        app.addChild("Anna")
+        start {
+            compose.waitForWardrobe()
+            compose.waitFor(avatarOf("Anna")).performClick()
+            compose.waitFor(button(R.string.pregnancy_add)).performClick()
+            compose.waitFor(button(R.string.pregnancy_save)).performScrollTo().performClick()
+
+            compose.waitFor(hasText(text(R.string.pregnancy_empty_title))).assertIsDisplayed()
+            compose.waitFor(avatarOf("Baby")).assertIsDisplayed()
+        }
+    }
+
     /** Growth and the other sections belong to a child, so a pregnancy leaves them. */
     @Test
     fun theSwitcherLeadsFromAChildToAPregnancyAndBack() {

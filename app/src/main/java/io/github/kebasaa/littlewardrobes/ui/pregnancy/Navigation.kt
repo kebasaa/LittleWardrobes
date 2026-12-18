@@ -87,6 +87,7 @@ fun NavGraphBuilder.pregnancyGraph(
                             onSelect = homeViewModel::select,
                             onAddChild = { open(ChildFormRoute()) },
                             onManageChildren = { open(ManageChildrenRoute) },
+                            onAddPregnancy = { open(PregnancyFormRoute()) },
                         )
                     },
                     actions = { OverflowMenu { open(it.route) } },

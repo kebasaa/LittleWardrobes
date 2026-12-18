@@ -3,6 +3,7 @@ package io.github.kebasaa.littlewardrobes.data.repo
 import io.github.kebasaa.littlewardrobes.data.db.AppDatabaseRule
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.DueDateBasis
+import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.InventoryLineEntity
 import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
 import io.github.kebasaa.littlewardrobes.data.db.MediaRole
@@ -108,6 +109,16 @@ class PregnancyRepositoryTest {
         assertEquals(details, profile(id).details)
         assertEquals(listOf(1, 2), counted(id))
         assertEquals(listOf(null, "Mia"), babies(id).map { it.name })
+    }
+
+    /** For the child form, where a date in the future is the due date (CHD-09). */
+    @Test
+    fun theGenderCanBeKnownFromTheStart() = runTest {
+        val one = pregnancies.create(PregnancyDetails(dueDate, names = listOf("Mia")), listOf(Gender.GIRL)).id
+        assertEquals(listOf("Mia" to Gender.GIRL), babies(one).map { it.name to it.gender })
+
+        val twins = pregnancies.create(PregnancyDetails(babyCount = 2), listOf(Gender.BOY)).id
+        assertEquals(listOf(Gender.BOY, Gender.NEUTRAL), babies(twins).map { it.gender })
     }
 
     @Test
