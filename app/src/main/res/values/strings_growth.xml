@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Growth: measurements and the history of clothing sizes (WP-3.2). Numbers are formatted by the app
+     (ui/growth/GrowthFormat.kt). \u00A0 keeps a number and its unit on one line. -->
+<resources>
+    <!-- What is measured -->
+    <string name="growth_height">Height</string>
+    <string name="growth_weight">Weight</string>
+    <string name="growth_head">Head circumference</string>
+    <string name="growth_unit_cm">cm</string>
+    <string name="growth_unit_kg">kg</string>
+    <string name="growth_value_cm">%1$s\u00A0cm</string>
+    <string name="growth_value_kg">%1$s\u00A0kg</string>
+    <!-- %1$s is the head circumference with its unit, beside the height and the weight -->
+    <string name="growth_head_short">Head %1$s</string>
+    <!-- Read out by TalkBack, e.g. "Height 68.5 cm" -->
+    <string name="growth_value_description">%1$s %2$s</string>
+
+    <!-- The history -->
+    <string name="growth_measurements">Measurements</string>
+    <string name="growth_add_measurement">Add measurement</string>
+    <string name="growth_empty_title">No measurements yet</string>
+    <string name="growth_empty_text">Height and weight appear here as a history, with the photos you add to them.</string>
+    <!-- A date and the child\'s age on that day, e.g. "Nov 3, 2026 · 9 months" -->
+    <string name="growth_date_age">%1$s · %2$s</string>
+    <string name="growth_day_of_birth">Day of birth</string>
+    <string name="growth_birth_weight">Birth weight</string>
+    <string name="growth_no_value">No value</string>
+    <!-- TalkBack: "Double-tap to …" -->
+    <string name="growth_open">open</string>
+    <string name="growth_open_profile">open the profile</string>
+
+    <!-- The form of a measurement -->
+    <string name="growth_form_new">New measurement</string>
+    <string name="growth_form_edit">Measurement</string>
+    <string name="growth_date">Date</string>
+    <string name="growth_date_future">The date cannot be in the future.</string>
+    <!-- %1$s is the date of birth -->
+    <string name="growth_date_before_birth">The date cannot be before the birth (%1$s).</string>
+    <string name="growth_values_hint">Fill in what you measured.</string>
+    <string name="growth_values_missing">Fill in at least one of these.</string>
+    <string name="growth_number_invalid">Enter a number, e.g. %1$s.</string>
+    <string name="growth_note">Note</string>
+    <plurals name="growth_pictures_back">
+        <item quantity="one">Bring back %1$d removed picture</item>
+        <item quantity="other">Bring back %1$d removed pictures</item>
+    </plurals>
+    <string name="growth_save">Save</string>
+    <string name="growth_cancel">Cancel</string>
+    <string name="growth_ok">OK</string>
+    <string name="growth_remove_measurement">Remove measurement</string>
+    <string name="growth_measurement_removed">Measurement removed</string>
+    <string name="growth_undo">Undo</string>
+
+    <!-- Questions about a number that may be a typing error. They never judge the child. %1$s is what
+         was typed, %2$s and %3$s are the value and the date of another entry. -->
+    <string name="growth_check_value">Is %1$s typed correctly?</string>
+    <string name="growth_check_less">Is %1$s typed correctly? On %3$s you entered %2$s.</string>
+    <string name="growth_check_more">Is %1$s typed correctly? On %3$s you entered only %2$s.</string>
+
+    <!-- Clothing sizes -->
+    <string name="growth_size">Clothing size</string>
+    <string name="growth_size_none">Not recorded yet</string>
+    <!-- %1$s is a date -->
+    <string name="growth_size_since">Since %1$s</string>
+    <string name="growth_size_new">New size</string>
+    <string name="growth_sizes_open">show all sizes</string>
+    <string name="growth_sizes_title">Clothing sizes</string>
+    <string name="growth_sizes_empty_title">No sizes yet</string>
+    <!-- Suggested by the app, then confirmed by the parents -->
+    <string name="growth_size_suggested">Suggested by the app and confirmed by you</string>
+    <!-- A size that this version of the app does not know, from another phone -->
+    <string name="growth_size_unknown">Size from a newer version</string>
+    <string name="growth_size_form_new">New clothing size</string>
+    <string name="growth_size_form_edit">Clothing size</string>
+    <string name="growth_size_choose">Size your child wears</string>
+    <string name="growth_size_date">Worn since</string>
+    <string name="growth_size_hint">The wardrobe opens on the latest size you record. Earlier sizes stay in the history.</string>
+    <string name="growth_size_remove">Remove size</string>
+    <string name="growth_size_removed">Size removed</string>
+</resources>

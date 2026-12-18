@@ -10,8 +10,10 @@ import io.github.kebasaa.littlewardrobes.data.db.SyncedTables
 import io.github.kebasaa.littlewardrobes.data.media.MediaStore
 import io.github.kebasaa.littlewardrobes.data.repo.CatalogueRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
+import io.github.kebasaa.littlewardrobes.data.repo.ClothingSizeRepository
 import io.github.kebasaa.littlewardrobes.data.repo.CurrentProfileStore
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryRepository
+import io.github.kebasaa.littlewardrobes.data.repo.MeasurementRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
 import io.github.kebasaa.littlewardrobes.data.repo.base.LocalDevice
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
@@ -88,6 +90,12 @@ class AppContainer(context: Context) {
 
     /** Photos and videos: importing, attaching to a record, finding the file. */
     val mediaStore: MediaStore by lazy { MediaStore.create(appContext, database.mediaAssetDao(), tables, writer) }
+
+    /** Height, weight and head circumference, with their photos. */
+    val measurements: MeasurementRepository by lazy { MeasurementRepository(database, tables, writer, mediaStore) }
+
+    /** The clothing sizes the parents recorded. */
+    val clothingSizes: ClothingSizeRepository by lazy { ClothingSizeRepository(database, tables, writer) }
 
     /** Shows the photos of [mediaStore]; for the components in `ui/common/media`. */
     val mediaImageLoader: ImageLoader by lazy { createMediaImageLoader(appContext, mediaStore) }
