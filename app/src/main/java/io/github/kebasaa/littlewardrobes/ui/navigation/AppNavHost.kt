@@ -16,6 +16,7 @@ import io.github.kebasaa.littlewardrobes.ui.children.childrenGraph
 import io.github.kebasaa.littlewardrobes.ui.common.PlaceholderScreen
 import io.github.kebasaa.littlewardrobes.ui.growth.growthGraph
 import io.github.kebasaa.littlewardrobes.ui.inventory.inventoryGraph
+import io.github.kebasaa.littlewardrobes.ui.milestones.milestonesGraph
 import io.github.kebasaa.littlewardrobes.ui.settings.settingsGraph
 
 /**
@@ -34,9 +35,8 @@ fun AppNavHost(
     modifier: Modifier = Modifier,
 ) {
     NavHost(navController = navController, startDestination = startDestination, modifier = modifier) {
-        // Bottom tabs, until their features exist (WP-5.1, WP-4.2).
+        // Bottom tabs, until their features exist (WP-5.1).
         tabPlaceholder<TimelineRoute>(TopLevelDestination.TIMELINE.labelRes)
-        tabPlaceholder<MilestonesRoute>(TopLevelDestination.MILESTONES.labelRes)
 
         // Overflow menu screens, until their features exist (WP-9.x, WP-8.2).
         screenPlaceholder<HouseholdRoute>(OverflowDestination.HOUSEHOLD.labelRes, navController)
@@ -46,6 +46,7 @@ fun AppNavHost(
         childrenGraph(navController, homeViewModel, onOpenProfile)
         inventoryGraph(navController)
         growthGraph(navController)
+        milestonesGraph(navController)
         settingsGraph(navController)
         aboutGraph(navController)
     }

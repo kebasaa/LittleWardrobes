@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Recording milestones (WP-4.2). The names of the built-in milestones are in
+     strings_milestone_catalogue.xml, which alone uses the prefix milestone_. No text here may suggest
+     that something is missing, late or to be reached by some age (REF-03, REF-05). -->
+<resources>
+    <!-- The domains -->
+    <string name="milestones_domain_gross_motor">Movement</string>
+    <string name="milestones_domain_fine_motor">Hands and fingers</string>
+    <string name="milestones_domain_language">Speech and language</string>
+    <string name="milestones_domain_social">People and feelings</string>
+    <string name="milestones_domain_cognitive">Thinking and daily life</string>
+    <!-- Above milestones that this version of the app does not know, from another phone -->
+    <string name="milestones_domain_unknown">Other</string>
+    <string name="milestones_unknown">Milestone from another phone</string>
+
+    <!-- The list -->
+    <string name="milestones_search">Search milestones</string>
+    <string name="milestones_search_clear">Clear the search</string>
+    <!-- Choice that shows only what was recorded; also read out by TalkBack for the tick of a milestone -->
+    <string name="milestones_recorded">Recorded</string>
+    <string name="milestones_hint">Tap a milestone to record it. There is no order to follow, and every child is different.</string>
+    <string name="milestones_none_recorded">What you record appears here, the latest first.</string>
+    <string name="milestones_nothing_found">Nothing found for “%1$s”</string>
+    <!-- TalkBack: "Double-tap to …" -->
+    <string name="milestones_record">record it</string>
+    <string name="milestones_open">open</string>
+
+    <!-- When it was. %1$s is a date, %2$s the child\'s age on that day -->
+    <string name="milestones_date_age">%1$s · %2$s</string>
+    <string name="milestones_first_month">In the first month</string>
+    <plurals name="milestones_about_months">
+        <item quantity="one">At about %1$d month</item>
+        <item quantity="other">At about %1$d months</item>
+    </plurals>
+    <!-- The form of "month" depends on %2$d -->
+    <plurals name="milestones_between_months">
+        <item quantity="one">Between %1$d and %2$d month</item>
+        <item quantity="other">Between %1$d and %2$d months</item>
+    </plurals>
+    <!-- "3 years, 4 months" -->
+    <string name="milestones_years_months">%1$s, %2$s</string>
+    <!-- "At about 40 months (3 years, 4 months)" -->
+    <string name="milestones_age_in_years">%1$s (%2$s)</string>
+    <!-- Two phones changed a record in different ways, and neither a date nor an age was left -->
+    <string name="milestones_time_unknown">Date not known</string>
+
+    <!-- The form of a record -->
+    <string name="milestones_form_new">Record a milestone</string>
+    <string name="milestones_form_edit">Recorded milestone</string>
+    <!-- The same milestone of the same child; %1$s is one or more dates or ages -->
+    <string name="milestones_also_recorded">There is another record of this milestone: %1$s. You can keep both or remove one of them.</string>
+    <string name="milestones_on_date">On a date</string>
+    <string name="milestones_at_age">At an approximate age</string>
+    <string name="milestones_date">Date</string>
+    <string name="milestones_age_from">Age</string>
+    <string name="milestones_age_to">Up to (optional)</string>
+    <string name="milestones_unit_months">months</string>
+    <string name="milestones_age_hint">Fill in both if it was between two ages.</string>
+    <string name="milestones_age_missing">Fill in the age in months.</string>
+    <string name="milestones_age_smaller">The second age cannot be smaller than the first.</string>
+    <string name="milestones_age_future">This age is still in the future.</string>
+    <string name="milestones_note">Note</string>
+    <plurals name="milestones_media_back">
+        <item quantity="one">Bring back %1$d removed picture or video</item>
+        <item quantity="other">Bring back %1$d removed pictures or videos</item>
+    </plurals>
+    <string name="milestones_save">Save</string>
+    <string name="milestones_remove">Remove record</string>
+    <string name="milestones_record_removed">Record removed</string>
+
+    <!-- The parents\' own milestones -->
+    <string name="milestones_own_add">Own milestone</string>
+    <string name="milestones_own_from_search">Add it as your own milestone</string>
+    <string name="milestones_own_title">Your own milestone</string>
+    <string name="milestones_own_edit_title">Edit your own milestone</string>
+    <string name="milestones_own_name">Name</string>
+    <string name="milestones_own_name_hint">It is there for all your children.</string>
+    <string name="milestones_own_name_missing">Please enter a name</string>
+    <string name="milestones_own_domain">What is it about?</string>
+    <string name="milestones_own_domain_missing">Please choose what it is about</string>
+    <!-- Adds the own milestone and opens the form to record it -->
+    <string name="milestones_own_next">Add and record</string>
+    <!-- Button with three dots, read out by TalkBack; %1$s is a milestone -->
+    <string name="milestones_own_actions">Actions for %1$s</string>
+    <string name="milestones_own_edit">Edit…</string>
+    <string name="milestones_own_archive">Archive</string>
+    <string name="milestones_own_unarchive">Use again</string>
+    <string name="milestones_own_archived">Archived. Its records stay.</string>
+    <string name="milestones_archived_show">Show archived milestones</string>
+    <string name="milestones_archived_hide">Hide archived milestones</string>
+</resources>

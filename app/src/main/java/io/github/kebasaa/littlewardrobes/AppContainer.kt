@@ -14,6 +14,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.ClothingSizeRepository
 import io.github.kebasaa.littlewardrobes.data.repo.CurrentProfileStore
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryRepository
 import io.github.kebasaa.littlewardrobes.data.repo.MeasurementRepository
+import io.github.kebasaa.littlewardrobes.data.repo.MilestoneRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
 import io.github.kebasaa.littlewardrobes.data.repo.base.LocalDevice
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
@@ -96,6 +97,9 @@ class AppContainer(context: Context) {
 
     /** The clothing sizes the parents recorded. */
     val clothingSizes: ClothingSizeRepository by lazy { ClothingSizeRepository(database, tables, writer) }
+
+    /** What the children reached, and the parents' own milestones. The built-in ones: [milestoneCatalogue]. */
+    val milestones: MilestoneRepository by lazy { MilestoneRepository(database, tables, writer, mediaStore) }
 
     /** Shows the photos of [mediaStore]; for the components in `ui/common/media`. */
     val mediaImageLoader: ImageLoader by lazy { createMediaImageLoader(appContext, mediaStore) }
