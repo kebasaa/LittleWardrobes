@@ -5,6 +5,7 @@ import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntity
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntryKind
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.repo.BabyValues
+import io.github.kebasaa.littlewardrobes.data.repo.ExpectedBaby
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyEntryDetails
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.domain.pregnancy.GestationalAge
@@ -25,8 +26,10 @@ class PregnancyLabelTest {
     private val resources: Resources get() = RuntimeEnvironment.getApplication().resources
     private val day = LocalDate.of(2026, 11, 3)
 
-    private fun pregnancy(vararg names: String?) =
-        PregnancyProfile(PregnancyEntity("p", babyCount = names.size), names.toList(), picture = null)
+    private fun pregnancy(vararg names: String?) = PregnancyProfile(
+        PregnancyEntity("p", babyCount = names.size),
+        names.mapIndexed { index, name -> ExpectedBaby(index + 1, name) },
+    )
 
     @Test
     fun babyUntilANameIsGiven() {
@@ -48,14 +51,15 @@ class PregnancyLabelTest {
     /** The only one that is left is "Baby", whatever its number; the others keep theirs. */
     @Test
     fun theBabiesNeedNotBeNumberedWithoutGaps() {
-        val second = pregnancy(null).copy(babyNumbers = listOf(2))
+        val second = pregnancy(null).copy(babies = listOf(ExpectedBaby(2)))
         assertEquals("Baby", pregnancyLabel(resources, second))
         assertEquals("Baby", babyLabel(resources, second, 2))
         assertEquals("Baby 1", babyLabel(resources, second, 1))
 
-        val firstAndThird = pregnancy(null, "Mia").copy(babyNumbers = listOf(1, 3))
+        val firstAndThird = pregnancy(null, null).copy(babies = listOf(ExpectedBaby(1), ExpectedBaby(3, "Mia")))
         assertEquals("Baby 1 and Mia", pregnancyLabel(resources, firstAndThird))
-        assertEquals("Baby 1 and Baby 3", pregnancyLabel(resources, firstAndThird.copy(names = listOf(null, null))))
+        val unnamed = firstAndThird.copy(babies = listOf(ExpectedBaby(1), ExpectedBaby(3)))
+        assertEquals("Baby 1 and Baby 3", pregnancyLabel(resources, unnamed))
     }
 
     @Test

@@ -238,6 +238,19 @@ class PregnancyRepository(
     }
 
     /**
+     * Makes a picture of the pregnancy the profile photo of one baby (PREG-14). It stays until it is
+     * changed or removed here, also after the birth, and even if its entry is removed. After the birth
+     * it belongs to the child's own profile, so nothing is changed here any more.
+     *
+     * @param assetId null removes the photo, and the baby icon is shown again.
+     */
+    suspend fun choosePhoto(pregnancyId: String, babyNumber: Int, assetId: String?) {
+        writer.update(tables.children, FixedIds.expectedBaby(pregnancyId, babyNumber)) { baby ->
+            if (baby.birthDate != null) baby else baby.copy(photoAssetId = assetId)
+        }
+    }
+
+    /**
      * Brings the profiles of the expected babies in line with the number of babies, as [countedBabies]
      * says. Needed after a merge: if both phones changed the number, the later one counts, but the
      * profiles may have been archived for the other one. Both phones come to the same result.
@@ -418,19 +431,26 @@ class PregnancyRepository(
     private fun profileOf(pregnancy: PregnancyEntity): Flow<PregnancyProfile> = combine(
         database.childDao().observeByPregnancy(pregnancy.id),
         database.pictureDao().observeByPregnancy(pregnancy.id),
-    ) { babies, picture ->
+    ) { babies, photos ->
         val names = mutableMapOf<Int, String>()
         for (baby in babies) {
             val number = baby.babyIndex ?: continue
             val name = baby.name
             if (!name.isNullOrBlank() && number !in names) names[number] = name
         }
+        val photoByBaby = photos.associate { it.childId to it.asset }
         val counted = countedBabies(babies, pregnancy.babyCount)
         PregnancyProfile(
             pregnancy = pregnancy,
-            names = counted.map { names[it] },
-            picture = picture,
-            babyNumbers = counted,
+            babies = counted.map { number ->
+                val rows = babies.filter { it.babyIndex == number }
+                ExpectedBaby(
+                    number = number,
+                    name = names[number],
+                    gender = rows.firstOrNull()?.gender ?: Gender.NEUTRAL,
+                    photo = rows.firstNotNullOfOrNull { photoByBaby[it.id] },
+                )
+            },
             otherNames = names - counted.toSet(),
         )
     }

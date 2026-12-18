@@ -81,8 +81,7 @@
     <string name="child_form_ok">OK</string>
 
     <!-- Profile photo -->
-    <string name="child_photo_hint">Without a photo chosen here, the newest picture of your child is shown.</string>
-    <string name="child_photo_newest">Show the newest picture</string>
+    <string name="child_photo_hint">An icon is shown until you choose a photo.</string>
     <string name="child_photo_remove">Remove photo</string>
 
     <!-- Archiving -->

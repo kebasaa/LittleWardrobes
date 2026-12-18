@@ -58,103 +58,83 @@ class MediaDaoTest {
 
     private suspend fun picture(childId: String = "child"): String? = pictures.observeByChild(childId).first()?.id
 
-    @Test
-    fun withoutAPictureThereIsNone() = runTest {
-        addChild()
-        addEvent("event", birth)
-        assertNull(picture())
-        assertNull(picture("unknown"))
-        assertNull(pictures.observeByPregnancy("unknown").first())
+    private suspend fun photosOfPregnancy(): List<Pair<String, String>> =
+        pictures.observeByPregnancy("p").first().map { it.childId to it.asset.id }
+
+    private suspend fun choose(assetId: String?, childId: String = "child") {
+        phone.writer.update(tables.children, childId) { it.copy(photoAssetId = assetId) }
     }
 
+    /** CHD-08: only what the parents chose. */
     @Test
-    fun theNewestPictureOfAnyRecordIsShown() = runTest {
+    fun noPictureAppearsByItself() = runTest {
         addChild()
+        addEvent("event", birth)
+        attach("photo", Tables.TIMELINE_EVENT, "event")
         phone.writer.add(tables.measurements, MeasurementEntity("measurement", "child", birth.plusDays(10)))
         attach("measured", Tables.MEASUREMENT, "measurement")
-        assertEquals("measured", picture())
-
-        addEvent("event", birth.plusDays(20))
-        attach("photo", Tables.TIMELINE_EVENT, "event")
-        assertEquals("photo", picture())
-
-        // Recorded later, but it happened earlier: at about one month is after day 20, at 0 not.
         phone.writer.add(
             tables.milestoneRecords,
-            MilestoneRecordEntity("smile", "child", "builtin:social.smile", approxAgeMonths = 0),
+            MilestoneRecordEntity("smile", "child", "builtin:social.smile", approxAgeMonths = 1),
         )
         attach("smiling", Tables.MILESTONE_RECORD, "smile")
-        assertEquals("photo", picture())
-        phone.writer.update(tables.milestoneRecords, "smile") { it.copy(approxAgeMonths = 1) }
-        assertEquals("smiling", picture())
-
-        // On the same day, the one added last.
-        phone.writer.update(tables.milestoneRecords, "smile") { it.copy(date = birth.plusDays(20)) }
-        attach("second", Tables.TIMELINE_EVENT, "event")
-        assertEquals("second", picture())
+        assertNull(picture())
+        assertNull(picture("unknown"))
     }
 
     @Test
-    fun aChosenPhotoComesFirst() = runTest {
+    fun aChosenPhotoStaysUntilItIsChangedOrRemoved() = runTest {
         addChild()
         addEvent("event", birth)
-        attach("photo", Tables.TIMELINE_EVENT, "event")
-        addAsset("chosen")
-        phone.writer.update(tables.children, "child") { it.copy(photoAssetId = "chosen") }
+        val link = attach("chosen", Tables.TIMELINE_EVENT, "event")
+        choose("chosen")
         assertEquals("chosen", picture())
 
-        phone.writer.update(tables.children, "child") { it.copy(photoAssetId = null) }
-        assertEquals("photo", picture())
-
-        phone.writer.update(tables.children, "child") { it.copy(photoAssetId = "chosen") }
-        phone.writer.remove(tables.mediaAssets, "chosen")
-        assertEquals("photo", picture())
-    }
-
-    @Test
-    fun reportsVideosAndRemovedRowsDoNotCount() = runTest {
-        addChild()
-        addEvent("event", birth)
-        attach("photo", Tables.TIMELINE_EVENT, "event")
         addEvent("later", birth.plusDays(1))
-        attach("report", Tables.TIMELINE_EVENT, "later", role = MediaRole.REPORT)
-        attach("video", Tables.TIMELINE_EVENT, "later", mimeType = "video/mp4")
-        val detached = attach("detached", Tables.TIMELINE_EVENT, "later")
-        phone.writer.remove(tables.mediaLinks, detached.id)
-        attach("deleted", Tables.TIMELINE_EVENT, "later")
-        phone.writer.remove(tables.mediaAssets, "deleted")
-        addEvent("removed", birth.plusDays(2))
-        attach("of removed", Tables.TIMELINE_EVENT, "removed")
-        phone.writer.remove(tables.timelineEvents, "removed")
-        // The same ID in another table, and another child.
-        attach("elsewhere", Tables.MEASUREMENT, "later")
-        addChild("other")
-        addEvent("theirs", birth.plusDays(3), childId = "other")
-        attach("of other", Tables.TIMELINE_EVENT, "theirs")
+        attach("newer", Tables.TIMELINE_EVENT, "later")
+        phone.writer.remove(tables.mediaLinks, link.id)
+        phone.writer.remove(tables.timelineEvents, "event")
+        assertEquals("chosen", picture())
 
-        assertEquals("photo", picture())
+        choose("newer")
+        assertEquals("newer", picture())
+        choose(null)
+        assertNull(picture())
     }
 
     @Test
-    fun anExpectedBabyHasTheNewestUltrasound() = runTest {
+    fun aVideoOrADeletedPhotoIsNoProfilePicture() = runTest {
+        addChild()
+        addAsset("video", mimeType = "video/mp4")
+        choose("video")
+        assertNull(picture())
+
+        addAsset("deleted")
+        choose("deleted")
+        phone.writer.remove(tables.mediaAssets, "deleted")
+        assertNull(picture())
+    }
+
+    /** PREG-14: each twin has its own, and it stays after the birth. */
+    @Test
+    fun eachExpectedBabyHasItsOwnPhoto() = runTest {
         phone.writer.add(tables.pregnancies, PregnancyEntity("p", babyCount = 2))
-        val twins = listOf(1, 2).map { index ->
+        val (first, second) = listOf(1, 2).map { index ->
             addChild(FixedIds.expectedBaby("p", index), pregnancyId = "p", birthDate = null).id
         }
-        addUltrasound("second", "p", birth.minusDays(50))
-        attach("scan 2", Tables.PREGNANCY_ENTRY, "second")
-        addUltrasound("first", "p", birth.minusDays(100))
-        attach("scan 1", Tables.PREGNANCY_ENTRY, "first")
-        addUltrasound("third", "p", birth.minusDays(10))
-        attach("paper", Tables.PREGNANCY_ENTRY, "third", role = MediaRole.REPORT)
+        addUltrasound("scan", "p", birth.minusDays(50))
+        attach("a", Tables.PREGNANCY_ENTRY, "scan")
+        attach("b", Tables.PREGNANCY_ENTRY, "scan")
+        assertEquals(emptyList<ChosenPhoto>(), pictures.observeByPregnancy("p").first())
 
-        assertEquals(listOf("scan 2", "scan 2"), twins.map { picture(it) })
-        assertEquals("scan 2", pictures.observeByPregnancy("p").first()?.id)
+        choose("b", second)
+        assertEquals(listOf(second to "b"), photosOfPregnancy())
+        choose("a", first)
+        assertEquals(setOf(first to "a", second to "b"), photosOfPregnancy().toSet())
 
-        // After the birth, the twin with a photo of its own has that one.
-        addEvent("event", birth, childId = twins.first())
-        attach("photo", Tables.TIMELINE_EVENT, "event")
-        assertEquals(listOf("photo", "scan 2"), twins.map { picture(it) })
+        phone.writer.update(tables.children, first) { it.copy(birthDate = birth) }
+        assertEquals("a", picture(first))
+        assertEquals("b", picture(second))
     }
 
     @Test

@@ -32,6 +32,10 @@ internal class PregnancyViewModel(
 
     fun undoRemoval(entryId: String) = launchChange { pregnancies.restoreEntry(entryId) }
 
+    /** @param assetId null shows the baby icon again. */
+    fun choosePhoto(babyNumber: Int, assetId: String?) =
+        launchChange { pregnancies.choosePhoto(pregnancyId, babyNumber, assetId) }
+
     fun reopen() = launchChange { pregnancies.reopen(pregnancyId) }
 
     companion object {

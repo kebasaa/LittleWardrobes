@@ -8,11 +8,13 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -27,6 +29,7 @@ import io.github.kebasaa.littlewardrobes.data.db.MediaRole
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntryKind
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.repo.BabyValues
+import io.github.kebasaa.littlewardrobes.data.repo.NewMedia
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyDetails
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyEntry
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyEntryDetails
@@ -34,6 +37,8 @@ import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
+import io.github.kebasaa.littlewardrobes.ui.growth.addPhoto
+import io.github.kebasaa.littlewardrobes.ui.growth.formatDate
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollToAndClick
 import java.io.ByteArrayInputStream
@@ -112,10 +117,13 @@ class PregnancyScreenTest {
 
     /** "Done when" of WP-5.3 (CHD-08, PREG-14). */
     @Test
-    fun theUltrasoundImageBecomesTheProfilePictureButAReportDoesNot() {
+    fun anUltrasoundImageCanBeChosenAsTheProfilePhotoButNotAReport() {
         val id = app.addPregnancy()
         start { scenario ->
-            compose.scrollTo(button(R.string.pregnancy_entry_add)).performClick()
+            compose.scrollTo(button(R.string.pregnancy_entry_add))
+            // Nothing to choose yet, so no button.
+            assertNotShown(button(R.string.pregnancy_photo_choose))
+            compose.onNode(button(R.string.pregnancy_entry_add)).performClick()
             compose.waitFor(button(R.string.pregnancy_kind_ultrasound)).performClick()
             scenario.choosePhoto(R.string.media_add_picture, color = 0xFF336699.toInt())
             compose.waitFor(hasContentDescription(text(R.string.media_picture_position, 1, 1)))
@@ -127,7 +135,7 @@ class PregnancyScreenTest {
             assertEquals(PregnancyEntryKind.ULTRASOUND, ultrasound.details.kind)
             assertEquals(listOf("Waving"), ultrasound.media.map { it.caption })
             val image = ultrasound.media.single().asset
-            assertEquals(image, profile().picture)
+            assertNull(profile().picture)
 
             // A report on the same day, so later than the image.
             compose.waitFor(button(R.string.pregnancy_entry_add)).performClick()
@@ -137,7 +145,43 @@ class PregnancyScreenTest {
 
             compose.scrollTo(hasText(text(R.string.pregnancy_kind_checkup)))
             assertEquals(listOf(MediaRole.PICTURE, MediaRole.REPORT), entries(id).flatMap { it.media }.map { it.role })
+            assertNull(profile().picture)
+
+            compose.scrollTo(button(R.string.pregnancy_photo_choose)).performClick()
+            val date = formatDate(ultrasound.details.date)
+            compose.waitFor(isSelectable() and hasContentDescription(text(R.string.pregnancy_with_date, "Waving", date)))
+                .assertIsNotSelected()
+            // The report is not offered.
+            assertEquals(1, compose.onAllNodes(isSelectable()).fetchSemanticsNodes().size)
+            compose.onNode(isSelectable()).performClick()
+            compose.waitFor(button(R.string.pregnancy_photo_change))
+            assertNotShown(isSelectable())
             assertEquals(image, profile().picture)
+
+            compose.onNode(button(R.string.pregnancy_photo_change)).performClick()
+            compose.waitFor(isSelectable()).assertIsSelected()
+            compose.onNode(button(R.string.child_photo_remove)).performClick()
+            compose.waitFor(button(R.string.pregnancy_photo_choose))
+            assertNull(profile().picture)
+        }
+    }
+
+    @Test
+    fun eachTwinHasItsOwnPhoto() {
+        val id = app.addPregnancy(PregnancyDetails(babyCount = 2, names = listOf(null, "Mia")))
+        val scan = app.addPhoto("aa")
+        app.addPregnancyEntry(
+            id,
+            PregnancyEntryDetails(LocalDate.of(2026, 11, 3), PregnancyEntryKind.ULTRASOUND),
+            listOf(NewMedia(scan, MediaRole.PICTURE)),
+        )
+        start {
+            compose.waitFor(hasText(text(R.string.pregnancy_photo_of, "Baby 1")) and hasClickAction())
+            compose.onNode(hasText(text(R.string.pregnancy_photo_of, "Mia")) and hasClickAction()).performClick()
+            compose.waitFor(isSelectable()).performClick()
+            assertNotShown(isSelectable())
+            compose.waitUntil(timeoutMillis = 10_000) { profile().picture != null }
+            assertEquals(listOf(null, scan), profile().babies.map { it.photo?.id })
         }
     }
 

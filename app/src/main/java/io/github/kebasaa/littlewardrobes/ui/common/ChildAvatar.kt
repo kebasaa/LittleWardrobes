@@ -4,45 +4,59 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
 import io.github.kebasaa.littlewardrobes.ui.children.ChildPhoto
 
 /**
  * The round picture of a child or a pregnancy, used everywhere one is shown (CHD-08). [picture] is
- * `Profile.picture`: the photo the parents chose, else the newest picture. Without one, or while
- * its file is not on this phone yet, a neutral symbol is shown.
+ * the photo the parents chose. Without one, or while its file is not on this phone yet, a baby icon is
+ * shown, with another background for a girl, a boy, and if the [gender] is neutral or not known (null).
  *
  * It has no content description, because the name is always next to it or on the button around it.
  */
 @Composable
 fun ChildAvatar(
     picture: MediaAssetEntity?,
+    gender: Gender?,
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
 ) {
+    val colors = MaterialTheme.colorScheme.avatarColors(gender)
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.secondaryContainer),
+            .background(colors.background),
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_child_placeholder),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            tint = colors.icon,
             modifier = Modifier.size(size * 0.6f),
         )
         if (picture != null) ChildPhoto(picture, Modifier.matchParentSize())
     }
+}
+
+internal data class AvatarColors(val background: Color, val icon: Color)
+
+/** From the theme, so that they fit light, dark and dynamic colours: mustard, blue and sage in the app's own. */
+internal fun ColorScheme.avatarColors(gender: Gender?): AvatarColors = when (gender) {
+    Gender.GIRL -> AvatarColors(tertiaryContainer, onTertiaryContainer)
+    Gender.BOY -> AvatarColors(primaryContainer, onPrimaryContainer)
+    Gender.NEUTRAL, null -> AvatarColors(secondaryContainer, onSecondaryContainer)
 }

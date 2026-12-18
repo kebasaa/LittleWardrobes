@@ -173,8 +173,8 @@ class MeasurementRepositoryTest {
             detach = listOf(links.first().linkId),
         )
         assertEquals(listOf("bb", "cc"), only().media.map { it.asset.sha256 })
-        // CHD-08: the newest picture of the child is the one of its profile.
-        assertEquals("cc", phone.db.pictureDao().observeByChild("anna").first()?.sha256)
+        // CHD-08: none of them becomes the profile picture by itself.
+        assertNull(phone.db.pictureDao().observeByChild("anna").first())
     }
 
     @Test

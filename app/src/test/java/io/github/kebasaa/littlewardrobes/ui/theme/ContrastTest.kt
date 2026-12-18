@@ -3,8 +3,11 @@ package io.github.kebasaa.littlewardrobes.ui.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import io.github.kebasaa.littlewardrobes.data.db.Gender
+import io.github.kebasaa.littlewardrobes.ui.common.avatarColors
 import kotlin.math.max
 import kotlin.math.min
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,6 +46,12 @@ class ContrastTest {
         )
         text.forEach { (label, pair) -> assertContrast(name, label, pair, 4.5) }
         assertContrast(name, "outline on surface", s.outline to s.surface, 3.0)
+        val avatars = (Gender.entries + null).associateWith { s.avatarColors(it) }
+        avatars.forEach { (gender, colors) ->
+            assertContrast(name, "baby icon ($gender)", colors.icon to colors.background, 3.0)
+        }
+        // Girl, boy, and one for neutral and not known.
+        assertEquals(3, avatars.values.map { it.background }.distinct().size)
     }
 
     private fun assertContrast(scheme: String, label: String, pair: Pair<Color, Color>, minimum: Double) {

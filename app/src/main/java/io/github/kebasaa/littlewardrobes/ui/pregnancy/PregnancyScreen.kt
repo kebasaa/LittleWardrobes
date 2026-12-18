@@ -1,5 +1,6 @@
 package io.github.kebasaa.littlewardrobes.ui.pregnancy
 
+import android.content.res.Resources
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,7 +47,6 @@ import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyEntry
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
-import io.github.kebasaa.littlewardrobes.ui.common.ChildAvatar
 import io.github.kebasaa.littlewardrobes.ui.common.EstimateText
 import io.github.kebasaa.littlewardrobes.ui.common.Removal
 import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
@@ -110,6 +110,7 @@ internal fun PregnancyScreen(
                 state = state,
                 onAddEntry = addEntry,
                 onOpenEntry = { onOpen(PregnancyEntryRoute(pregnancyId, it)) },
+                onChoosePhoto = viewModel::choosePhoto,
                 onReopen = viewModel::reopen,
                 cards = cards,
             )
@@ -134,10 +135,13 @@ private fun PregnancyContent(
     state: PregnancyPageState,
     onAddEntry: () -> Unit,
     onOpenEntry: (entryId: String) -> Unit,
+    onChoosePhoto: (babyNumber: Int, assetId: String?) -> Unit,
     onReopen: () -> Unit,
     cards: @Composable ColumnScope.(PregnancyProfile) -> Unit,
 ) {
     val profile = state.profile
+    val resources = LocalResources.current
+    val pictures = remember(state.entries, resources) { picturesOf(state.entries, resources) }
     LazyColumn(
         // Room for the button, so that it never covers the last row.
         contentPadding = PaddingValues(bottom = 96.dp),
@@ -145,12 +149,12 @@ private fun PregnancyContent(
     ) {
         item(key = "header") {
             Column(Modifier.fillMaxWidth()) {
-                PregnancyHeader(profile, onReopen)
+                PregnancyHeader(profile, pictures, onChoosePhoto, onReopen)
                 cards(profile)
             }
         }
-        if (state.entries.any { entry -> entry.media.any { it.role == MediaRole.PICTURE } }) {
-            item(key = "pictures") { AllPictures(state.entries) }
+        if (pictures.isNotEmpty()) {
+            item(key = "pictures") { AllPictures(pictures) }
         }
         if (state.entries.isEmpty()) {
             item(key = "empty") { NoEntries(profile.isOngoing, onAddEntry) }
@@ -177,9 +181,14 @@ private fun PregnancyContent(
     }
 }
 
-/** The newest picture, the names, how far the pregnancy is and the due date. */
+/** The photo of each baby, the names, how far the pregnancy is and the due date. */
 @Composable
-private fun PregnancyHeader(profile: PregnancyProfile, onReopen: () -> Unit) {
+private fun PregnancyHeader(
+    profile: PregnancyProfile,
+    pictures: List<GalleryItem>,
+    onChoosePhoto: (babyNumber: Int, assetId: String?) -> Unit,
+    onReopen: () -> Unit,
+) {
     val pregnancy = profile.pregnancy
     val dueDate = pregnancy.dueDate
     Column(
@@ -189,7 +198,7 @@ private fun PregnancyHeader(profile: PregnancyProfile, onReopen: () -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 16.dp),
     ) {
-        ChildAvatar(profile.picture, size = 112.dp)
+        BabyPhotos(profile, pictures, onChoosePhoto)
         Text(
             text = pregnancyLabel(profile),
             style = MaterialTheme.typography.headlineSmall,
@@ -241,23 +250,22 @@ private fun HeaderLine(text: String) {
 }
 
 /** Every picture and video of the pregnancy from the first to the latest, never a report (PREG-04). */
-@Composable
-private fun AllPictures(entries: List<PregnancyEntry>) {
-    val resources = LocalResources.current
-    val pictures = remember(entries, resources) {
-        entries.flatMap { entry ->
-            val date = formatDate(entry.details.date)
-            entry.media.filter { it.role == MediaRole.PICTURE }.map { media ->
-                val caption = media.caption
-                val text = if (caption.isNullOrBlank()) {
-                    date
-                } else {
-                    resources.getString(R.string.pregnancy_with_date, caption, date)
-                }
-                GalleryItem(media.asset, text, media.role, key = media.linkId)
+private fun picturesOf(entries: List<PregnancyEntry>, resources: Resources): List<GalleryItem> =
+    entries.flatMap { entry ->
+        val date = formatDate(entry.details.date)
+        entry.media.filter { it.role == MediaRole.PICTURE }.map { media ->
+            val caption = media.caption
+            val text = if (caption.isNullOrBlank()) {
+                date
+            } else {
+                resources.getString(R.string.pregnancy_with_date, caption, date)
             }
+            GalleryItem(media.asset, text, media.role, key = media.linkId)
         }
     }
+
+@Composable
+private fun AllPictures(pictures: List<GalleryItem>) {
     Column {
         PregnancySectionTitle(stringResource(R.string.pregnancy_pictures))
         MediaGallery(pictures, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp))

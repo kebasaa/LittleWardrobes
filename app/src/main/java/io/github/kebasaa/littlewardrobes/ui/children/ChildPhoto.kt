@@ -1,5 +1,6 @@
 package io.github.kebasaa.littlewardrobes.ui.children
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,25 +12,32 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
 import io.github.kebasaa.littlewardrobes.ui.common.ChildAvatar
 import io.github.kebasaa.littlewardrobes.ui.common.media.MediaPickerButton
-import io.github.kebasaa.littlewardrobes.ui.common.media.MediaThumbnail
+import io.github.kebasaa.littlewardrobes.ui.common.media.appContainer
 
 /**
- * The profile photo in the form (CHD-08): [picture] as it will be shown, a button to choose a fixed
- * photo and, if there is one, a button to go back to the newest picture.
+ * The profile photo in the form (CHD-08): [picture] as it will be shown, else the baby icon for the
+ * [gender], a button to choose a photo and, if there is one, a button to remove it.
  */
 @Composable
 fun ChildPhotoSection(
     picture: MediaAssetEntity?,
-    isNew: Boolean,
-    hasFixedPhoto: Boolean,
+    gender: Gender?,
+    hasPhoto: Boolean,
     onPhotoChange: (assetId: String?) -> Unit,
     onAddingChange: (Boolean) -> Unit,
 ) {
@@ -39,13 +47,13 @@ fun ChildPhotoSection(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        ChildAvatar(picture, size = 88.dp)
+        ChildAvatar(picture, gender, size = 88.dp)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             ChildPhotoPicker(onPicked = { onPhotoChange(it.id) }, onAddingChange = onAddingChange)
-            if (hasFixedPhoto) {
+            if (hasPhoto) {
                 TextButton(onClick = { onPhotoChange(null) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(if (isNew) R.string.child_photo_remove else R.string.child_photo_newest))
+                    Text(stringResource(R.string.child_photo_remove))
                 }
             } else {
                 Text(
@@ -58,14 +66,18 @@ fun ChildPhotoSection(
     }
 }
 
-/** The picture of a child, or the child symbol if its file is not on this phone. */
+/** The photo of a child. Draws nothing if its file is not on this phone, so the icon behind it stays. */
 @Composable
 fun ChildPhoto(picture: MediaAssetEntity, modifier: Modifier = Modifier) {
-    MediaThumbnail(
-        asset = picture,
+    var isLoaded by remember(picture.sha256) { mutableStateOf(false) }
+    AsyncImage(
+        model = picture,
         contentDescription = null,
-        modifier = modifier,
-        placeholder = R.drawable.ic_child_placeholder,
+        imageLoader = appContainer().mediaImageLoader,
+        // Nothing shines through a picture with transparent parts.
+        modifier = if (isLoaded) modifier.background(MaterialTheme.colorScheme.surfaceVariant) else modifier,
+        onSuccess = { isLoaded = true },
+        contentScale = ContentScale.Crop,
     )
 }
 

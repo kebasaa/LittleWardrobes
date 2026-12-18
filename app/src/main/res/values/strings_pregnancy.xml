@@ -31,6 +31,10 @@
     <!-- %1$s is a date -->
     <string name="pregnancy_due">Due date %1$s</string>
     <string name="pregnancy_pictures">Pictures</string>
+    <!-- The profile photo of the baby, chosen from these pictures. %1$s is what the baby is called -->
+    <string name="pregnancy_photo_choose">Choose photo</string>
+    <string name="pregnancy_photo_change">Change photo</string>
+    <string name="pregnancy_photo_of">Photo of %1$s</string>
     <!-- The caption of a picture or the kind of an entry, with the date -->
     <string name="pregnancy_with_date">%1$s · %2$s</string>
     <string name="pregnancy_entries">Entries</string>

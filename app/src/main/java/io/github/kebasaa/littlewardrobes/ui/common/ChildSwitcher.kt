@@ -70,7 +70,7 @@ fun ChildSwitcher(
         stringResource(R.string.child_switcher_description, profileLabel(current))
     }
     IconButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = description }) {
-        ChildAvatar(current?.picture, size = 36.dp)
+        ChildAvatar(current?.picture, current?.gender, size = 36.dp)
     }
     if (open) {
         SwitcherSheet(
@@ -160,7 +160,7 @@ fun ProfileRow(
             .fillMaxWidth()
             .heightIn(min = 56.dp),
     ) {
-        ChildAvatar(profile.picture, size = 48.dp)
+        ChildAvatar(profile.picture, profile.gender, size = 48.dp)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(profileLabel(profile), style = MaterialTheme.typography.bodyLarge)

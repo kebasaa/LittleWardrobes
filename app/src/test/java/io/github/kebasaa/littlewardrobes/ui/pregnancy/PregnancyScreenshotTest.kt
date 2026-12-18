@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -36,6 +37,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 /**
  * The pregnancy screens in both themes and with the largest text, in app/build/outputs/screenshots/
@@ -146,6 +148,13 @@ class PregnancyScreenshotTest {
             compose.onNode(hasText("Baby 1 and Mia") and hasClickAction()).performScrollTo().performClick()
             compose.waitFor(hasContentDescription(app.getString(R.string.pregnancy_edit)))
             scenario.save("pregnancy-$name")
+            val photoOfMia = hasText(app.getString(R.string.pregnancy_photo_of, "Mia")) and hasClickAction()
+            val scan = isSelectable() and hasContentDescription("Both at once", substring = true)
+            compose.onNode(photoOfMia).performClick()
+            compose.waitFor(scan)
+            scenario.save("pregnancy-photos-$name")
+            compose.onNode(scan).performClick()
+            compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodes(scan).fetchSemanticsNodes().isEmpty() }
             compose.scrollTo(hasText("First scan"))
             scenario.save("pregnancy-entries-$name")
 
@@ -185,7 +194,14 @@ class PregnancyScreenshotTest {
         onActivity { activity ->
             val view = activity.window.decorView
             val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-            view.draw(Canvas(bitmap))
+            val canvas = Canvas(bitmap)
+            view.draw(canvas)
+            // A sheet or dialog is a window of its own, in the middle of the screen.
+            val dialog = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView
+            if (dialog != null) {
+                canvas.translate((view.width - dialog.width) / 2f, (view.height - dialog.height) / 2f)
+                dialog.draw(canvas)
+            }
             val dir = File("build/outputs/screenshots").apply { mkdirs() }
             File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }

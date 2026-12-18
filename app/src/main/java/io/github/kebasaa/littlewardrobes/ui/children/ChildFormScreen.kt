@@ -162,7 +162,7 @@ private fun ChildFormFields(
     val isDueDate = isNew && form.isInFuture(today)
     var expanded by rememberSaveable { mutableStateOf(false) }
 
-    if (!isNew) PhotoField(form, picture, isNew, onEdit, onAddingPhotoChange)
+    if (!isNew) PhotoField(form, picture, onEdit, onAddingPhotoChange)
     NameField(form.name, onEdit)
     BirthDateField(form, today, isNew, showErrors, onEdit)
     ChoiceGroup(
@@ -203,7 +203,7 @@ private fun ChildFormFields(
     if (isNew) {
         if (!isDueDate) MoreButton(expanded, onClick = { expanded = !expanded })
         // Not folded while a photo is being added: the form would never get it.
-        if (showMore || addingPhoto) PhotoField(form, picture, isNew, onEdit, onAddingPhotoChange)
+        if (showMore || addingPhoto) PhotoField(form, picture, onEdit, onAddingPhotoChange)
         if (isDueDate && form.hasMoreThanAPregnancy) {
             Text(
                 text = stringResource(R.string.child_form_due_date_not_saved),
@@ -236,14 +236,13 @@ private fun ChildFormFields(
 private fun PhotoField(
     form: ChildForm,
     picture: MediaAssetEntity?,
-    isNew: Boolean,
     onEdit: ((ChildForm) -> ChildForm) -> Unit,
     onAddingChange: (Boolean) -> Unit,
 ) {
     ChildPhotoSection(
         picture = picture,
-        isNew = isNew,
-        hasFixedPhoto = form.photoAssetId != null,
+        gender = form.gender,
+        hasPhoto = form.photoAssetId != null,
         onPhotoChange = { assetId -> onEdit { it.copy(photoAssetId = assetId) } },
         onAddingChange = onAddingChange,
     )

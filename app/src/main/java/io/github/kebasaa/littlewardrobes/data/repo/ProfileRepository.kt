@@ -1,6 +1,7 @@
 package io.github.kebasaa.littlewardrobes.data.repo
 
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
+import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntity
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -17,8 +18,10 @@ import kotlinx.coroutines.flow.map
 sealed interface Profile {
     val key: ProfileKey
 
-    /** Null: show the symbol (CHD-08). */
+    /** The photo the parents chose. Null: show the baby icon for the [gender] (CHD-08). */
     val picture: MediaAssetEntity?
+
+    val gender: Gender
 }
 
 data class ChildProfile(
@@ -28,7 +31,20 @@ data class ChildProfile(
     val number: Int? = null,
 ) : Profile {
     override val key: ProfileKey get() = ProfileKey(ProfileKind.CHILD, child.id)
+
+    override val gender: Gender get() = child.gender
 }
+
+/** A baby of a pregnancy, with what is needed to show it. */
+data class ExpectedBaby(
+    /** Which baby, by the number it keeps for good (`Child.babyIndex`, from 1). */
+    val number: Int,
+    /** Null while it has no name. */
+    val name: String? = null,
+    val gender: Gender = Gender.NEUTRAL,
+    /** The photo the parents chose from the pictures of the pregnancy (PREG-14). */
+    val photo: MediaAssetEntity? = null,
+)
 
 /**
  * A pregnancy with its expected babies, who are no profiles of their own (PREG-10, PREG-14). Only an
@@ -36,22 +52,29 @@ data class ChildProfile(
  */
 data class PregnancyProfile(
     val pregnancy: PregnancyEntity,
-    /** One for each baby that is counted, as in [babyNumbers]; null while it has no name. Never empty. */
-    val names: List<String?>,
-    /** The newest picture of the pregnancy, usually an ultrasound image; never a report. */
-    override val picture: MediaAssetEntity?,
     /**
-     * Which babies are counted, in order, by the number each one keeps for good (`Child.babyIndex`).
-     * There can be gaps: the parents choose which baby is set aside.
+     * Those that are counted, in order; never empty. Their numbers can have gaps: the parents choose
+     * which baby is set aside.
      */
-    val babyNumbers: List<Int> = names.indices.map { it + 1 },
+    val babies: List<ExpectedBaby>,
     /** The names of the babies that are set aside, by number. Entries can still have their values. */
     val otherNames: Map<Int, String> = emptyMap(),
 ) : Profile {
     override val key: ProfileKey get() = ProfileKey(ProfileKind.PREGNANCY, pregnancy.id)
 
+    val babyNumbers: List<Int> get() = babies.map { it.number }
+
+    /** In the order of [babyNumbers]. */
+    val names: List<String?> get() = babies.map { it.name }
+
+    /** Where there is room for one picture only: that of the first baby that has one. */
+    override val picture: MediaAssetEntity? get() = babies.firstNotNullOfOrNull { it.photo }
+
+    /** Neutral if the babies have different ones. */
+    override val gender: Gender get() = babies.map { it.gender }.distinct().singleOrNull() ?: Gender.NEUTRAL
+
     /** Also of a baby that is set aside. */
-    fun nameOf(number: Int): String? = names.getOrNull(babyNumbers.indexOf(number)) ?: otherNames[number]
+    fun nameOf(number: Int): String? = babies.firstOrNull { it.number == number }?.name ?: otherNames[number]
 }
 
 /** [current] is one of [profiles], or null if there is none or the parents have to choose. */

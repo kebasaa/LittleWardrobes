@@ -128,68 +128,36 @@ interface MediaLinkDao : SyncedDao<MediaLinkEntity> {
     fun observeChildPhotos(childId: String): Flow<List<DatedMedia>>
 }
 
+/** The photo the parents chose for the child or expected baby [childId]. */
+data class ChosenPhoto(
+    val childId: String,
+    @Embedded val asset: MediaAssetEntity,
+)
+
 /**
- * The profile pictures (CHD-08, work_plan.md B4): looked up, never stored. Only images count, no
- * videos and no reports.
+ * The profile pictures (CHD-08, work_plan.md B4): only photos the parents chose. No picture appears by
+ * itself; without a chosen one, the baby icon is shown.
  */
 @Dao
 interface PictureDao {
-    /**
-     * The picture of a child or an expected baby: the photo the parents chose, else the newest one
-     * by the date of its record, then by when it was added. Null: show the symbol.
-     */
+    /** The photo of a child or an expected baby. */
     @Query(
         """
-        SELECT asset.* FROM (
-            SELECT child.photoAssetId AS assetId, 1 AS chosen, NULL AS date, NULL AS addedAt
-            FROM Child AS child
-            WHERE child.id = :childId
-            UNION ALL
-            SELECT link.assetId, 0, entry.date, link.createdAt
-            FROM (
-                SELECT 'TimelineEvent' AS ownerTable, e.id AS ownerId, e.date AS date
-                FROM TimelineEvent AS e
-                WHERE e.childId = :childId AND e.deletedAt IS NULL
-                UNION ALL
-                SELECT 'Measurement', m.id, m.date
-                FROM Measurement AS m
-                WHERE m.childId = :childId AND m.deletedAt IS NULL
-                UNION ALL
-                SELECT 'MilestoneRecord', r.id,
-                    COALESCE(r.date, date(c.birthDate, '+' || r.approxAgeMonths || ' months'))
-                FROM MilestoneRecord AS r
-                JOIN Child AS c ON c.id = r.childId
-                WHERE r.childId = :childId AND r.deletedAt IS NULL
-                UNION ALL
-                SELECT 'PregnancyEntry', p.id, p.date
-                FROM Child AS b
-                JOIN Pregnancy AS g ON g.id = b.pregnancyId
-                JOIN PregnancyEntry AS p ON p.pregnancyId = g.id
-                WHERE b.id = :childId AND g.deletedAt IS NULL AND p.deletedAt IS NULL
-            ) AS entry
-            JOIN MediaLink AS link ON link.ownerTable = entry.ownerTable AND link.ownerId = entry.ownerId
-            WHERE link.role = 'PICTURE' AND link.deletedAt IS NULL
-        ) AS picture
-        JOIN MediaAsset AS asset ON asset.id = picture.assetId
-        WHERE asset.deletedAt IS NULL AND asset.mimeType LIKE 'image/%'
-        ORDER BY picture.chosen DESC, picture.date DESC, picture.addedAt DESC
-        LIMIT 1
+        SELECT asset.* FROM Child AS child
+        JOIN MediaAsset AS asset ON asset.id = child.photoAssetId
+        WHERE child.id = :childId AND asset.deletedAt IS NULL AND asset.mimeType LIKE 'image/%'
         """,
     )
     fun observeByChild(childId: String): Flow<MediaAssetEntity?>
 
-    /** The newest picture of a pregnancy, the same for all its babies (PREG-14). */
+    /** The photos of the babies of a pregnancy, each baby with its own (PREG-14). */
     @Query(
         """
-        SELECT asset.* FROM PregnancyEntry AS entry
-        JOIN MediaLink AS link ON link.ownerTable = 'PregnancyEntry' AND link.ownerId = entry.id
-        JOIN MediaAsset AS asset ON asset.id = link.assetId
-        WHERE entry.pregnancyId = :pregnancyId AND entry.deletedAt IS NULL
-            AND link.role = 'PICTURE' AND link.deletedAt IS NULL
+        SELECT child.id AS childId, asset.* FROM Child AS child
+        JOIN MediaAsset AS asset ON asset.id = child.photoAssetId
+        WHERE child.pregnancyId = :pregnancyId AND child.deletedAt IS NULL
             AND asset.deletedAt IS NULL AND asset.mimeType LIKE 'image/%'
-        ORDER BY entry.date DESC, link.createdAt DESC
-        LIMIT 1
         """,
     )
-    fun observeByPregnancy(pregnancyId: String): Flow<MediaAssetEntity?>
+    fun observeByPregnancy(pregnancyId: String): Flow<List<ChosenPhoto>>
 }

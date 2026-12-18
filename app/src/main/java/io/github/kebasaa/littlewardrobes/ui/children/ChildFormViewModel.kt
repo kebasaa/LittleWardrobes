@@ -135,17 +135,12 @@ class ChildFormViewModel(
 
     private var saving = false
 
-    /** The picture in the form: the chosen photo, else the child's newest picture. */
+    /** The chosen photo in the form; null for the baby icon. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val picture: StateFlow<MediaAssetEntity?> = snapshotFlow { draft }
         .flatMapLatest { draft ->
             val photo = draft?.form?.photoAssetId
-            when {
-                photo != null -> children.photo(photo)
-                // While the stored child still has a fixed photo, its newest picture is not known.
-                childId != null && draft?.original?.photoAssetId == null -> children.picture(childId)
-                else -> flowOf(null)
-            }
+            if (photo == null) flowOf(null) else children.photo(photo)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = null)
 

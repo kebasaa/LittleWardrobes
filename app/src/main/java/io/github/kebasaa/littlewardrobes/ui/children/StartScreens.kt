@@ -134,7 +134,7 @@ fun ProfileSelectionScreen(
             items(profiles, key = { it.key.id }) { profile ->
                 Card(onClick = { onSelect(profile.key) }) {
                     TileContent(label = profileLabel(profile), detail = profileDetail(profile)) {
-                        ChildAvatar(profile.picture, size = 96.dp)
+                        ChildAvatar(profile.picture, profile.gender, size = 96.dp)
                     }
                 }
             }

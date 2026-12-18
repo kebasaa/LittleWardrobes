@@ -507,28 +507,60 @@ class PregnancyRepositoryTest {
         assertEquals(emptyList<PregnancyEntry>(), pregnancies.entries(id).first())
     }
 
+    /** CHD-08, PREG-14: the icon until the parents choose, and their choice stays. */
     @Test
-    fun theNewestPictureIsTheProfilePictureButAReportNeverIs() = runTest {
+    fun aPictureIsTheProfilePhotoOnlyOnceItIsChosen() = runTest {
         val id = pregnancies.create(PregnancyDetails()).id
+        val scan = addAsset("aa")
+        val entry = pregnancies.addEntry(id, checkup, listOf(NewMedia(scan, MediaRole.PICTURE, "Waving"))).id
         assertNull(profile(id).picture)
 
-        val report = NewMedia(addAsset("aa"), MediaRole.REPORT)
-        pregnancies.addEntry(id, checkup, listOf(report))
-        assertNull(profile(id).picture)
-
-        val scan = addAsset("bb")
-        val ultrasound = checkup.copy(date = day.plusDays(1), kind = PregnancyEntryKind.ULTRASOUND)
-        val entry = pregnancies.addEntry(id, ultrasound, listOf(NewMedia(scan, MediaRole.PICTURE, "Waving"))).id
+        pregnancies.choosePhoto(id, 1, scan)
         assertEquals(scan, profile(id).picture?.id)
-
-        val laterReport = NewMedia(addAsset("cc"), MediaRole.REPORT)
-        pregnancies.addEntry(id, checkup.copy(date = day.plusDays(2)), listOf(laterReport))
-        assertEquals(scan, profile(id).picture?.id)
-
+        pregnancies.addEntry(
+            id,
+            checkup.copy(date = day.plusDays(1)),
+            listOf(NewMedia(addAsset("bb"), MediaRole.PICTURE)),
+        )
         pregnancies.removeEntry(entry)
-        assertNull(profile(id).picture)
-        pregnancies.restoreEntry(entry)
         assertEquals(scan, profile(id).picture?.id)
+
+        pregnancies.choosePhoto(id, 1, null)
+        assertNull(profile(id).picture)
+    }
+
+    /** Where only one picture fits: the first baby that is counted and has a photo. */
+    @Test
+    fun twinsHaveTheirOwnPhotoAndGender() = runTest {
+        val two = PregnancyDetails(babyCount = 2, names = listOf(null, null))
+        val id = pregnancies.create(two, listOf(Gender.GIRL, Gender.BOY)).id
+        val (a, b) = listOf(addAsset("aa"), addAsset("bb"))
+        assertEquals(Gender.NEUTRAL, profile(id).gender)
+
+        pregnancies.choosePhoto(id, 2, b)
+        assertEquals(listOf(null, b), profile(id).babies.map { it.photo?.id })
+        assertEquals(b, profile(id).picture?.id)
+        pregnancies.choosePhoto(id, 1, a)
+        assertEquals(a, profile(id).picture?.id)
+
+        pregnancies.update(id, two, PregnancyDetails(names = listOf(null), setAside = setOf(1)))
+        assertEquals(b, profile(id).picture?.id)
+        assertEquals(Gender.BOY, profile(id).gender)
+    }
+
+    @Test
+    fun theChosenPhotoStaysAfterTheBirth() = runTest {
+        val id = pregnancies.create(PregnancyDetails()).id
+        val child = FixedIds.expectedBaby(id, 1)
+        val scan = addAsset("aa")
+        pregnancies.choosePhoto(id, 1, scan)
+        phone.writer.update(phone.tables.pregnancies, id) { it.copy(status = PregnancyStatus.BORN) }
+        phone.writer.update(phone.tables.children, child) { it.copy(birthDate = dueDate) }
+        assertEquals(scan, phone.db.pictureDao().observeByChild(child).first()?.id)
+
+        // Now it belongs to the child's own profile.
+        pregnancies.choosePhoto(id, 1, null)
+        assertEquals(scan, phone.db.pictureDao().observeByChild(child).first()?.id)
     }
 
     @Test

@@ -135,27 +135,26 @@ class ChildRepositoryTest {
         assertNull(stored.birthLengthCm)
     }
 
-    /** CHD-08: the fixed photo, and back to the newest picture. */
+    /** CHD-08: no picture appears by itself, and the parents can remove the one they chose. */
     @Test
-    fun aFixedPhotoCanBeUndone() = runTest {
+    fun aPhotoIsChosenAndRemoved() = runTest {
         val child = children.create(details)
-        assertNull(children.picture(child.id).first())
 
-        val newest = addAsset("aa")
+        val recorded = addAsset("aa")
         val event = phone.writer.add(
             phone.tables.timelineEvents,
             TimelineEventEntity("event", childId = child.id, date = LocalDate.of(2026, 1, 1), type = TimelineEventType.CHILD_PHOTO),
         )
-        phone.writer.add(phone.tables.mediaLinks, MediaLinkEntity("link", newest.id, Tables.TIMELINE_EVENT, event.id))
-        assertEquals(newest.id, children.picture(child.id).first()?.id)
+        phone.writer.add(phone.tables.mediaLinks, MediaLinkEntity("link", recorded.id, Tables.TIMELINE_EVENT, event.id))
+        assertNull(children.picture(child.id).first())
 
-        val fixed = addAsset("bb")
-        val withPhoto = details.copy(photoAssetId = fixed.id)
+        val chosen = addAsset("bb")
+        val withPhoto = details.copy(photoAssetId = chosen.id)
         children.update(child.id, before = details, after = withPhoto)
-        assertEquals(fixed.id, children.picture(child.id).first()?.id)
+        assertEquals(chosen.id, children.picture(child.id).first()?.id)
 
         children.update(child.id, before = withPhoto, after = details)
-        assertEquals(newest.id, children.picture(child.id).first()?.id)
+        assertNull(children.picture(child.id).first())
     }
 
     @Test

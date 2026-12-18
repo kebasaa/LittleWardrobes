@@ -27,7 +27,7 @@ data class ChildDetails(
     val birthWeightG: Int? = null,
     val birthLengthCm: Double? = null,
     val referenceSex: ReferenceSex = ReferenceSex.BOTH,
-    /** A fixed photo, or null for the newest picture (CHD-08). */
+    /** The photo the parents chose, or null for the baby icon (CHD-08). */
     val photoAssetId: String? = null,
     val sizeSystem: SizeSystem = SizeSystem.EU,
     val fourSeasons: Boolean = false,
@@ -47,7 +47,7 @@ class ChildRepository(
     /** Null if there is no such child, or no longer. */
     fun child(id: String): Flow<ChildEntity?> = database.childDao().observeById(id)
 
-    /** The child's fixed photo, else the newest picture, else null (CHD-08). */
+    /** The photo the parents chose, else null (CHD-08). */
     fun picture(childId: String): Flow<MediaAssetEntity?> = database.pictureDao().observeByChild(childId)
 
     /** The numbers of the children and expected babies without a name, by ID ([childNumbers]). */
