@@ -31,6 +31,8 @@ import io.github.kebasaa.littlewardrobes.data.db.TimelineEventEntity
 import io.github.kebasaa.littlewardrobes.data.db.TimelineEventType
 import io.github.kebasaa.littlewardrobes.data.repo.PhotoInterval
 import io.github.kebasaa.littlewardrobes.data.repo.PhotoReminderState
+import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
+import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
 import io.github.kebasaa.littlewardrobes.data.repo.TimelineEventDetails
 import io.github.kebasaa.littlewardrobes.data.repo.details
 import io.github.kebasaa.littlewardrobes.notifications.PhotoReminderNotification
@@ -41,6 +43,8 @@ import io.github.kebasaa.littlewardrobes.ui.growth.addMeasurement
 import io.github.kebasaa.littlewardrobes.ui.growth.addPhoto
 import io.github.kebasaa.littlewardrobes.ui.growth.ageAt
 import io.github.kebasaa.littlewardrobes.ui.growth.formatDate
+import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.addPregnancy
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
@@ -299,6 +303,39 @@ class PhotosAndEventsTest {
             compose.waitForWardrobe()
             scenario.recreate()
             compose.waitForWardrobe().assertIsDisplayed()
+        }
+    }
+
+    /** The notification can be older than that: then the app opens as always. */
+    @Test
+    fun theNotificationOfAnArchivedOrUnknownChildOnlyOpensTheApp() {
+        app.addChild("Anna")
+        val ben = app.addChild("Ben").id
+        runBlocking { app.container.children.archive(ben) }
+        listOf(ben, "unknown").forEach { childId ->
+            ActivityScenario.launch<MainActivity>(PhotoReminderNotification.intent(app, childId)).use {
+                compose.waitForWardrobe().assertIsDisplayed()
+                compose.onNode(hasText(text(R.string.photos_form_new))).assertDoesNotExist()
+            }
+        }
+    }
+
+    @Test
+    fun theNotificationOpensThePhotoFormOnTopOfAPregnancy() {
+        val pregnancy = app.addPregnancy()
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.scrollTo(button(R.string.pregnancy_entry_add))
+            runBlocking { app.container.profiles.select(ProfileKey(ProfileKind.PREGNANCY, pregnancy)) }
+            val anna = app.addChild("Anna").id
+            // Until the app lists her: a reminder is only ever of a child it knows.
+            runBlocking { app.container.profiles.state.first { it.profiles.size == 2 } }
+            compose.waitForIdle()
+            scenario.onActivity { activity ->
+                Instrumentation().callActivityOnNewIntent(activity, PhotoReminderNotification.intent(app, anna))
+            }
+            compose.waitFor(hasText(text(R.string.photos_form_new))).assertIsDisplayed()
+            compose.waitFor(hasContentDescription(text(R.string.navigate_back))).performClick()
+            compose.scrollTo(button(R.string.pregnancy_entry_add)).assertIsDisplayed()
         }
     }
 

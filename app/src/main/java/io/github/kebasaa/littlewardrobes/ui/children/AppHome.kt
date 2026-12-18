@@ -12,6 +12,7 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
 import io.github.kebasaa.littlewardrobes.data.repo.ProfilesState
 import io.github.kebasaa.littlewardrobes.ui.common.ChildSwitcher
@@ -33,7 +34,7 @@ import kotlinx.coroutines.launch
  * pregnancy give way to whichever of these screens is right then.
  *
  * @param photoRequest the ID of a child whose photo reminder was tapped: its empty photo form opens on
- *   top, as soon as there are screens.
+ *   top, as soon as there are screens. Not if the child was archived or removed since.
  */
 @Composable
 fun AppHome(
@@ -79,8 +80,10 @@ fun AppHome(
     LaunchedEffect(photoRequest, destination == null) {
         if (photoRequest != null && destination != null) {
             onPhotoRequestHandled()
-            // Also on top of another photo form, which keeps what is in it.
-            navController.navigate(ChildPhotoFormRoute(photoRequest))
+            if (home.profiles.any { it.key == ProfileKey(ProfileKind.CHILD, photoRequest) }) {
+                // Also on top of another photo form, which keeps what is in it.
+                navController.navigate(ChildPhotoFormRoute(photoRequest))
+            }
         }
     }
 }
