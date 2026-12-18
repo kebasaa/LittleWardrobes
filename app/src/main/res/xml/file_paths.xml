@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the FileProvider may share: only the files the camera app is asked to write
+     (data/media/MediaFiles.kt), never the stored originals. -->
+<paths>
+    <files-path name="capture" path="media/capture/" />
+</paths>

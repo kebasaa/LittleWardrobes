@@ -1,6 +1,7 @@
 package io.github.kebasaa.littlewardrobes
 
 import android.app.Application
+import io.github.kebasaa.littlewardrobes.data.media.MediaCleanupWorker
 import io.github.kebasaa.littlewardrobes.notifications.NotificationChannels
 
 /** The Application: creates the [AppContainer] and the notification channels. */
@@ -13,5 +14,6 @@ class LittleWardrobesApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         NotificationChannels.createAll(this)
+        MediaCleanupWorker.schedule(this)
     }
 }

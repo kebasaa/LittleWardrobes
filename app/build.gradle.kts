@@ -114,6 +114,10 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)
 
+    // Photos and video stills from local files, without the singleton and the network modules.
+    implementation(libs.coil.compose.core)
+    implementation(libs.coil.video)
+
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)

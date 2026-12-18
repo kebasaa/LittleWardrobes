@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Photos and videos: the shared components in ui/common/media. -->
+<resources>
+    <!-- Adding -->
+    <string name="media_add_picture">Add picture</string>
+    <string name="media_add_report">Add report</string>
+    <string name="media_adding">Adding…</string>
+    <string name="media_take_photo">Take a photo</string>
+    <string name="media_record_video">Record a video</string>
+    <string name="media_choose">Choose from the gallery</string>
+    <string name="media_no_app">No app was found on this phone for this.</string>
+    <plurals name="media_failed">
+        <item quantity="one">%1$d file could not be added.</item>
+        <item quantity="other">%1$d files could not be added.</item>
+    </plurals>
+
+    <!-- Gallery and full-screen viewer. %1$d of %2$d: position and number of all. -->
+    <string name="media_picture_position">Picture %1$d of %2$d</string>
+    <string name="media_video_position">Video %1$d of %2$d</string>
+    <string name="media_report_position">Report %1$d of %2$d</string>
+    <!-- A caption, then the position from above. -->
+    <string name="media_caption_position">%1$s. %2$s</string>
+    <string name="media_open">View</string>
+    <string name="media_close">Close</string>
+    <string name="media_remove">Remove</string>
+    <string name="media_not_here">This file is not on this phone yet, or it cannot be shown.</string>
+    <string name="media_video_later">Playing videos is coming in a later version.</string>
+</resources>

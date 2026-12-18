@@ -2,15 +2,18 @@ package io.github.kebasaa.littlewardrobes
 
 import android.content.Context
 import androidx.work.WorkManager
+import coil3.ImageLoader
 import io.github.kebasaa.littlewardrobes.data.backup.system.GoogleBackupStore
 import io.github.kebasaa.littlewardrobes.data.db.AppDatabase
 import io.github.kebasaa.littlewardrobes.data.db.DatabaseSyncStore
 import io.github.kebasaa.littlewardrobes.data.db.SyncedTables
+import io.github.kebasaa.littlewardrobes.data.media.MediaStore
 import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.CurrentProfileStore
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
 import io.github.kebasaa.littlewardrobes.data.repo.base.LocalDevice
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
+import io.github.kebasaa.littlewardrobes.ui.common.media.createMediaImageLoader
 import io.github.kebasaa.littlewardrobes.ui.settings.appearance.AppearanceStore
 
 /**
@@ -42,6 +45,12 @@ class AppContainer(context: Context) {
     /** The profiles of the start and the switcher, and the current child of the main sections. */
     val profiles: ProfileRepository by lazy { ProfileRepository(children, CurrentProfileStore.create(appContext)) }
 
+    /** Photos and videos: importing, attaching to a record, finding the file. */
+    val mediaStore: MediaStore by lazy { MediaStore.create(appContext, database.mediaAssetDao(), tables, writer) }
+
+    /** Shows the photos of [mediaStore]; for the components in `ui/common/media`. */
+    val mediaImageLoader: ImageLoader by lazy { createMediaImageLoader(appContext, mediaStore) }
+
     /** Theme mode and dynamic colour (Settings > Appearance). */
     val appearanceStore: AppearanceStore = AppearanceStore.create(appContext)
 
@@ -50,7 +59,7 @@ class AppContainer(context: Context) {
 
     /**
      * Background work: reminders and opportunistic sync. WorkManager initialises itself on first
-     * use (androidx.startup, default configuration); no workers are scheduled yet.
+     * use (androidx.startup, default configuration).
      */
     val workManager: WorkManager by lazy { WorkManager.getInstance(appContext) }
 }
