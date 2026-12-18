@@ -186,10 +186,7 @@ class InventoryScreenTest {
             compose.waitFor(hasText(text(R.string.inventory_empty_title))).assertIsDisplayed()
             // Once, not also as the floating button.
             compose.onNode(hasText(text(R.string.inventory_add_items))).assertIsDisplayed()
-            // Nothing of what is not there yet (WP-7.1).
             listOf(
-                described(R.string.inventory_season_actions),
-                isSelectable() and SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick),
                 hasText(text(R.string.inventory_needed_button, 0)),
                 hasText("still needed", substring = true),
             ).forEach(::assertNotShown)

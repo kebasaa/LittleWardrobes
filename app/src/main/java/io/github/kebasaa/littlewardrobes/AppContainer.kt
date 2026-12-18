@@ -22,6 +22,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
 import io.github.kebasaa.littlewardrobes.data.repo.SizeRepository
 import io.github.kebasaa.littlewardrobes.data.repo.TimelineEventRepository
 import io.github.kebasaa.littlewardrobes.data.repo.TimelineRepository
+import io.github.kebasaa.littlewardrobes.data.repo.TransferRepository
 import io.github.kebasaa.littlewardrobes.data.repo.base.LocalDevice
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
@@ -102,6 +103,11 @@ class AppContainer(context: Context) {
 
     /** Choosing, naming, noting and removing items; the built-in ones are in [inventoryCatalogue]. */
     val catalogue: CatalogueRepository by lazy { CatalogueRepository(database, tables, writer, inventory) }
+
+    /** Copying and moving clothes and essentials to another child. */
+    val transfers: TransferRepository by lazy {
+        TransferRepository(database, tables, writer, children, profiles.children)
+    }
 
     /** Photos and videos: importing, attaching to a record, finding the file. */
     val mediaStore: MediaStore by lazy { MediaStore.create(appContext, database.mediaAssetDao(), tables, writer) }

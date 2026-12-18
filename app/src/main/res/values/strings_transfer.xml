@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copying and moving clothes and essentials to another child (WP-7.1). In all texts a child is its
+     name or label: "Ben", "Baby 2", "Girl, 14 months". An "item" is one line of the wardrobe, however
+     many pieces there are of it. -->
+<resources>
+    <string name="transfer_title">Copy or move</string>
+    <string name="transfer_next">Next</string>
+
+    <!-- 1. The selection; %1$s is the child whose wardrobe it is -->
+    <string name="transfer_from">From %1$s: choose what to copy or move.</string>
+    <string name="transfer_nothing">%1$s has nothing to copy or move yet.</string>
+    <!-- Chips that select a season in every size -->
+    <string name="transfer_all_sizes">In all sizes</string>
+    <!-- A chip, read out by TalkBack; %1$s is a season -->
+    <string name="transfer_all_sizes_description">%1$s in all sizes</string>
+    <plurals name="transfer_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <!-- Of a size, a season or a category -->
+    <string name="transfer_selected_of">%1$d of %2$d selected</string>
+    <!-- Below the list, for the whole selection -->
+    <plurals name="transfer_selected">
+        <item quantity="one">%1$d item selected</item>
+        <item quantity="other">%1$d items selected</item>
+    </plurals>
+    <!-- Arrows, read out by TalkBack; %1$s is a size, a season or a category -->
+    <string name="transfer_show_items">Show the items: %1$s</string>
+    <string name="transfer_hide_items">Hide the items: %1$s</string>
+
+    <!-- 2. The other child, and copy or move -->
+    <string name="transfer_to">To</string>
+    <string name="transfer_expected">Not born yet</string>
+    <string name="transfer_copy">Copy</string>
+    <string name="transfer_move">Move</string>
+    <!-- The wording is agreed (work_plan.md XFER-04) -->
+    <string name="transfer_copy_text">Copy these items to %1$s. The original inventory will remain unchanged.</string>
+    <string name="transfer_move_text">Move these items to %1$s. They will be removed from the original inventory.</string>
+    <string name="transfer_no_receiver_title">There is no other child yet</string>
+    <string name="transfer_no_receiver_text">Add another child, or a baby you are expecting, to copy or move things to.</string>
+
+    <!-- 3. The preview -->
+    <string name="transfer_merged_title">%1$s has these already</string>
+    <string name="transfer_merged_text">What you have is added up. Of the two wanted numbers, the larger one counts. Notes are kept from both.</string>
+    <!-- have/want of the other child, have/want of what is added, have/want afterwards: 1/4 + 2/6 → 3/6 -->
+    <string name="transfer_merged_counts">%1$d/%2$d + %3$d/%4$d → %5$d/%6$d</string>
+    <!-- The same for TalkBack; %7$s is the other child -->
+    <string name="transfer_merged_description">%7$s has %1$d of %2$d, %3$d of %4$d are added, afterwards %5$d of %6$d</string>
+    <!-- If the other child has another name for an item; %1$s is that name, %2$s the child -->
+    <string name="transfer_other_name">Called “%1$s” for %2$s</string>
+    <!-- %1$s is the size, e.g. "Size 68 · 3–6 months", %2$s the season -->
+    <string name="transfer_place">%1$s · %2$s</string>
+    <string name="transfer_new_title">New for %1$s</string>
+    <!-- %1$s is the other child, %2$s names, separated by commas -->
+    <string name="transfer_own_items">Your own items are added for %1$s too: %2$s</string>
+    <string name="transfer_own_categories">Your own categories are added for %1$s too: %2$s</string>
+    <plurals name="transfer_copy_confirm">
+        <item quantity="one">Copy %1$d item</item>
+        <item quantity="other">Copy %1$d items</item>
+    </plurals>
+    <plurals name="transfer_move_confirm">
+        <item quantity="one">Move %1$d item</item>
+        <item quantity="other">Move %1$d items</item>
+    </plurals>
+
+    <!-- Afterwards; %2$s is the other child -->
+    <plurals name="transfer_copied">
+        <item quantity="one">%1$d item copied to %2$s</item>
+        <item quantity="other">%1$d items copied to %2$s</item>
+    </plurals>
+    <plurals name="transfer_moved">
+        <item quantity="one">%1$d item moved to %2$s</item>
+        <item quantity="other">%1$d items moved to %2$s</item>
+    </plurals>
+    <string name="transfer_undo">Undo</string>
+    <string name="transfer_done">Done</string>
+    <string name="transfer_undone">Undone</string>
+    <string name="transfer_undone_text">Everything is as it was before.</string>
+    <!-- After undoing, for what the other parent has changed on their phone in the meantime -->
+    <plurals name="transfer_undone_except">
+        <item quantity="one">%1$d item was changed in the meantime and stays with %2$s as it is. Everything else is as it was before.</item>
+        <item quantity="other">%1$d items were changed in the meantime and stay with %2$s as they are. Everything else is as it was before.</item>
+    </plurals>
+</resources>

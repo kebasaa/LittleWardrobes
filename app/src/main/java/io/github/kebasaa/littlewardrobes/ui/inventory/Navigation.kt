@@ -24,15 +24,15 @@ data class StillNeededRoute(val childId: String)
 @Serializable
 data class AddItemsRoute(val childId: String, val sizeKey: String? = null, val season: String? = null)
 
-// The next screen belongs to a later work package, but the wardrobe leads to it. As in
-// ui/navigation/Destinations.kt, the feature registers the composable for the route in its own
-// graph. As soon as it does, the buttons that open it appear by themselves (InventoryLinks).
-
 /**
- * Copying or moving to another child (WP-7.1), with the selection to start from: everything that
- * matches all the values given. Only [sizeKey] is a whole size, for example.
+ * Copying or moving to another child (ui/transfer), with the selection to start from: everything that
+ * matches all the values given. Only [sizeKey] is a whole size, for example, and without any value
+ * nothing is selected yet. The parents can change it there.
+ *
+ * The route is here because the wardrobe leads to it; ui/transfer registers its screen.
  *
  * @param season the name of a `Season`.
+ * @param toChildId the child or expected baby to suggest as the receiver, if there is one to suggest.
  */
 @Serializable
 data class TransferRoute(
@@ -41,6 +41,7 @@ data class TransferRoute(
     val season: String? = null,
     val categoryId: String? = null,
     val lineId: String? = null,
+    val toChildId: String? = null,
 )
 
 /**

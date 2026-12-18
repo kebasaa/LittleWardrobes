@@ -20,6 +20,7 @@ import io.github.kebasaa.littlewardrobes.ui.milestones.milestonesGraph
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.pregnancyGraph
 import io.github.kebasaa.littlewardrobes.ui.settings.settingsGraph
 import io.github.kebasaa.littlewardrobes.ui.timeline.timelineGraph
+import io.github.kebasaa.littlewardrobes.ui.transfer.transferGraph
 
 /**
  * Every screen of the app. Extension point (work_plan.md B2): one line per feature graph.
@@ -44,6 +45,7 @@ fun AppNavHost(
         // Feature graphs.
         childrenGraph(navController, homeViewModel, onOpenProfile)
         inventoryGraph(navController)
+        transferGraph(navController)
         timelineGraph(navController)
         growthGraph(navController)
         milestonesGraph(navController)
