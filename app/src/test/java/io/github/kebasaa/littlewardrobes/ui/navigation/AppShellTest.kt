@@ -21,11 +21,14 @@ import io.github.kebasaa.littlewardrobes.BuildConfig
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.ui.children.OneChildRule
+import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import io.github.kebasaa.littlewardrobes.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,8 +37,17 @@ import org.robolectric.RobolectricTestRunner
 /** The shell as the user sees it: bottom bar, overflow menu, About and Settings. */
 @RunWith(RobolectricTestRunner::class)
 class AppShellTest {
-    @get:Rule
+    /** Without a child, the app would start on the welcome screen (AppHomeTest). */
+    @get:Rule(order = 0)
+    val child = OneChildRule()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
+
+    @Before
+    fun waitForTheShell() {
+        compose.waitForWardrobe()
+    }
 
     private fun text(@StringRes id: Int): String = compose.activity.getString(id)
 

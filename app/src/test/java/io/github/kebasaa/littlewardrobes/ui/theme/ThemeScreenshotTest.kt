@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -15,8 +16,12 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.waitFor
+import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import java.io.File
 import kotlin.math.abs
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -64,7 +69,10 @@ class ThemeScreenshotTest {
     /** Sets [mode], starts the app and checks the background; with [name], saves screenshots. */
     private fun renderAndCheck(mode: ThemeMode, expected: Color, name: String?) {
         runBlocking { app.container.appearanceStore.setThemeMode(mode) }
+        // Without a child, the app would start on the welcome screen.
+        app.addChild("Anna")
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.waitForWardrobe()
             compose.waitForIdle()
             var shell: Bitmap? = null
             scenario.onActivity { shell = it.capture() }
@@ -83,6 +91,33 @@ class ThemeScreenshotTest {
                 compose.onNodeWithContentDescription(app.getString(R.string.navigate_back)).performClick()
                 openFromOverflow(R.string.menu_about)
                 scenario.onActivity { save(it.capture(), "about-$name") }
+            }
+        }
+    }
+
+    /** The welcome, the form and the selection, as they look in both themes. */
+    @Test
+    @Config(qualifiers = "+notnight")
+    fun childrenScreens() {
+        listOf(ThemeMode.LIGHT to "light", ThemeMode.DARK to "dark").forEach { (mode, name) ->
+            runBlocking { app.container.appearanceStore.setThemeMode(mode) }
+            val children = runBlocking { app.container.children.children.first() }
+            runBlocking { children.forEach { app.container.children.archive(it.id) } }
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                val addChild = compose.waitFor(hasText(app.getString(R.string.children_add)))
+                compose.waitForIdle()
+                scenario.onActivity { save(it.capture(), "welcome-$name") }
+                addChild.performClick()
+                compose.waitFor(hasText(app.getString(R.string.child_form_save)))
+                compose.waitForIdle()
+                scenario.onActivity { save(it.capture(), "child-form-$name") }
+            }
+            app.addChild("Anna")
+            app.addChild(null)
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                compose.waitFor(hasText("Anna"))
+                compose.waitForIdle()
+                scenario.onActivity { save(it.capture(), "selection-$name") }
             }
         }
     }

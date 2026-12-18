@@ -14,7 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.kebasaa.littlewardrobes.ui.navigation.AppShell
+import io.github.kebasaa.littlewardrobes.ui.children.AppHome
 import io.github.kebasaa.littlewardrobes.ui.theme.LittleWardrobesTheme
 import io.github.kebasaa.littlewardrobes.ui.theme.ThemeMode
 import io.github.kebasaa.littlewardrobes.ui.theme.colorSchemeFor
@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(settings.themeMode) { applyNightModeToSystem(settings.themeMode) }
 
             LittleWardrobesTheme(themeMode = settings.themeMode, dynamicColor = settings.dynamicColor) {
-                AppShell()
+                AppHome()
             }
         }
     }

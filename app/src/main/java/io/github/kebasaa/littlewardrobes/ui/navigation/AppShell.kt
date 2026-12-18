@@ -26,29 +26,33 @@ import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
+import io.github.kebasaa.littlewardrobes.ui.children.HomeViewModel
 
 /**
  * The app's frame (work_plan.md B2 "Main navigation"): on the four main sections a top bar
  * with the current child's avatar and the overflow menu, and the bottom bar; other screens
  * bring their own top bar with a back arrow (ui/common/SecondaryScreenScaffold).
  *
- * [childAvatar] is the top bar's avatar slot; WP-1.4 passes the child switcher here.
+ * ui/children/AppHome.kt decides where the app starts and fills [childAvatar], the top bar's avatar
+ * slot, with the child switcher.
  */
 @Composable
 fun AppShell(
-    navController: NavHostController = rememberNavController(),
-    childAvatar: @Composable () -> Unit = { ChildAvatarPlaceholder() },
+    navController: NavHostController,
+    startDestination: Any,
+    homeViewModel: HomeViewModel,
+    onOpenProfile: (ProfileKey) -> Unit,
+    childAvatar: @Composable () -> Unit,
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
-    // Before the NavHost has its first entry, the start destination (the first tab) is shown.
+    // Before the NavHost has its first entry, the start destination is shown.
     val topLevel = if (destination == null) {
-        TopLevelDestination.entries.first()
+        TopLevelDestination.entries.firstOrNull { it.route == startDestination }
     } else {
         TopLevelDestination.entries.firstOrNull { destination.isInHierarchyOf(it) }
     }
@@ -73,6 +77,9 @@ fun AppShell(
     ) { padding ->
         AppNavHost(
             navController = navController,
+            startDestination = startDestination,
+            homeViewModel = homeViewModel,
+            onOpenProfile = onOpenProfile,
             modifier = Modifier
                 .padding(padding)
                 .consumeWindowInsets(padding),
@@ -83,7 +90,8 @@ fun AppShell(
 /** Switches tabs keeping one back stack per tab, as Material's bottom navigation does. */
 fun NavController.navigateToTopLevel(destination: TopLevelDestination) {
     navigate(destination.route) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
+        // Not the graph's start destination: the app may have started on the welcome screen.
+        popUpTo<WardrobeRoute> { saveState = true }
         launchSingleTop = true
         restoreState = true
     }
@@ -106,8 +114,9 @@ private fun MainTopBar(
     )
 }
 
+/** Also on the start screens (ui/children/). */
 @Composable
-private fun OverflowMenu(onSelect: (OverflowDestination) -> Unit) {
+fun OverflowMenu(onSelect: (OverflowDestination) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
@@ -145,16 +154,5 @@ private fun MainBottomBar(
                 label = { Text(stringResource(destination.labelRes)) },
             )
         }
-    }
-}
-
-/** The avatar slot before child profiles exist (WP-1.4 replaces it with the child switcher). */
-@Composable
-fun ChildAvatarPlaceholder() {
-    IconButton(onClick = {}, enabled = false) {
-        Icon(
-            painter = painterResource(R.drawable.ic_child_placeholder),
-            contentDescription = stringResource(R.string.switch_child),
-        )
     }
 }

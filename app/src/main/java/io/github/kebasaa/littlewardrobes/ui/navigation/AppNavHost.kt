@@ -9,7 +9,10 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.ui.about.aboutGraph
+import io.github.kebasaa.littlewardrobes.ui.children.HomeViewModel
+import io.github.kebasaa.littlewardrobes.ui.children.childrenGraph
 import io.github.kebasaa.littlewardrobes.ui.common.PlaceholderScreen
 import io.github.kebasaa.littlewardrobes.ui.settings.settingsGraph
 
@@ -17,10 +20,18 @@ import io.github.kebasaa.littlewardrobes.ui.settings.settingsGraph
  * Every screen of the app. Extension point (work_plan.md B2): one line per feature graph.
  * A feature that takes over a placeholder's route deletes the placeholder line and adds its
  * `<feature>Graph(navController)` line.
+ *
+ * [startDestination] depends on the profiles (ui/children/AppHome.kt).
  */
 @Composable
-fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
-    NavHost(navController = navController, startDestination = WardrobeRoute, modifier = modifier) {
+fun AppNavHost(
+    navController: NavHostController,
+    startDestination: Any,
+    homeViewModel: HomeViewModel,
+    onOpenProfile: (ProfileKey) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    NavHost(navController = navController, startDestination = startDestination, modifier = modifier) {
         // Bottom tabs, until their features exist (WP-2.3, WP-5.1, WP-3.x, WP-4.2).
         tabPlaceholder<WardrobeRoute>(TopLevelDestination.WARDROBE.labelRes)
         tabPlaceholder<TimelineRoute>(TopLevelDestination.TIMELINE.labelRes)
@@ -32,6 +43,7 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
         screenPlaceholder<BackupRoute>(OverflowDestination.BACKUP.labelRes, navController)
 
         // Feature graphs.
+        childrenGraph(navController, homeViewModel, onOpenProfile)
         settingsGraph(navController)
         aboutGraph(navController)
     }

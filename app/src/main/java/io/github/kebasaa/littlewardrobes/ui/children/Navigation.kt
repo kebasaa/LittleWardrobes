@@ -1,0 +1,67 @@
+package io.github.kebasaa.littlewardrobes.ui.children
+
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
+import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
+import io.github.kebasaa.littlewardrobes.ui.navigation.OverflowDestination
+import kotlinx.serialization.Serializable
+
+@Serializable
+data object WelcomeRoute
+
+@Serializable
+data object ProfileSelectionRoute
+
+/** Creates a child, or edits [childId]. */
+@Serializable
+data class ChildFormRoute(val childId: String? = null)
+
+@Serializable
+data object ManageChildrenRoute
+
+/**
+ * The start screens and the child profiles, registered with one line in
+ * ui/navigation/AppNavHost.kt. [onOpenProfile] makes a profile the current one and shows it.
+ */
+fun NavGraphBuilder.childrenGraph(
+    navController: NavController,
+    homeViewModel: HomeViewModel,
+    onOpenProfile: (ProfileKey) -> Unit,
+) {
+    val addChild: () -> Unit = { navController.navigate(ChildFormRoute()) { launchSingleTop = true } }
+    val manageChildren: () -> Unit = { navController.navigate(ManageChildrenRoute) { launchSingleTop = true } }
+    val openOverflow: (OverflowDestination) -> Unit = {
+        navController.navigate(it.route) { launchSingleTop = true }
+    }
+
+    composable<WelcomeRoute> {
+        WelcomeScreen(onAddChild = addChild, onManageChildren = manageChildren, onOverflowItem = openOverflow)
+    }
+    composable<ProfileSelectionRoute> {
+        val state by homeViewModel.state.collectAsStateWithLifecycle()
+        ProfileSelectionScreen(
+            profiles = state?.profiles.orEmpty(),
+            onSelect = onOpenProfile,
+            onAddChild = addChild,
+            onManageChildren = manageChildren,
+            onOverflowItem = openOverflow,
+        )
+    }
+    composable<ChildFormRoute> {
+        ChildFormScreen(
+            onBack = { navController.navigateUp() },
+            onCreated = { childId -> onOpenProfile(ProfileKey(ProfileKind.CHILD, childId)) },
+        )
+    }
+    composable<ManageChildrenRoute> {
+        ManageChildrenScreen(
+            onBack = { navController.navigateUp() },
+            onAddChild = addChild,
+            onEditChild = { navController.navigate(ChildFormRoute(it)) { launchSingleTop = true } },
+        )
+    }
+}

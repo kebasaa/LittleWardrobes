@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Child profiles, start screens and the child switcher (WP-1.4). -->
+<resources>
+    <!-- Names and ages. A child without a name is called by gender and age: "Girl, 14 months". -->
+    <string name="child_label_gender_age">%1$s, %2$s</string>
+    <string name="child_label_girl">Girl</string>
+    <string name="child_label_boy">Boy</string>
+    <string name="child_label_neutral">Child</string>
+    <string name="child_label_baby">Baby</string>
+    <string name="child_age_born_today">born today</string>
+    <plurals name="child_age_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="child_age_weeks">
+        <item quantity="one">%1$d week</item>
+        <item quantity="other">%1$d weeks</item>
+    </plurals>
+    <plurals name="child_age_months">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
+    <plurals name="child_age_years">
+        <item quantity="one">%1$d year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
+
+    <!-- Welcome and selection -->
+    <string name="children_welcome_title">Welcome to Little Wardrobes</string>
+    <string name="children_welcome_text">Keep track of your children\'s clothes, growth and first moments. There is no account: your records stay on your phone unless you choose to sync or back them up.</string>
+    <string name="children_select_title">Choose a child</string>
+    <string name="children_add">Add child</string>
+    <string name="children_manage">Manage children</string>
+
+    <!-- Switcher; %1$s is the current child. Read out by TalkBack. -->
+    <string name="child_switcher_description">%1$s, switch child</string>
+
+    <!-- Form -->
+    <string name="child_form_title_new">New child</string>
+    <string name="child_form_title_edit">Edit profile</string>
+    <string name="child_form_birth_date">Date of birth</string>
+    <string name="child_form_birth_date_choose">Choose a date</string>
+    <string name="child_form_birth_date_missing">Choose the date of birth.</string>
+    <string name="child_form_birth_date_future">The date of birth cannot be in the future.</string>
+    <string name="child_form_gender">Gender</string>
+    <string name="child_form_gender_neutral">Neutral or not specified</string>
+    <string name="child_form_gender_missing">Choose one.</string>
+    <string name="child_form_reference">Growth curves to compare with</string>
+    <string name="child_form_reference_both">Show both</string>
+    <string name="child_form_name">Name (optional)</string>
+    <string name="child_form_more">More details</string>
+    <string name="child_form_less">Fewer details</string>
+    <string name="child_form_birth_weight">Birth weight (optional)</string>
+    <string name="child_form_grams">g</string>
+    <string name="child_form_birth_weight_invalid">Enter the weight in grams, e.g. 3400.</string>
+    <string name="child_form_sizes">Clothing sizes</string>
+    <string name="child_form_sizes_eu">By height, e.g. 68 (EU)</string>
+    <string name="child_form_sizes_age">By age, e.g. 3–6 months</string>
+    <string name="child_form_four_seasons">Spring and autumn</string>
+    <string name="child_form_four_seasons_summary">Sort clothes by four seasons instead of only summer and winter.</string>
+    <string name="child_form_save">Save</string>
+    <string name="child_form_cancel">Cancel</string>
+    <string name="child_form_ok">OK</string>
+
+    <!-- Profile photo -->
+    <string name="child_photo_hint">Without a photo chosen here, the newest picture of your child is shown.</string>
+    <string name="child_photo_newest">Show the newest picture</string>
+    <string name="child_photo_remove">Remove photo</string>
+
+    <!-- Archiving -->
+    <string name="child_archive">Archive profile</string>
+    <string name="child_archive_title">Archive this profile?</string>
+    <string name="child_archive_text">It disappears from the lists, but nothing is deleted. You can bring it back under Manage children.</string>
+    <string name="child_archive_confirm">Archive</string>
+
+    <!-- Manage children; %1$s is the child -->
+    <string name="children_archived">Archived</string>
+    <string name="children_restore">Restore</string>
+    <string name="children_restore_description">Restore %1$s</string>
+    <string name="children_edit_action">Edit profile</string>
+    <string name="children_move_up">Move %1$s up</string>
+    <string name="children_move_down">Move %1$s down</string>
+</resources>

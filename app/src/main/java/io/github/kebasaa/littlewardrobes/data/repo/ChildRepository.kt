@@ -1,0 +1,114 @@
+package io.github.kebasaa.littlewardrobes.data.repo
+
+import io.github.kebasaa.littlewardrobes.data.db.AppDatabase
+import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
+import io.github.kebasaa.littlewardrobes.data.db.Gender
+import io.github.kebasaa.littlewardrobes.data.db.LocalDateSerializer
+import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
+import io.github.kebasaa.littlewardrobes.data.db.ReferenceSex
+import io.github.kebasaa.littlewardrobes.data.db.SizeSystem
+import io.github.kebasaa.littlewardrobes.data.db.SyncedTables
+import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
+import io.github.kebasaa.littlewardrobes.domain.ids.uuidV7
+import java.time.Instant
+import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.Serializable
+
+/** What the parents enter about a child (CHD-02…CHD-05). */
+@Serializable
+data class ChildDetails(
+    @Serializable(with = LocalDateSerializer::class) val birthDate: LocalDate,
+    val gender: Gender,
+    val name: String? = null,
+    val birthWeightG: Int? = null,
+    val referenceSex: ReferenceSex = ReferenceSex.BOTH,
+    /** A fixed photo, or null for the newest picture (CHD-08). */
+    val photoAssetId: String? = null,
+    val sizeSystem: SizeSystem = SizeSystem.EU,
+    val fourSeasons: Boolean = false,
+)
+
+/** The child profiles (CHD-01). Expected babies belong to the pregnancies (B11), not here. */
+class ChildRepository(
+    private val database: AppDatabase,
+    private val tables: SyncedTables,
+    private val writer: SyncedWriter,
+) {
+    /** The children in the parents' order, without archived ones. */
+    val children: Flow<List<ChildEntity>> = database.childDao().observeChildren()
+
+    val archivedChildren: Flow<List<ChildEntity>> = database.childDao().observeArchivedChildren()
+
+    /** Null if there is no such child, or no longer. */
+    fun child(id: String): Flow<ChildEntity?> = database.childDao().observeById(id)
+
+    /** The child's fixed photo, else the newest picture, else null (CHD-08). */
+    fun picture(childId: String): Flow<MediaAssetEntity?> = database.pictureDao().observeByChild(childId)
+
+    /** A photo chosen in the form but not saved yet. */
+    fun photo(assetId: String): Flow<MediaAssetEntity?> = database.mediaAssetDao().observeById(assetId)
+
+    /** Adds a child after the others and returns it. */
+    suspend fun create(details: ChildDetails): ChildEntity {
+        val last = children.first().maxOfOrNull { it.sortOrder } ?: -1
+        return writer.add(
+            tables.children,
+            ChildEntity(
+                id = uuidV7(),
+                name = details.name,
+                birthDate = details.birthDate,
+                birthWeightG = details.birthWeightG,
+                gender = details.gender,
+                referenceSex = details.referenceSex,
+                photoAssetId = details.photoAssetId,
+                sizeSystem = details.sizeSystem,
+                fourSeasons = details.fourSeasons,
+                sortOrder = last + 1,
+            ),
+        )
+    }
+
+    /**
+     * Saves what changed between [before], as the form was opened, and [after]. Everything else
+     * stays as it is now, so a change that another phone made in the meantime is kept.
+     */
+    suspend fun update(id: String, before: ChildDetails, after: ChildDetails) {
+        fun <T> merged(field: (ChildDetails) -> T, now: T): T =
+            if (field(after) != field(before)) field(after) else now
+
+        writer.update(tables.children, id) { child ->
+            child.copy(
+                name = merged({ it.name }, child.name),
+                birthDate = merged({ it.birthDate }, child.birthDate),
+                birthWeightG = merged({ it.birthWeightG }, child.birthWeightG),
+                gender = merged({ it.gender }, child.gender),
+                referenceSex = merged({ it.referenceSex }, child.referenceSex),
+                photoAssetId = merged({ it.photoAssetId }, child.photoAssetId),
+                sizeSystem = merged({ it.sizeSystem }, child.sizeSystem),
+                fourSeasons = merged({ it.fourSeasons }, child.fourSeasons),
+            )
+        }
+    }
+
+    /** Hides the child from every list. All its records are kept, and [unarchive] brings it back. */
+    suspend fun archive(id: String) {
+        // Whole milliseconds, as they are stored.
+        val now = Instant.ofEpochMilli(System.currentTimeMillis())
+        writer.update(tables.children, id) { it.copy(archivedAt = it.archivedAt ?: now) }
+    }
+
+    suspend fun unarchive(id: String) {
+        writer.update(tables.children, id) { it.copy(archivedAt = null) }
+    }
+
+    /** Puts the children in the order of [ids]. */
+    suspend fun reorder(ids: List<String>) {
+        writer.transaction {
+            ids.forEachIndexed { index, id ->
+                writer.update(tables.children, id) { it.copy(sortOrder = index) }
+            }
+        }
+    }
+}

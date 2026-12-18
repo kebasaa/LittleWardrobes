@@ -6,6 +6,9 @@ import io.github.kebasaa.littlewardrobes.data.backup.system.GoogleBackupStore
 import io.github.kebasaa.littlewardrobes.data.db.AppDatabase
 import io.github.kebasaa.littlewardrobes.data.db.DatabaseSyncStore
 import io.github.kebasaa.littlewardrobes.data.db.SyncedTables
+import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
+import io.github.kebasaa.littlewardrobes.data.repo.CurrentProfileStore
+import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
 import io.github.kebasaa.littlewardrobes.data.repo.base.LocalDevice
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
 import io.github.kebasaa.littlewardrobes.ui.settings.appearance.AppearanceStore
@@ -32,6 +35,12 @@ class AppContainer(context: Context) {
     val writer: SyncedWriter by lazy {
         SyncedWriter(DatabaseSyncStore(database, localDevice.clock), localDevice.clock)
     }
+
+    /** The child profiles. */
+    val children: ChildRepository by lazy { ChildRepository(database, tables, writer) }
+
+    /** The profiles of the start and the switcher, and the current child of the main sections. */
+    val profiles: ProfileRepository by lazy { ProfileRepository(children, CurrentProfileStore.create(appContext)) }
 
     /** Theme mode and dynamic colour (Settings > Appearance). */
     val appearanceStore: AppearanceStore = AppearanceStore.create(appContext)
