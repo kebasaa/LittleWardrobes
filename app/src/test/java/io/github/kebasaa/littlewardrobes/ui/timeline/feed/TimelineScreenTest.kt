@@ -179,7 +179,7 @@ class TimelineScreenTest {
     }
 
     @Test
-    fun childPhotosAndEventsAreShownButOpenNothingYet() {
+    fun childPhotosAndEventsOpenTheirScreens() {
         val anna = app.addChild("Anna").id
         app.addTimelineEvent(
             anna,
@@ -189,9 +189,17 @@ class TimelineScreenTest {
             media = listOf(app.addPhoto("aa")),
         )
         app.addTimelineEvent(anna, birth.plusMonths(2), TimelineEventType.OTHER)
+        // What can be left after a merge: its photo is gone, but it can still be removed.
+        app.addTimelineEvent(anna, birth.plusMonths(4), TimelineEventType.CHILD_PHOTO, description = "No photo")
         start {
-            compose.waitFor(hasText("In the snow")).assertIsDisplayed().assertHasNoClickAction()
-            compose.waitFor(hasText(text(R.string.timeline_kind_event))).assertIsDisplayed().assertHasNoClickAction()
+            compose.waitFor(card("In the snow")).performClick()
+            compose.waitFor(hasText(text(R.string.media_picture_position, 1, 1))).assertIsDisplayed()
+            goBack()
+            compose.scrollToAndClick(card(text(R.string.timeline_kind_event)))
+            compose.waitFor(hasText(text(R.string.events_form_edit))).assertIsDisplayed()
+            goBack()
+            compose.waitFor(card("No photo")).performClick()
+            compose.waitFor(hasText(text(R.string.photos_form_edit))).assertIsDisplayed()
         }
     }
 

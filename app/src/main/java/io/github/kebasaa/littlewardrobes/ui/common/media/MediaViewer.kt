@@ -46,8 +46,7 @@ import io.github.kebasaa.littlewardrobes.data.media.isVideo
 
 /**
  * [items] one at a time on the whole screen, uncropped: swipe to the next, pinch or double-tap to
- * zoom in, e.g. to read a photographed report. Videos show a still frame until WP-5.2 adds the
- * player.
+ * zoom in, e.g. to read a photographed report. Videos are played by [VideoPlayer].
  */
 @Composable
 fun MediaViewer(
@@ -96,18 +95,24 @@ fun MediaViewer(
                     key = { page -> items.getOrNull(page)?.key ?: page },
                 ) { page ->
                     val shown = items.getOrNull(page)
-                    if (shown != null) ZoomableMedia(shown, describe(shown, page, items.size))
+                    if (shown != null) {
+                        val description = describe(shown, page, items.size)
+                        if (shown.asset.isVideo) {
+                            VideoPlayer(shown.asset, description, isCurrent = pager.settledPage == page)
+                        } else {
+                            ZoomableMedia(shown, description)
+                        }
+                    }
                 }
                 val caption = item.caption
                 if (!caption.isNullOrBlank()) BottomText(caption)
-                if (item.asset.isVideo) BottomText(stringResource(R.string.media_video_later))
             }
         }
     }
 }
 
 @Composable
-private fun BottomText(text: String) {
+internal fun BottomText(text: String) {
     Text(
         text = text,
         modifier = Modifier
@@ -118,8 +123,9 @@ private fun BottomText(text: String) {
     )
 }
 
+/** A photo, uncropped. Pinch or double-tap to zoom in. */
 @Composable
-private fun ZoomableMedia(item: GalleryItem, description: String) {
+internal fun ZoomableMedia(item: GalleryItem, description: String) {
     val context = LocalContext.current
     var area by remember { mutableStateOf(IntSize.Zero) }
     var zoom by remember { mutableFloatStateOf(1f) }

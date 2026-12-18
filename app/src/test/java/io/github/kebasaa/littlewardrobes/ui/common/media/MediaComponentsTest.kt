@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -40,7 +41,8 @@ class MediaComponentsTest {
         }
     }
 
-    private fun asset(id: String) = MediaAssetEntity(id, sha256 = id, mimeType = "image/jpeg", byteSize = 1)
+    private fun asset(id: String, mimeType: String = "image/jpeg") =
+        MediaAssetEntity(id, sha256 = id, mimeType = mimeType, byteSize = 1)
 
     @Test
     fun aPictureCanComeFromTheCameraOrTheGallery() = show({ MediaPickerButton(onAdded = {}) }) {
@@ -76,4 +78,19 @@ class MediaComponentsTest {
             compose.onNode(isDialog()).assertDoesNotExist()
         }
     }
+
+    /** Playing needs the codecs of a real phone; this is the way to it, and what it says without the file. */
+    @Test
+    fun aVideoThatIsNotOnThisPhoneSaysSo() =
+        show({ MediaGallery(listOf(GalleryItem(asset("v", "video/mp4")), GalleryItem(asset("a")))) }) {
+            val position = text(R.string.media_video_position, 1, 2)
+            compose.onNodeWithContentDescription(position).performClick()
+            compose.onNodeWithText(position).assertIsDisplayed()
+            compose.onNodeWithText(text(R.string.media_not_here)).assertDoesNotExist()
+
+            compose.onNodeWithContentDescription(text(R.string.media_play)).performClick()
+            compose.waitUntil(timeoutMillis = 10_000) {
+                compose.onAllNodesWithText(text(R.string.media_not_here)).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
 }

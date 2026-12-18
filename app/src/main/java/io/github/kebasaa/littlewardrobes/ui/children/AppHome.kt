@@ -20,6 +20,7 @@ import io.github.kebasaa.littlewardrobes.ui.navigation.TopLevelDestination
 import io.github.kebasaa.littlewardrobes.ui.navigation.WardrobeRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyFormRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyRoute
+import io.github.kebasaa.littlewardrobes.ui.timeline.ChildPhotoFormRoute
 import kotlinx.coroutines.launch
 
 /**
@@ -30,9 +31,16 @@ import kotlinx.coroutines.launch
  * If the current profile changes while the app runs (another one chosen in the switcher, a child
  * archived, a pregnancy closed, something removed by a sync), the main sections and the page of the
  * pregnancy give way to whichever of these screens is right then.
+ *
+ * @param photoRequest the ID of a child whose photo reminder was tapped: its empty photo form opens on
+ *   top, as soon as there are screens.
  */
 @Composable
-fun AppHome(viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)) {
+fun AppHome(
+    photoRequest: String? = null,
+    onPhotoRequestHandled: () -> Unit = {},
+    viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val home = state ?: return
 
@@ -67,6 +75,13 @@ fun AppHome(viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory
     LaunchedEffect(destination?.id, home) {
         val target = destination?.let { redirectFrom(it, home) }
         if (target != null) navController.startAgainAt(target)
+    }
+    LaunchedEffect(photoRequest, destination == null) {
+        if (photoRequest != null && destination != null) {
+            onPhotoRequestHandled()
+            // Also on top of another photo form, which keeps what is in it.
+            navController.navigate(ChildPhotoFormRoute(photoRequest))
+        }
     }
 }
 

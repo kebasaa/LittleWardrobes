@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- For the photo reminders. Android 13+ asks the parents, only when they turn one on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- allowBackup has to be on for the direct transfer to a new phone and for the optional
          Google backup. GoogleBackupAgent keeps the latter off until the user turns it on in
          Settings; it then holds the database and the preferences but not the media originals,

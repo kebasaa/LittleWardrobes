@@ -12,13 +12,13 @@ import kotlinx.serialization.json.Json
  *
  * ```
  * @Serializable
- * @Entity(tableName = "PhotoReminder")
- * data class PhotoReminderEntity(
+ * @Entity(tableName = "ClothingSizeRecord")
+ * data class ClothingSizeRecordEntity(
  *     @PrimaryKey override val id: String,
  *     val childId: String,
- *     val enabled: Boolean,
+ *     val sizeKey: String,
  *     @Embedded override val sync: SyncMeta = SyncMeta.Unsaved,
- * ) : SyncedRow<PhotoReminderEntity> {
+ * ) : SyncedRow<ClothingSizeRecordEntity> {
  *     override fun withSync(sync: SyncMeta) = copy(sync = sync)
  * }
  * ```
@@ -82,8 +82,8 @@ interface SyncedRow<T : SyncedRow<T>> {
  * `@Dao` interface extends it and overrides [findById] with its own query:
  *
  * ```
- * @Query("SELECT * FROM PhotoReminder WHERE id = :id")
- * override suspend fun findById(id: String): PhotoReminderEntity?
+ * @Query("SELECT * FROM ClothingSizeRecord WHERE id = :id")
+ * override suspend fun findById(id: String): ClothingSizeRecordEntity?
  * ```
  *
  * Repositories never call [insert] and [update] themselves: the change would not sync.

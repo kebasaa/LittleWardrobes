@@ -177,23 +177,52 @@ class TimelineDaoTest {
     }
 
     @Test
-    fun remindersAreDueForListedChildrenOnly() = runTest {
+    fun remindersAreActiveForListedChildrenOnly() = runTest {
+        val reminders = phone.db.photoReminderDao()
         suspend fun addReminder(child: ChildEntity, nextDue: LocalDate = birth, enabled: Boolean = true) {
             phone.writer.add(tables.children, child)
-            phone.writer.add(
-                tables.photoReminders,
-                PhotoReminderEntity("reminder ${child.id}", child.id, 30, nextDue, enabled),
-            )
+            reminders.save(PhotoReminderEntity(child.id, 30, nextDue, enabled))
         }
-        addReminder(ChildEntity("due", birthDate = birth))
         addReminder(ChildEntity("later", birthDate = birth), nextDue = birth.plusDays(1))
+        addReminder(ChildEntity("on", birthDate = birth))
         addReminder(ChildEntity("off", birthDate = birth), enabled = false)
         addReminder(ChildEntity("archived", birthDate = birth, archivedAt = Instant.ofEpochMilli(5)))
         addReminder(ChildEntity("expected"))
 
+        val active = reminders.findActive(today = birth)
+        assertEquals(listOf("on", "later"), active.map { it.reminder.childId })
+        assertEquals(listOf(birth, birth), active.map { it.birthDate })
+        assertEquals(false, reminders.observeByChild("off").first()?.enabled)
+        assertEquals(null, reminders.observeByChild("unknown").first())
+
+        // One for each child: saving it again replaces it.
+        reminders.save(PhotoReminderEntity("on", 7, birth.plusDays(7), enabled = true))
+        assertEquals(7, reminders.observeByChild("on").first()?.intervalDays)
+    }
+
+    /** Only photos of the child count, and none of a day that has not come yet. */
+    @Test
+    fun theLastPhotoDayLeavesOutWhatIsNoPhotoOfTheChild() = runTest {
         val reminders = phone.db.photoReminderDao()
-        assertEquals(listOf("reminder due"), reminders.findDue(today = birth).map { it.id })
-        assertEquals("reminder off", reminders.observeByChild("off").first()?.id)
+        val events = phone.db.timelineEventDao()
+        val today = birth.plusDays(50)
+        suspend fun add(id: String, day: Long, type: TimelineEventType, child: String = "child") =
+            phone.writer.add(tables.timelineEvents, TimelineEventEntity(id, child, birth.plusDays(day), type))
+        phone.writer.add(tables.children, ChildEntity("child", birthDate = birth))
+        reminders.save(PhotoReminderEntity("child", 30, birth, enabled = true))
+        assertEquals(null, events.observeLastPhotoDay("child", today).first())
+        assertEquals(null, reminders.findActive(today).single().lastPhotoDay)
+
+        add("first", 10, TimelineEventType.CHILD_PHOTO)
+        add("second", 20, TimelineEventType.CHILD_PHOTO)
+        add("removed", 30, TimelineEventType.CHILD_PHOTO)
+        phone.writer.remove(tables.timelineEvents, "removed")
+        add("event", 40, TimelineEventType.OTHER)
+        add("sibling", 40, TimelineEventType.CHILD_PHOTO, child = "sibling")
+        add("wrong date", 51, TimelineEventType.CHILD_PHOTO)
+
+        assertEquals(birth.plusDays(20), events.observeLastPhotoDay("child", today).first())
+        assertEquals(birth.plusDays(20), reminders.findActive(today).single().lastPhotoDay)
     }
 
     @Test

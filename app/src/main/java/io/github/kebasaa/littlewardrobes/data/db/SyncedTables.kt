@@ -27,7 +27,6 @@ class SyncedTables(db: AppDatabase) {
     val milestoneRecords =
         SyncedTable(Tables.MILESTONE_RECORD, db.milestoneRecordDao(), MilestoneRecordEntity.serializer())
     val timelineEvents = SyncedTable(Tables.TIMELINE_EVENT, db.timelineEventDao(), TimelineEventEntity.serializer())
-    val photoReminders = SyncedTable(Tables.PHOTO_REMINDER, db.photoReminderDao(), PhotoReminderEntity.serializer())
     val mediaAssets = SyncedTable(Tables.MEDIA_ASSET, db.mediaAssetDao(), MediaAssetEntity.serializer())
     val mediaLinks = SyncedTable(Tables.MEDIA_LINK, db.mediaLinkDao(), MediaLinkEntity.serializer())
 
@@ -50,7 +49,6 @@ class SyncedTables(db: AppDatabase) {
         milestoneDefinitions,
         milestoneRecords,
         timelineEvents,
-        photoReminders,
         mediaLinks,
     )
 }

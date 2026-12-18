@@ -24,5 +24,13 @@
     <string name="media_close">Close</string>
     <string name="media_remove">Remove</string>
     <string name="media_not_here">This file is not on this phone yet, or it cannot be shown.</string>
-    <string name="media_video_later">Playing videos is coming in a later version.</string>
+
+    <!-- The video player -->
+    <string name="media_play">Play</string>
+    <string name="media_pause">Pause</string>
+    <!-- TalkBack: the slider that moves within the video, and where it is, e.g. "00:12 of 01:05" -->
+    <string name="media_video_slider">Position in the video</string>
+    <string name="media_video_time_spoken">%1$s of %2$s</string>
+    <string name="media_video_time">%1$s / %2$s</string>
+    <string name="media_video_error">This video cannot be played on this phone.</string>
 </resources>

@@ -3,7 +3,12 @@
      features. -->
 <resources>
     <string name="timeline_empty_title">The timeline starts here</string>
-    <string name="timeline_empty_text">The measurements, milestones and clothing sizes you record for your child appear here by themselves, the newest first, with their photos.</string>
+    <string name="timeline_empty_text">Add photos of your child and other events here. The measurements, milestones and clothing sizes you record appear by themselves, the newest first.</string>
+
+    <!-- The button, and what it offers -->
+    <string name="timeline_add">Add</string>
+    <string name="timeline_add_photo">Child photo</string>
+    <string name="timeline_add_event">Other event</string>
 
     <!-- Choices that show only a part, side by side -->
     <string name="timeline_filter_measurements">Measurements</string>

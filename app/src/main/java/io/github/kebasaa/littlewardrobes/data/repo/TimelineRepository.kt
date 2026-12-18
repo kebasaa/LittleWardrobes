@@ -31,6 +31,7 @@ class TimelineRepository(
     private val measurements: MeasurementRepository,
     private val clothingSizes: ClothingSizeRepository,
     private val milestones: MilestoneRepository,
+    private val timelineEvents: TimelineEventRepository,
 ) {
     /**
      * Everything recorded for a child, newest first.
@@ -56,5 +57,8 @@ class TimelineRepository(
      * ID, which no two tables share, so it is looked for in each. Returns false if it is in none.
      */
     suspend fun restore(id: String): Boolean =
-        measurements.restore(id) != null || clothingSizes.restore(id) != null || milestones.restore(id) != null
+        measurements.restore(id) != null ||
+            clothingSizes.restore(id) != null ||
+            milestones.restore(id) != null ||
+            timelineEvents.restore(id) != null
 }

@@ -38,6 +38,7 @@ class TimelineRepositoryTest {
     private lateinit var measurements: MeasurementRepository
     private lateinit var sizes: ClothingSizeRepository
     private lateinit var milestones: MilestoneRepository
+    private lateinit var events: TimelineEventRepository
     private lateinit var timeline: TimelineRepository
 
     private val birth = LocalDate.of(2025, 1, 10)
@@ -57,7 +58,8 @@ class TimelineRepositoryTest {
         measurements = MeasurementRepository(phone.db, phone.tables, phone.writer, mediaStore)
         sizes = ClothingSizeRepository(phone.db, phone.tables, phone.writer)
         milestones = MilestoneRepository(phone.db, phone.tables, phone.writer, mediaStore)
-        timeline = TimelineRepository(phone.db, measurements, sizes, milestones)
+        events = TimelineEventRepository(phone.db, phone.tables, phone.writer, mediaStore)
+        timeline = TimelineRepository(phone.db, measurements, sizes, milestones, events)
     }
 
     private suspend fun addChild(id: String = "anna") =
@@ -120,12 +122,14 @@ class TimelineRepositoryTest {
         val measurement = measurements.create("anna", measured)
         val size = sizes.create("anna", ClothingSizeDetails(birth, "eu56"))
         val milestone = recordSmile()
+        val event = events.addEvent("anna", TimelineEventDetails(birth.plusMonths(8), title = "Nursery"))
         val all = entries().map { it.row.id }
-        assertEquals(setOf(measurement.id, size.id, milestone.id), all.toSet())
+        assertEquals(setOf(measurement.id, size.id, milestone.id, event.id), all.toSet())
 
         measurements.remove(measurement.id)
         sizes.remove(size.id)
         milestones.remove(milestone.id)
+        events.remove(event.id)
         assertEquals(emptyList<TimelineEntry>(), entries())
 
         all.forEach { assertTrue(timeline.restore(it)) }

@@ -79,19 +79,16 @@ data class TimelineEventEntity(
     override fun withSync(sync: SyncMeta): TimelineEventEntity = copy(sync = sync)
 }
 
-/** "Time for this month's photo" (TL-07). */
-@Serializable
-@Entity(
-    tableName = Tables.PHOTO_REMINDER,
-    indices = [Index("childId", "deletedAt")],
-)
+/**
+ * "Time for a new photo" (TL-07). Only on this phone, never synced: each parent decides for their own
+ * phone. At most one for each child.
+ */
+@Entity(tableName = Tables.PHOTO_REMINDER)
 data class PhotoReminderEntity(
-    @PrimaryKey override val id: String,
-    val childId: String,
+    @PrimaryKey val childId: String,
+    /** `PhotoInterval.days`, which stands for the interval: 30 is every month, not every 30 days. */
     val intervalDays: Int,
+    /** No reminder before this day. A photo added in the meantime makes it later, see `dueDate`. */
     val nextDue: LocalDate,
     val enabled: Boolean = false,
-    @Embedded override val sync: SyncMeta = SyncMeta.Unsaved,
-) : SyncedRow<PhotoReminderEntity> {
-    override fun withSync(sync: SyncMeta): PhotoReminderEntity = copy(sync = sync)
-}
+)

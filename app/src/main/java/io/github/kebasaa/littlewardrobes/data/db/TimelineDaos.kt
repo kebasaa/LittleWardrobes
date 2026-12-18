@@ -1,7 +1,9 @@
 package io.github.kebasaa.littlewardrobes.data.db
 
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Query
+import androidx.room.Upsert
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
@@ -48,28 +50,63 @@ interface TimelineEventDao : SyncedDao<TimelineEventEntity> {
         """,
     )
     fun observeByChild(childId: String): Flow<List<TimelineEventEntity>>
-}
 
-@Dao
-interface PhotoReminderDao : SyncedDao<PhotoReminderEntity> {
-    @Query("SELECT * FROM PhotoReminder WHERE id = :id")
-    override suspend fun findById(id: String): PhotoReminderEntity?
-
-    /** The oldest, should two phones have made one each before they synced. */
-    @Query("SELECT * FROM PhotoReminder WHERE childId = :childId AND deletedAt IS NULL ORDER BY createdAt LIMIT 1")
-    fun observeByChild(childId: String): Flow<PhotoReminderEntity?>
-
-    /** The reminders that are due on [today], for children that are listed (see [ChildDao]). */
+    /** The day of a child's newest photo until [today], whichever phone added it. */
     @Query(
         """
-        SELECT reminder.* FROM PhotoReminder AS reminder
-        JOIN Child AS child ON child.id = reminder.childId
-        WHERE reminder.enabled = 1 AND reminder.nextDue <= :today AND reminder.deletedAt IS NULL
-            AND child.birthDate IS NOT NULL AND child.archivedAt IS NULL AND child.deletedAt IS NULL
-        ORDER BY reminder.nextDue, reminder.createdAt
+        SELECT MAX(date) FROM TimelineEvent
+        WHERE childId = :childId AND type = 'CHILD_PHOTO' AND deletedAt IS NULL AND date <= :today
         """,
     )
-    suspend fun findDue(today: LocalDate): List<PhotoReminderEntity>
+    fun observeLastPhotoDay(childId: String, today: LocalDate): Flow<LocalDate?>
+
+    /** The same once, e.g. within a transaction. */
+    @Query(
+        """
+        SELECT MAX(date) FROM TimelineEvent
+        WHERE childId = :childId AND type = 'CHILD_PHOTO' AND deletedAt IS NULL AND date <= :today
+        """,
+    )
+    suspend fun findLastPhotoDay(childId: String, today: LocalDate): LocalDate?
+}
+
+/** A reminder that is on, with what decides when it is due. */
+data class ActivePhotoReminder(
+    @Embedded val reminder: PhotoReminderEntity,
+    val birthDate: LocalDate,
+    /** The day of the child's newest photo. */
+    val lastPhotoDay: LocalDate?,
+)
+
+/** The photo reminders of this phone. They are not synced, so they are written without `SyncedWriter`. */
+@Dao
+interface PhotoReminderDao {
+    @Query("SELECT * FROM PhotoReminder WHERE childId = :childId")
+    fun observeByChild(childId: String): Flow<PhotoReminderEntity?>
+
+    @Query("SELECT * FROM PhotoReminder WHERE childId = :childId")
+    suspend fun findByChild(childId: String): PhotoReminderEntity?
+
+    @Upsert
+    suspend fun save(reminder: PhotoReminderEntity)
+
+    /** The reminders that are on, for children that are listed (see [ChildDao]). */
+    @Query(
+        """
+        SELECT reminder.*, child.birthDate AS birthDate,
+            (
+                SELECT MAX(event.date) FROM TimelineEvent AS event
+                WHERE event.childId = reminder.childId AND event.type = 'CHILD_PHOTO'
+                    AND event.deletedAt IS NULL AND event.date <= :today
+            ) AS lastPhotoDay
+        FROM PhotoReminder AS reminder
+        JOIN Child AS child ON child.id = reminder.childId
+        WHERE reminder.enabled = 1
+            AND child.birthDate IS NOT NULL AND child.archivedAt IS NULL AND child.deletedAt IS NULL
+        ORDER BY reminder.nextDue, reminder.childId
+        """,
+    )
+    suspend fun findActive(today: LocalDate): List<ActivePhotoReminder>
 }
 
 /** Where a [TimelineRow] comes from; [table] is also the `ownerTable` of its media. */

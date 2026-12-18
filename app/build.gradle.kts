@@ -123,6 +123,10 @@ dependencies {
         exclude(group = "androidx.appcompat", module = "appcompat")
     }
 
+    // Plays videos, with the app's own buttons.
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.ui.compose)
+
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)

@@ -236,7 +236,7 @@ private fun cardText(entry: TimelineEntry, state: TimelineState, milestoneTexts:
 
 /** "68.5 cm · 7.9 kg", or "Height 68.5 cm, Weight 7.9 kg" to be read out. */
 @Composable
-private fun measuredText(measurement: MeasurementEntity?, isSpoken: Boolean): String {
+internal fun measuredText(measurement: MeasurementEntity?, isSpoken: Boolean): String {
     val details = measurement?.details
     val values = Quantity.entries.mapNotNull { quantity ->
         val value = details?.let { quantity.of(it) }

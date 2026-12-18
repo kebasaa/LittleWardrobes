@@ -37,14 +37,14 @@ class SyncedTable<T : SyncedRow<T>>(
  * `deletedAt`.
  *
  * ```
- * class PhotoReminderRepository(private val writer: SyncedWriter, dao: PhotoReminderDao) {
- *     private val table = SyncedTable("PhotoReminder", dao, PhotoReminderEntity.serializer())
+ * class ClothingSizeRepository(private val writer: SyncedWriter, dao: ClothingSizeRecordDao) {
+ *     private val table = SyncedTable("ClothingSizeRecord", dao, ClothingSizeRecordEntity.serializer())
  *
- *     suspend fun create(childId: String) =
- *         writer.add(table, PhotoReminderEntity(id = uuidV7(), childId = childId, enabled = true))
+ *     suspend fun create(childId: String, date: LocalDate, sizeKey: String) =
+ *         writer.add(table, ClothingSizeRecordEntity(uuidV7(), childId, date, sizeKey))
  *
- *     suspend fun setEnabled(id: String, enabled: Boolean) =
- *         writer.update(table, id) { it.copy(enabled = enabled) }
+ *     suspend fun setSize(id: String, sizeKey: String) =
+ *         writer.update(table, id) { it.copy(sizeKey = sizeKey) }
  * }
  * ```
  *

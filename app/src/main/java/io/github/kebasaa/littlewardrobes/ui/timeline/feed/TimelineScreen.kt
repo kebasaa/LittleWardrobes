@@ -67,6 +67,9 @@ import io.github.kebasaa.littlewardrobes.ui.growth.SizeFormRoute
 import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
 import io.github.kebasaa.littlewardrobes.ui.milestones.MilestoneFormRoute
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.rememberMilestoneTexts
+import io.github.kebasaa.littlewardrobes.ui.timeline.ChildPhotoFormRoute
+import io.github.kebasaa.littlewardrobes.ui.timeline.ChildPhotosRoute
+import io.github.kebasaa.littlewardrobes.ui.timeline.EventFormRoute
 import java.time.LocalDate
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -139,8 +142,8 @@ class TimelineViewModel(
  *
  * @param onOpen shows the screen of a route.
  * @param removals what each kind of form has removed. The undo is offered for one after the other.
- * @param addButton the place for what adds photos and events (WP-5.2), in the corner for a floating
- *   button. The list leaves room below its last card for it.
+ * @param addButton what adds photos and events of the child: a floating button in the corner. The list
+ *   leaves room below its last card for it.
  */
 @Composable
 fun TimelineScreen(
@@ -247,8 +250,16 @@ private fun routeOf(entry: TimelineEntry, state: TimelineState): Any? {
             if (row.subject?.let { state.slots[it] } == null) null else SizeFormRoute(childId, row.id)
         TimelineKind.MILESTONE ->
             row.subject?.let { MilestoneFormRoute(childId, definitionKey = it, recordId = row.id) }
-        // Their screens come with WP-5.2 and WP-5.4.
-        TimelineKind.CHILD_PHOTO, TimelineKind.OTHER_EVENT, TimelineKind.PREGNANCY_ENTRY -> null
+        // In the series of all photos. An entry that has lost its photo can only be found in its form.
+        TimelineKind.CHILD_PHOTO ->
+            if (row.thumbnailAssetId == null) {
+                ChildPhotoFormRoute(childId, row.id)
+            } else {
+                ChildPhotosRoute(childId, row.id)
+            }
+        TimelineKind.OTHER_EVENT -> EventFormRoute(childId, row.id)
+        // Its screen comes with WP-5.4.
+        TimelineKind.PREGNANCY_ENTRY -> null
     }
 }
 

@@ -1,6 +1,7 @@
 package io.github.kebasaa.littlewardrobes
 
 import android.app.UiModeManager
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
@@ -12,8 +13,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.kebasaa.littlewardrobes.notifications.PhotoReminderNotification
 import io.github.kebasaa.littlewardrobes.ui.children.AppHome
 import io.github.kebasaa.littlewardrobes.ui.theme.LittleWardrobesTheme
 import io.github.kebasaa.littlewardrobes.ui.theme.ThemeMode
@@ -25,8 +29,16 @@ import kotlinx.coroutines.runBlocking
 /** The single activity: the app shell in the theme the user chose (work_plan.md GEN-09). */
 class MainActivity : ComponentActivity() {
 
+    /** The child of a photo reminder that was tapped, until its form is open. */
+    private var photoRequest: String? by mutableStateOf(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The intent stays: neither a rotation nor opening the app again from the recent apps is a tap.
+        val isFromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !isFromRecents) {
+            photoRequest = PhotoReminderNotification.childIdOf(intent)
+        }
         val appearanceStore = (application as LittleWardrobesApp).container.appearanceStore
         // Read the stored theme before the first frame (a few-byte file), so the app never
         // starts in the wrong theme and then flips.
@@ -51,9 +63,15 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(settings.themeMode) { applyNightModeToSystem(settings.themeMode) }
 
             LittleWardrobesTheme(themeMode = settings.themeMode, dynamicColor = settings.dynamicColor) {
-                AppHome()
+                AppHome(photoRequest = photoRequest, onPhotoRequestHandled = { photoRequest = null })
             }
         }
+    }
+
+    /** A photo reminder was tapped while the app was open. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        PhotoReminderNotification.childIdOf(intent)?.let { photoRequest = it }
     }
 
     /**

@@ -155,7 +155,6 @@ class AppDatabaseTest {
             tables.timelineEvents,
             TimelineEventEntity("event", "child", day, TimelineEventType.CHILD_PHOTO, "title", "text", "measurement"),
         )
-        check(tables.photoReminders, PhotoReminderEntity("reminder", "child", 30, nextDue = day, enabled = true))
         check(
             tables.mediaAssets,
             MediaAssetEntity(
@@ -176,7 +175,7 @@ class AppDatabaseTest {
         )
         // Nothing above was forgotten.
         assertEquals(tables.all.map { it.name }.toSet(), checked)
-        assertEquals(19, checked.size)
+        assertEquals(18, checked.size)
     }
 
     private val checked = mutableSetOf<String>()

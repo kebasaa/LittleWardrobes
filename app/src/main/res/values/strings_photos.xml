@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Child photos, the photo series, the photo reminder and other events (WP-5.2). The timeline itself:
+     strings_timeline.xml. "Save", "Date" and "Undo" are those of strings_growth.xml. -->
+<resources>
+    <!-- The form of a child photo -->
+    <string name="photos_form_new">Add child photo</string>
+    <string name="photos_form_edit">Edit photo</string>
+    <string name="photos_missing">Add a photo first.</string>
+    <string name="photos_caption">Caption (optional)</string>
+    <string name="photos_several_days">These photos are from different days. Each day becomes its own entry.</string>
+    <string name="photos_one_date">Use one date for all</string>
+    <!-- A checkbox; the measured values are below it -->
+    <string name="photos_measurement">Show with the measurement of this day</string>
+    <string name="photos_remove">Remove photo</string>
+
+    <!-- The photo series -->
+    <string name="photos_previous">Earlier photo</string>
+    <string name="photos_next">Later photo</string>
+    <string name="photos_none">There are no photos any more.</string>
+
+    <!-- The reminder -->
+    <string name="photos_reminder_open">Photo reminder</string>
+    <string name="photos_reminder_switch">Remind me to take a photo</string>
+    <string name="photos_reminder_summary">Only on this phone. Photos that the other parent adds count too.</string>
+    <string name="photos_reminder_week">Every week</string>
+    <string name="photos_reminder_month">Every month, on the day of the birth</string>
+    <string name="photos_reminder_three_months">Every three months, on the day of the birth</string>
+    <string name="photos_reminder_next">Next reminder: %1$s</string>
+    <string name="photos_reminder_refused">Android does not let this app show notifications, so it cannot remind you. You can allow them in the settings of the phone.</string>
+    <string name="photos_reminder_settings">Open settings</string>
+    <string name="photos_notification_title">Time for a new photo</string>
+    <string name="photos_notification_text">Tap to add it to the photo series.</string>
+
+    <!-- The form of another event -->
+    <string name="events_form_new">Add event</string>
+    <string name="events_form_edit">Edit event</string>
+    <string name="events_title">Title</string>
+    <string name="events_title_hint">E.g. First day at nursery</string>
+    <string name="events_title_missing">Enter a title.</string>
+    <string name="events_description">Description (optional)</string>
+    <plurals name="events_media_back">
+        <item quantity="one">Bring back %1$d removed picture or video</item>
+        <item quantity="other">Bring back %1$d removed pictures or videos</item>
+    </plurals>
+    <string name="events_remove">Remove event</string>
+</resources>

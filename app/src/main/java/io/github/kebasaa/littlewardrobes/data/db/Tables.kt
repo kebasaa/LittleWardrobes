@@ -21,7 +21,6 @@ object Tables {
     const val MILESTONE_DEFINITION = "MilestoneDefinition"
     const val MILESTONE_RECORD = "MilestoneRecord"
     const val TIMELINE_EVENT = "TimelineEvent"
-    const val PHOTO_REMINDER = "PhotoReminder"
     const val MEDIA_ASSET = "MediaAsset"
     const val MEDIA_LINK = "MediaLink"
 
@@ -29,4 +28,5 @@ object Tables {
     const val CHANGE_LOG = "ChangeLog"
     const val SYNC_PEER = "SyncPeer"
     const val SYNC_CONFLICT = "SyncConflict"
+    const val PHOTO_REMINDER = "PhotoReminder"
 }

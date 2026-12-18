@@ -8,7 +8,7 @@ import io.github.kebasaa.littlewardrobes.domain.ids.uuidV7
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 
-/** A child photo or another event. WP-5.2 makes the screens that add them. */
+/** A child photo or another event, also one that the forms would not make, e.g. without a title. */
 fun LittleWardrobesApp.addTimelineEvent(
     childId: String,
     date: LocalDate,

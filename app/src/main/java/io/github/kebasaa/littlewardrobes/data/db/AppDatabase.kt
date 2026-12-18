@@ -30,12 +30,12 @@ import androidx.room.TypeConverters
         MilestoneDefinitionEntity::class,
         MilestoneRecordEntity::class,
         TimelineEventEntity::class,
-        PhotoReminderEntity::class,
         MediaAssetEntity::class,
         MediaLinkEntity::class,
         ChangeLogEntity::class,
         SyncPeerEntity::class,
         SyncConflictEntity::class,
+        PhotoReminderEntity::class,
     ],
     version = 1,
     exportSchema = true,
@@ -58,7 +58,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun milestoneDefinitionDao(): MilestoneDefinitionDao
     abstract fun milestoneRecordDao(): MilestoneRecordDao
     abstract fun timelineEventDao(): TimelineEventDao
-    abstract fun photoReminderDao(): PhotoReminderDao
     abstract fun mediaAssetDao(): MediaAssetDao
     abstract fun mediaLinkDao(): MediaLinkDao
 
@@ -70,6 +69,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun changeLogDao(): ChangeLogDao
     abstract fun syncPeerDao(): SyncPeerDao
     abstract fun syncConflictDao(): SyncConflictDao
+
+    // Only on this phone: each one decides for itself.
+    abstract fun photoReminderDao(): PhotoReminderDao
 
     companion object {
         private const val FILE = "littlewardrobes.db"

@@ -15,8 +15,10 @@ import io.github.kebasaa.littlewardrobes.data.repo.CurrentProfileStore
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryRepository
 import io.github.kebasaa.littlewardrobes.data.repo.MeasurementRepository
 import io.github.kebasaa.littlewardrobes.data.repo.MilestoneRepository
+import io.github.kebasaa.littlewardrobes.data.repo.PhotoReminderRepository
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
+import io.github.kebasaa.littlewardrobes.data.repo.TimelineEventRepository
 import io.github.kebasaa.littlewardrobes.data.repo.TimelineRepository
 import io.github.kebasaa.littlewardrobes.data.repo.base.LocalDevice
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
@@ -110,8 +112,18 @@ class AppContainer(context: Context) {
     /** What the children reached, and the parents' own milestones. The built-in ones: [milestoneCatalogue]. */
     val milestones: MilestoneRepository by lazy { MilestoneRepository(database, tables, writer, mediaStore) }
 
+    /** Photos of the children and other events. */
+    val timelineEvents: TimelineEventRepository by lazy {
+        TimelineEventRepository(database, tables, writer, mediaStore)
+    }
+
+    /** "Time for a new photo", only on this phone; shown by `PhotoReminderWorker`. */
+    val photoReminders: PhotoReminderRepository by lazy { PhotoReminderRepository(database) }
+
     /** Everything recorded for a child in one list, read from the records of the features. */
-    val timeline: TimelineRepository by lazy { TimelineRepository(database, measurements, clothingSizes, milestones) }
+    val timeline: TimelineRepository by lazy {
+        TimelineRepository(database, measurements, clothingSizes, milestones, timelineEvents)
+    }
 
     /** The pregnancies with their entries, and the expected babies. */
     val pregnancies: PregnancyRepository by lazy { PregnancyRepository(database, tables, writer, mediaStore) }
