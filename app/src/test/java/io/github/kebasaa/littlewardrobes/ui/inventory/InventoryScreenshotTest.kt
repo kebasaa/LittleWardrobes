@@ -14,6 +14,8 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
+import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
+import io.github.kebasaa.littlewardrobes.ui.growth.scrollToAndClick
 import io.github.kebasaa.littlewardrobes.ui.theme.ThemeMode
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -70,19 +72,20 @@ class InventoryScreenshotTest {
         )
 
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            compose.waitFor(hasText("7/7"))
+            // With large text, the lines are below the edge of the screen.
+            compose.waitFor(hasContentDescription("Size 68", substring = true))
             scenario.save("wardrobe-$name")
 
             // Opening a line and the other screens need the whole list in view.
             if (name == "large-text") return@use
-            compose.waitFor(hasText("4/6")).performClick()
+            compose.scrollToAndClick(hasText("4/6"))
             scenario.save("wardrobe-open-line-$name")
 
             compose.waitFor(hasText(app.getString(R.string.inventory_season_summer))).performClick()
             compose.waitFor(hasText(app.getString(R.string.inventory_empty_title)))
             scenario.save("wardrobe-empty-$name")
 
-            compose.waitFor(hasText(app.getString(R.string.inventory_needed_button, 11))).performClick()
+            compose.scrollTo(hasText(app.getString(R.string.inventory_needed_button, 11))).performClick()
             compose.waitFor(hasContentDescription(app.getString(R.string.navigate_back)))
             scenario.save("still-needed-$name")
         }

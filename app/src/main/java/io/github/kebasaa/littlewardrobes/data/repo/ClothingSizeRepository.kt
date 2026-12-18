@@ -9,6 +9,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
 import io.github.kebasaa.littlewardrobes.domain.ids.uuidV7
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 
 /** The size a child wears from a day on. [sizeKey] is a size slot, e.g. `eu68`. */
@@ -22,27 +23,40 @@ val ClothingSizeRecordEntity.details: ClothingSizeDetails get() = ClothingSizeDe
 
 /**
  * The clothing sizes the parents recorded (GRO-06). Each change of size is a new record, so the
- * history stays. The newest one by date is the current size, on which the wardrobe opens
- * (`InventoryRepository.recordedSize`).
+ * history stays. The newest one by date counts for the current size until a newer height is measured
+ * ([SizeRepository]).
  */
 class ClothingSizeRepository(
     private val database: AppDatabase,
     private val tables: SyncedTables,
     private val writer: SyncedWriter,
 ) {
-    /** Newest first: the first one is the current size. */
+    /** Newest first. */
     fun history(childId: String): Flow<List<ClothingSizeRecordEntity>> =
         database.clothingSizeRecordDao().observeByChild(childId)
 
-    /** @param source ACCEPTED_PREDICTION if the parents only confirmed what the app suggested. */
+    /**
+     * Records a size. One that the parents had set in place of the estimate ends with it, as
+     * [isEndedBySizeFrom] says.
+     *
+     * @param source ACCEPTED_PREDICTION if the parents only confirmed what the app suggested.
+     */
     suspend fun create(
         childId: String,
         details: ClothingSizeDetails,
         source: ClothingSizeSource = ClothingSizeSource.MANUAL,
-    ): ClothingSizeRecordEntity = writer.add(
-        tables.clothingSizeRecords,
-        ClothingSizeRecordEntity(uuidV7(), childId, details.date, details.sizeKey, source),
-    )
+    ): ClothingSizeRecordEntity {
+        // Read before the transaction, since a Room Flow is not for use inside one.
+        val ended = database.sizeOverrideDao().observeByChild(childId).first()
+            .filter { it.isEndedBySizeFrom(details.date) }
+        return writer.transaction {
+            ended.forEach { writer.remove(tables.sizeOverrides, it.id) }
+            writer.add(
+                tables.clothingSizeRecords,
+                ClothingSizeRecordEntity(uuidV7(), childId, details.date, details.sizeKey, source),
+            )
+        }
+    }
 
     /**
      * Corrects a record, writing only what changed between [before], as the form was opened, and

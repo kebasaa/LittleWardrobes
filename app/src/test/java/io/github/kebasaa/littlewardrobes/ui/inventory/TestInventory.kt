@@ -51,12 +51,15 @@ fun LittleWardrobesApp.addClothes(
     container.inventory.addLine(row, sizeKey, season, have, want, note)
 }
 
-/** Records a clothing size, so that the wardrobe opens on it whatever the child's age is today. */
+/**
+ * Records a clothing size from today on, so that the wardrobe opens on it whatever the child's age is. From an
+ * earlier day on, the child would be expected to have grown out of it.
+ */
 fun LittleWardrobesApp.recordSize(childId: String, sizeKey: String) {
     runBlocking {
         container.writer.add(
             container.tables.clothingSizeRecords,
-            ClothingSizeRecordEntity(uuidV7(), childId, LocalDate.of(2026, 1, 1), sizeKey),
+            ClothingSizeRecordEntity(uuidV7(), childId, LocalDate.now(), sizeKey),
         )
     }
 }

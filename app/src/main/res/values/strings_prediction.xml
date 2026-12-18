@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The size in use now and the next one, in the wardrobe (WP-6.2). Sizes are in the child's size system,
+     e.g. 86 or 12–18 months. Estimates are shown with common_estimate around them: "Estimate: …". -->
+<resources>
+    <!-- The status card. An estimate: "Estimate: size 86 now · 92 likely needed from about March" -->
+    <string name="prediction_now">size %1$s now</string>
+    <string name="prediction_now_and_next">%1$s · %2$s</string>
+    <!-- Set by the parents, and not an estimate. The next size is in a line of its own below. -->
+    <string name="prediction_now_set_by_you">Size %1$s now · set by you</string>
+    <string name="prediction_size">size %1$s</string>
+    <!-- The next size. %1$s is "92" or "size 92", %2$s a month: "March" or "March 2028" -->
+    <string name="prediction_next_now">%1$s likely needed now</string>
+    <string name="prediction_next_this_month">%1$s likely needed this month</string>
+    <string name="prediction_next_soon">%1$s likely needed soon, from about %2$s</string>
+    <string name="prediction_next_later">%1$s likely needed from about %2$s</string>
+
+    <!-- What the estimate is based on. %1$s is a date. -->
+    <string name="prediction_from_height">From the height of %1$s</string>
+    <string name="prediction_from_birth_length">From the length at birth</string>
+    <string name="prediction_from_recorded_size">From the clothing size recorded on %1$s</string>
+    <string name="prediction_from_age">From the age only. A height makes it more exact.</string>
+    <string name="prediction_largest">This is the largest size in the app.</string>
+
+    <!-- Pieces of clothing still needed in the current and the next size; leads to "Still needed" -->
+    <string name="prediction_needed_one_size">Clothing still needed: %1$d in size %2$s</string>
+    <string name="prediction_needed_two_sizes">Clothing still needed: %1$d in size %2$s, %3$d in size %4$s</string>
+
+    <!-- Below a size in the row of sizes -->
+    <string name="prediction_mark_now">Now</string>
+    <string name="prediction_mark_next">Next</string>
+    <!-- The same, read out by TalkBack after the size -->
+    <string name="prediction_mark_now_description">in use now (estimate)</string>
+    <string name="prediction_mark_now_set_description">in use now, set by you</string>
+    <string name="prediction_mark_next_description">next size (estimate)</string>
+
+    <!-- Setting the current size in place of the estimate -->
+    <string name="prediction_set">Set the current size yourself</string>
+    <string name="prediction_set_title">Size in use now</string>
+    <string name="prediction_set_text">The wardrobe then uses the size you choose instead of its estimate, until you remove it or record a newer clothing size.</string>
+    <string name="prediction_set_save">Set</string>
+    <string name="prediction_set_cancel">Cancel</string>
+    <string name="prediction_set_remove">Use the estimate again</string>
+    <!-- In the form that records a clothing size -->
+    <string name="prediction_set_ends">Saving this also ends size %1$s, which you set in the wardrobe.</string>
+
+    <!-- The question about an outgrown size. The answers belong to the last sentence. -->
+    <string name="prediction_outgrown">size %1$s is outgrown</string>
+    <string name="prediction_outgrown_set_by_you">You set size %1$s as the size in use now.</string>
+    <string name="prediction_move_title">Swap to the bigger size?</string>
+    <plurals name="prediction_move_text">
+        <item quantity="one">%1$d piece of clothing is still wanted in size %2$s. Move it to size %3$s?</item>
+        <item quantity="other">%1$d pieces of clothing are still wanted in size %2$s. Move them to size %3$s?</item>
+    </plurals>
+    <!-- %2$s is the text above -->
+    <string name="prediction_move_text_keeps">The clothes you have in size %1$s stay listed there. %2$s</string>
+    <string name="prediction_move_yes">Yes, move</string>
+    <string name="prediction_remove_title">Remove the outgrown size?</string>
+    <plurals name="prediction_remove_text">
+        <item quantity="one">This takes size %2$s out of this wardrobe, with the %1$d piece you have there. If you keep it for a sibling, choose No.</item>
+        <item quantity="other">This takes size %2$s out of this wardrobe, with the %1$d pieces you have there. If you keep them for a sibling, choose No.</item>
+    </plurals>
+    <string name="prediction_remove_text_empty">This takes size %1$s out of this wardrobe. You have no clothes there.</string>
+    <string name="prediction_remove_yes">Yes, remove</string>
+    <string name="prediction_no">No</string>
+
+    <!-- Messages with "Undo" -->
+    <string name="prediction_done_set">Size %1$s is set by you</string>
+    <string name="prediction_done_estimate">The estimate is used again</string>
+    <string name="prediction_done_moved">Moved to size %1$s</string>
+    <string name="prediction_done_removed">Size %1$s removed from the wardrobe</string>
+    <string name="prediction_undo">Undo</string>
+</resources>

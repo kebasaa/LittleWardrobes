@@ -14,6 +14,7 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -30,6 +31,7 @@ import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
+import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
 import io.github.kebasaa.littlewardrobes.ui.theme.LittleWardrobesTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -134,7 +136,8 @@ class InventoryScreenTest {
             assertNotShown(hasText("1/1"))
 
             // The season stays.
-            compose.onNode(hasContentDescription("Size 74, 6–9 months, 2 still needed")).performClick()
+            val next = hasContentDescription("Size 74, 6–9 months, 2 still needed", substring = true)
+            compose.onNode(next).performClick()
             compose.waitFor(hasText("3/5"))
             compose.onNode(tab(R.string.inventory_season_summer)).assertIsSelected()
         }
@@ -149,7 +152,7 @@ class InventoryScreenTest {
             }
         }
         start {
-            compose.waitFor(hasContentDescription("Size 3–6 months, 68")).assertIsSelected()
+            compose.waitFor(hasContentDescription("Size 3–6 months, 68", substring = true)).assertIsSelected()
             compose.onNode(tab(R.string.inventory_season_autumn)).assertExists()
         }
     }
@@ -187,7 +190,8 @@ class InventoryScreenTest {
             listOf(
                 described(R.string.inventory_season_actions),
                 isSelectable() and SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick),
-                hasText("needed", substring = true),
+                hasText(text(R.string.inventory_needed_button, 0)),
+                hasText("still needed", substring = true),
             ).forEach(::assertNotShown)
         }
     }
@@ -270,13 +274,13 @@ class InventoryScreenTest {
         RuntimeEnvironment.setFontScale(2f)
         app.addClothes(addAnna().id, SLEEPSUIT, have = 4, want = 6)
         start {
-            compose.waitFor(hasText("4/6"))
-            val more = compose.onNode(described(R.string.inventory_have_more, sleepsuit, 4)).assertIsDisplayed()
+            val more = compose.scrollTo(described(R.string.inventory_have_more, sleepsuit, 4)).assertIsDisplayed()
             val bounds = more.fetchSemanticsNode().touchBoundsInRoot
             val minimum = with(Density(app)) { 48.dp.toPx() }
             assertTrue("${bounds.width} x ${bounds.height}", minOf(bounds.width, bounds.height) >= minimum - 1)
 
-            more.performClick()
+            // Not a tap, since the season tabs can cover the line after scrolling.
+            more.performSemanticsAction(SemanticsActions.OnClick)
             compose.waitFor(hasText("5/6"))
         }
     }

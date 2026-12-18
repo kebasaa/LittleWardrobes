@@ -14,16 +14,18 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.toRoute
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
+import io.github.kebasaa.littlewardrobes.data.db.SizeOverrideEntity
 import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ClothingSizeDetails
 import io.github.kebasaa.littlewardrobes.data.repo.ClothingSizeRepository
+import io.github.kebasaa.littlewardrobes.data.repo.SizeRepository
 import io.github.kebasaa.littlewardrobes.data.repo.details
+import io.github.kebasaa.littlewardrobes.data.repo.isEndedBySizeFrom
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlot
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.common.dateProblem
 import io.github.kebasaa.littlewardrobes.ui.growth.SizeFormRoute
 import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
-import io.github.kebasaa.littlewardrobes.ui.inventory.startingSize
 import java.time.LocalDate
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.first
@@ -39,6 +41,7 @@ class SizeFormViewModel(
     private val savedState: SavedStateHandle,
     private val children: ChildRepository,
     private val sizes: ClothingSizeRepository,
+    private val sizeStatus: SizeRepository,
     private val slots: Deferred<SizeSlots>,
     private val today: () -> LocalDate = { LocalDate.now() },
 ) : ViewModel() {
@@ -57,9 +60,17 @@ class SizeFormViewModel(
     private data class Draft(val form: ClothingSizeDetails, val original: ClothingSizeDetails?)
 
     /** What the form shows. [size] is the one chosen out of [slots]. */
-    data class State(val child: ChildEntity, val slots: List<SizeSlot>, val size: SizeSlot, val date: LocalDate)
+    data class State(
+        val child: ChildEntity,
+        val slots: List<SizeSlot>,
+        val size: SizeSlot,
+        val date: LocalDate,
+        /** The size "set by you" in the wardrobe that ends when this is saved, null for none. */
+        val endedSize: SizeSlot?,
+    )
 
-    private data class Loaded(val child: ChildEntity, val slots: SizeSlots)
+    /** [setSize] is the size "set by you" that counts now. */
+    private data class Loaded(val child: ChildEntity, val slots: SizeSlots, val setSize: SizeOverrideEntity?)
 
     private var draft: Draft? by mutableStateOf(
         savedState.get<String>(DRAFT)?.let { Json.decodeFromString<Draft>(it) },
@@ -72,10 +83,11 @@ class SizeFormViewModel(
     /** Null until everything has been read. Survives a rotation and the end of the process. */
     val state: State?
         get() {
-            val (child, slots) = loaded ?: return null
+            val (child, slots, setSize) = loaded ?: return null
             val form = draft?.form ?: return null
             val size = slots[form.sizeKey] ?: return null
-            return State(child, slots.all, size, form.date)
+            val ended = setSize?.takeIf { isNew && it.isEndedBySizeFrom(form.date) }
+            return State(child, slots.all, size, form.date, endedSize = ended?.let { slots[it.sizeKey] })
         }
 
     var result: Result? by mutableStateOf(null)
@@ -99,13 +111,13 @@ class SizeFormViewModel(
         if (draft == null) {
             draft = if (edited == null) {
                 // The size the wardrobe opens on now, so that the next larger one is right beside it.
-                val size = startingSize(slots, history.firstOrNull()?.sizeKey, child.birthDate, today())
+                val size = sizeStatus.startingSize(childId, today())
                 Draft(ClothingSizeDetails(today(), size.key), original = null)
             } else {
                 Draft(edited.details, original = edited.details)
             }
         }
-        loaded = Loaded(child, slots)
+        loaded = Loaded(child, slots, sizeStatus.currentOverride(childId).first())
     }
 
     fun changeDate(date: LocalDate) = edit { it.copy(date = date) }
@@ -157,6 +169,7 @@ class SizeFormViewModel(
                     savedState = savedState,
                     children = container.children,
                     sizes = container.clothingSizes,
+                    sizeStatus = container.sizeStatus,
                     slots = container.sizeSlots,
                 )
             }

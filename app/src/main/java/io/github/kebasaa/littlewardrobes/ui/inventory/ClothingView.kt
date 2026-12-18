@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kebasaa.littlewardrobes.R
@@ -28,10 +29,14 @@ import io.github.kebasaa.littlewardrobes.ui.inventory.components.EmptyInventory
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryLineHandler
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryMenu
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.SeasonTabs
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.SizeMarks
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.SizeSelector
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.inventoryCategories
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.labelRes
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.sizeLabel
+import io.github.kebasaa.littlewardrobes.ui.prediction.SizeMessages
+import io.github.kebasaa.littlewardrobes.ui.prediction.SizeStatusSection
+import io.github.kebasaa.littlewardrobes.ui.prediction.SizeStatusViewModel
 import kotlinx.coroutines.launch
 
 /** The position of the season tabs in the list, after the header, the size status and the sizes. */
@@ -39,10 +44,10 @@ private const val SEASONS_INDEX = 3
 
 /**
  * The clothing of a child by size, season and category (NAV-05): all on one screen, counts change
- * with one tap. The season tabs stay in view while the lines scroll.
+ * with one tap. Above the sizes it says which one the child wears now and which comes next. The
+ * season tabs stay in view while the lines scroll.
  *
- * @param header above the sizes.
- * @param sizeStatus the place for the size status card of WP-6.2.
+ * @param header at the top.
  */
 @Composable
 internal fun ClothingView(
@@ -50,14 +55,25 @@ internal fun ClothingView(
     links: InventoryLinks,
     header: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    sizeStatus: @Composable () -> Unit = {},
     viewModel: ClothingViewModel = viewModel(
         key = "clothing-$childId",
         factory = ClothingViewModel.factory(childId),
     ),
+    statusViewModel: SizeStatusViewModel = viewModel(
+        key = "size-status-$childId",
+        factory = SizeStatusViewModel.factory(childId),
+    ),
 ) {
+    LifecycleResumeEffect(viewModel, statusViewModel) {
+        viewModel.onOpened()
+        statusViewModel.onOpened()
+        onPauseOrDispose {}
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val sizeStatus by statusViewModel.state.collectAsStateWithLifecycle()
+    // Both together: a card that came later would move the clothes away from under the finger.
     val (overview, lines) = state ?: return
+    val shownStatus = sizeStatus ?: return
     val size = overview.size
     val season = overview.season
     var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -81,7 +97,16 @@ internal fun ClothingView(
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "header") { header() }
-            item(key = "status") { sizeStatus() }
+            item(key = "status") {
+                SizeStatusSection(
+                    state = shownStatus,
+                    sizes = overview.sizes.map { it.slot },
+                    system = overview.sizeSystem,
+                    viewModel = statusViewModel,
+                    onStillNeeded = { links.onStillNeeded(StillNeededRoute(childId)) },
+                    onSizeChanged = viewModel::onOpened,
+                )
+            }
             item(key = "sizes") {
                 SizeSelector(
                     sizes = overview.sizes,
@@ -89,6 +114,7 @@ internal fun ClothingView(
                     system = overview.sizeSystem,
                     onSelect = viewModel::selectSize,
                     modifier = Modifier.padding(vertical = 4.dp),
+                    marks = shownStatus.status?.let { SizeMarks(it.current.key, it.next?.key, it.isSetByParents) },
                     actions = { links.sizeActions(childId, it.key) },
                 )
             }
@@ -145,5 +171,13 @@ internal fun ClothingView(
                     .padding(16.dp),
             )
         }
+        SizeMessages(
+            viewModel = statusViewModel,
+            system = overview.sizeSystem,
+            // Above the button.
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = if (onAddItems == null) 0.dp else 80.dp),
+        )
     }
 }

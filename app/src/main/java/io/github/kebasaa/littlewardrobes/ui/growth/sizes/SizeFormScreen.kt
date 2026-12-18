@@ -27,6 +27,7 @@ import io.github.kebasaa.littlewardrobes.ui.common.DateField
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.SizeOption
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.SizeSelector
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.sizeLabel
 
 /**
  * Records the size a child wears, or corrects a record (GRO-06). The sizes are those of the
@@ -88,6 +89,16 @@ fun SizeFormScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
             )
+            state.endedSize?.let { ended ->
+                Text(
+                    text = stringResource(
+                        R.string.prediction_set_ends,
+                        sizeLabel(ended, state.child.sizeSystem).primary,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                )
+            }
             Button(
                 onClick = viewModel::save,
                 modifier = Modifier

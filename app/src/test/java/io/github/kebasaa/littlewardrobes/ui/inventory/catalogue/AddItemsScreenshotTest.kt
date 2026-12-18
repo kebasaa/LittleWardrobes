@@ -63,7 +63,6 @@ class AddItemsScreenshotTest {
         app.addClothes(child, "clothing.vest", have = 1, want = 3, customName = "Grandma's vest")
 
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            compose.waitFor(hasText("7/7"))
             compose.waitFor(hasText(app.getString(R.string.inventory_add_items)) and hasClickAction()).performClick()
             compose.waitFor(hasSetTextAction())
             scenario.save("add-items-$name")

@@ -232,7 +232,7 @@ class GrowthScreenTest {
     @Test
     fun aNewSizeReachesTheWardrobe() {
         val anna = app.addChild("Anna").id
-        app.addSize(anna, day, "eu68")
+        app.addSize(anna, LocalDate.now(), "eu68")
         start {
             compose.waitFor(hasText(text(R.string.inventory_size_heading, "68", "3–6 months"))).assertIsDisplayed()
             compose.onNode(button(R.string.growth_size_new)).performClick()
@@ -249,17 +249,25 @@ class GrowthScreenTest {
         }
     }
 
-    /** Also if the parents looked at another size in the wardrobe before. */
+    /** Also if the parents looked at another size in the wardrobe before, but not while they do. */
     @Test
-    fun aNewSizeWinsOverAnEarlierTapInTheWardrobe() {
+    fun aNewSizeWinsOverAnEarlierTapWhenTheWardrobeIsOpenedAgain() {
         val anna = app.addChild("Anna").id
-        app.addSize(anna, day, "eu68")
+        app.addSize(anna, LocalDate.now(), "eu68")
         start {
             compose.waitForWardrobe().performClick()
-            compose.waitFor(size("62", "1–3 months")).performClick()
-            compose.waitFor(size("62", "1–3 months") and isSelected())
+            compose.waitFor(size("80", "9–12 months")).performClick()
+            compose.waitFor(size("80", "9–12 months") and isSelected())
 
-            app.addSize(anna, day.plusMonths(2), "eu74")
+            // As from the other phone. The card knows it at once, the clothes shown stay.
+            app.addSize(anna, LocalDate.now(), "eu74")
+            compose.waitFor(hasText(text(R.string.prediction_now, "74"), substring = true)).assertIsDisplayed()
+            compose.waitForIdle()
+            compose.onNode(size("80", "9–12 months") and isSelected()).assertExists()
+
+            compose.onNode(button(R.string.nav_growth)).performClick()
+            compose.waitFor(hasText(text(R.string.growth_size)))
+            compose.waitForWardrobe().performClick()
             compose.waitFor(size("74", "6–9 months") and isSelected()).assertIsDisplayed()
         }
     }
@@ -284,5 +292,6 @@ class GrowthScreenTest {
     }
 
     private fun size(primary: String, secondary: String): SemanticsMatcher =
-        hasContentDescription(text(R.string.inventory_size_description, primary, secondary))
+        // In the wardrobe it also says what is needed and whether it is the size in use now.
+        hasContentDescription(text(R.string.inventory_size_description, primary, secondary), substring = true)
 }

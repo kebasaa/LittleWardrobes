@@ -9,7 +9,6 @@ import io.github.kebasaa.littlewardrobes.data.db.InventorySection
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
-import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,45 +18,18 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class ClothingOverviewTest {
     private val slots = SizeSlots.load(ApplicationProvider.getApplicationContext<Context>().assets)
-    private val today = LocalDate.of(2026, 12, 18)
-
-    private fun start(recordedSize: String? = null, birthDate: LocalDate? = null): String =
-        startingSize(slots, recordedSize, birthDate, today).key
-
-    @Test
-    fun startsWithTheRecordedSizeElseTheAge() {
-        val fiveMonths = LocalDate.of(2026, 7, 10)
-        assertEquals("eu74", start(recordedSize = "eu74", birthDate = fiveMonths))
-        assertEquals("eu68", start(birthDate = fiveMonths))
-        // From a newer version of the app.
-        assertEquals("eu68", start(recordedSize = "eu999", birthDate = fiveMonths))
-    }
-
-    @Test
-    fun anExpectedBabyStartsAsANewborn() {
-        assertEquals("eu56", start(birthDate = null))
-        assertEquals("eu56", start(birthDate = today))
-        assertEquals("eu56", start(birthDate = today.plusDays(1)))
-    }
-
-    @Test
-    fun aChildOlderThanTheLastSizeStartsWithIt() {
-        assertEquals("eu176", start(birthDate = LocalDate.of(2005, 1, 1)))
-    }
 
     private fun overview(
         child: ChildEntity = ChildEntity("child"),
         sections: List<InventorySection> = emptyList(),
-        chosenSize: String? = null,
+        sizeKey: String = "eu68",
         chosenSeason: Season = Season.YEAR_ROUND,
     ): ClothingOverview = clothingOverview(
         slots = slots,
         child = child,
-        recordedSize = "eu68",
         sections = sections,
-        chosenSize = chosenSize,
+        sizeKey = sizeKey,
         chosenSeason = chosenSeason,
-        today = today,
     )
 
     @Test
@@ -70,7 +42,7 @@ class ClothingOverviewTest {
         )
         val spring = listOf(InventorySection("eu68", Season.SPRING, lineCount = 1, missingCount = 0))
         assertEquals(three + Season.SPRING, overview(sections = spring).seasons.map { it.season })
-        assertEquals(three, overview(sections = spring, chosenSize = "eu74").seasons.map { it.season })
+        assertEquals(three, overview(sections = spring, sizeKey = "eu74").seasons.map { it.season })
     }
 
     @Test
@@ -79,7 +51,7 @@ class ClothingOverviewTest {
         assertEquals(Season.SPRING, overview(sections = spring, chosenSeason = Season.SPRING).season)
         assertEquals(
             Season.YEAR_ROUND,
-            overview(sections = spring, chosenSeason = Season.SPRING, chosenSize = "eu74").season,
+            overview(sections = spring, chosenSeason = Season.SPRING, sizeKey = "eu74").season,
         )
     }
 

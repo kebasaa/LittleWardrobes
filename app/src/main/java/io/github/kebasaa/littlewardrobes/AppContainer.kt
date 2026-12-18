@@ -15,9 +15,11 @@ import io.github.kebasaa.littlewardrobes.data.repo.CurrentProfileStore
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryRepository
 import io.github.kebasaa.littlewardrobes.data.repo.MeasurementRepository
 import io.github.kebasaa.littlewardrobes.data.repo.MilestoneRepository
+import io.github.kebasaa.littlewardrobes.data.repo.OutgrownAnswerStore
 import io.github.kebasaa.littlewardrobes.data.repo.PhotoReminderRepository
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
+import io.github.kebasaa.littlewardrobes.data.repo.SizeRepository
 import io.github.kebasaa.littlewardrobes.data.repo.TimelineEventRepository
 import io.github.kebasaa.littlewardrobes.data.repo.TimelineRepository
 import io.github.kebasaa.littlewardrobes.data.repo.base.LocalDevice
@@ -109,6 +111,11 @@ class AppContainer(context: Context) {
 
     /** The clothing sizes the parents recorded. */
     val clothingSizes: ClothingSizeRepository by lazy { ClothingSizeRepository(database, tables, writer) }
+
+    /** The size each child wears now and the next one: estimated, or set by the parents. */
+    val sizeStatus: SizeRepository by lazy {
+        SizeRepository(database, tables, writer, sizeSlots, growthReference, OutgrownAnswerStore.create(appContext))
+    }
 
     /** What the children reached, and the parents' own milestones. The built-in ones: [milestoneCatalogue]. */
     val milestones: MilestoneRepository by lazy { MilestoneRepository(database, tables, writer, mediaStore) }

@@ -1,5 +1,6 @@
 package io.github.kebasaa.littlewardrobes.ui.inventory.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,9 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.SizeSystem
@@ -39,11 +42,15 @@ import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlot
 /** A size to choose, with how many pieces are still needed in it. */
 data class SizeOption(val slot: SizeSlot, val missingCount: Int)
 
+/** The sizes that matter now, by their keys: the one in use and the next one to prepare (PRED-03). */
+data class SizeMarks(val current: String, val next: String?, val isSetByParents: Boolean)
+
 /**
  * All sizes in a row, smallest first, each with the child's own size system on top and the other
  * one below (SIZE-03). It starts with the selected size at the edge, so that this one and the next
  * larger ones are in view (PRED-03). A dot marks the sizes in which something is still needed.
  *
+ * @param marks the size in use now and the next one get a word below them.
  * @param actions what a long press on a size offers. Without any, a long press does nothing.
  */
 @Composable
@@ -53,6 +60,7 @@ fun SizeSelector(
     system: SizeSystem,
     onSelect: (SizeSlot) -> Unit,
     modifier: Modifier = Modifier,
+    marks: SizeMarks? = null,
     actions: (SizeSlot) -> List<InventoryAction> = { emptyList() },
 ) {
     val selectedIndex = sizes.indexOfFirst { it.slot.key == selected.key }.coerceAtLeast(0)
@@ -71,15 +79,51 @@ fun SizeSelector(
         modifier = modifier.selectableGroup(),
     ) {
         items(sizes, key = { it.slot.key }) { option ->
-            SizeTile(
-                option = option,
-                selected = option.slot.key == selected.key,
-                system = system,
-                onClick = { onSelect(option.slot) },
-                actions = actions(option.slot),
-            )
+            val mark = marks?.markOf(option.slot)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                SizeTile(
+                    option = option,
+                    selected = option.slot.key == selected.key,
+                    system = system,
+                    markDescription = mark?.let { stringResource(it.description) },
+                    onClick = { onSelect(option.slot) },
+                    actions = actions(option.slot),
+                )
+                // Below every size, so that the row keeps its height while it is scrolled.
+                if (marks != null) SizeCaption(mark)
+            }
         }
     }
+}
+
+private enum class SizeMark(
+    @param:StringRes val label: Int,
+    @param:StringRes val description: Int,
+    val isEstimate: Boolean,
+) {
+    NOW(R.string.prediction_mark_now, R.string.prediction_mark_now_description, isEstimate = true),
+    NOW_SET(R.string.prediction_mark_now, R.string.prediction_mark_now_set_description, isEstimate = false),
+    NEXT(R.string.prediction_mark_next, R.string.prediction_mark_next_description, isEstimate = true),
+}
+
+private fun SizeMarks.markOf(slot: SizeSlot): SizeMark? = when (slot.key) {
+    current -> if (isSetByParents) SizeMark.NOW_SET else SizeMark.NOW
+    next -> SizeMark.NEXT
+    else -> null
+}
+
+/** "Now" or "Next", in italics like every estimate. TalkBack reads it with the size. */
+@Composable
+private fun SizeCaption(mark: SizeMark?) {
+    Text(
+        text = mark?.let { stringResource(it.label) }.orEmpty(),
+        style = MaterialTheme.typography.labelSmall,
+        fontStyle = if (mark?.isEstimate == true) FontStyle.Italic else null,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .padding(top = 2.dp)
+            .clearAndSetSemantics {},
+    )
 }
 
 @Composable
@@ -87,6 +131,7 @@ private fun SizeTile(
     option: SizeOption,
     selected: Boolean,
     system: SizeSystem,
+    markDescription: String?,
     onClick: () -> Unit,
     actions: List<InventoryAction>,
 ) {
@@ -95,6 +140,7 @@ private fun SizeTile(
     val description = listOfNotNull(
         stringResource(R.string.inventory_size_description, label.primary, label.secondary),
         missingDescription(option.missingCount),
+        markDescription,
     ).joinToString(", ")
     val colors = MaterialTheme.colorScheme
     Box(
