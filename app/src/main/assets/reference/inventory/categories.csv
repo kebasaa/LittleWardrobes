@@ -1,0 +1,19 @@
+key,kind,name,illustration,sort_order
+clothing.bodysuits,CLOTHING,Bodysuits & vests,ill_category_bodysuits,10
+clothing.one_pieces,CLOTHING,One-pieces,ill_category_one_pieces,20
+clothing.tops,CLOTHING,Tops,ill_category_tops,30
+clothing.knitwear,CLOTHING,Knitwear & sweatshirts,ill_category_knitwear,40
+clothing.bottoms,CLOTHING,Bottoms,ill_category_bottoms,50
+clothing.dresses,CLOTHING,Dresses & skirts,ill_category_dresses,60
+clothing.sleepwear,CLOTHING,Sleepwear,ill_category_sleepwear,70
+clothing.outerwear,CLOTHING,Outerwear,ill_category_outerwear,80
+clothing.underwear,CLOTHING,Underwear,ill_category_underwear,90
+clothing.socks,CLOTHING,Socks & tights,ill_category_socks,100
+clothing.accessories,CLOTHING,Headwear & accessories,ill_category_accessories,110
+clothing.swimwear,CLOTHING,Swimwear,ill_category_swimwear,120
+essential.bath,ESSENTIAL,Bath time,ill_category_bath,130
+essential.sleep,ESSENTIAL,Bedtime and sleep,ill_category_sleep,140
+essential.play,ESSENTIAL,Playtime,ill_category_play,150
+essential.feeding,ESSENTIAL,Feeding,ill_category_feeding,160
+essential.outings,ESSENTIAL,Travel and outings,ill_category_outings,170
+essential.care,ESSENTIAL,Healthcare and hygiene,ill_category_care,180
