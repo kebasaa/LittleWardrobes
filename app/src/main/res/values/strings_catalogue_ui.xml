@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Choosing and customising items (WP-2.4). The names of the catalogue are in
+     strings_catalogue.xml, which alone may use the prefix catalogue_. -->
+<resources>
+    <!-- The list to choose from; its title is inventory_add_items -->
+    <string name="add_items_search">Search all items</string>
+    <string name="add_items_search_clear">Clear the search</string>
+    <!-- Where the items are added: %1$s is the child, %2$s the size, %3$s the season -->
+    <string name="add_items_place_clothing">%1$s · size %2$s · %3$s</string>
+    <string name="add_items_place_essentials">%1$s · essentials</string>
+    <!-- Also what is less typical for the size or age -->
+    <string name="add_items_show_all">Show all</string>
+    <string name="add_items_own">Own item</string>
+    <!-- Below a renamed item; %1$s is its name in the catalogue -->
+    <string name="add_items_standard_name">Standard name: %1$s</string>
+    <!-- Below an item that the search found by another name -->
+    <string name="add_items_other_name">Also called: %1$s</string>
+    <string name="add_items_nothing_found">Nothing found for “%1$s”</string>
+    <string name="add_items_own_from_search">Add it as your own item</string>
+    <!-- Button with three dots, read out by TalkBack; %1$s is an item -->
+    <string name="add_items_actions">Actions for %1$s</string>
+
+    <!-- The form for an own item -->
+    <string name="own_item_title">Your own item</string>
+    <string name="own_item_name">Name</string>
+    <string name="own_item_name_missing">Please enter a name</string>
+    <string name="own_item_category">Category</string>
+    <string name="own_item_category_choose">Choose a category</string>
+    <string name="own_item_category_missing">Please choose a category</string>
+    <string name="own_item_category_new">New category</string>
+    <string name="own_item_category_name">Name of the new category</string>
+    <string name="own_item_picture">Picture</string>
+    <!-- Read out by TalkBack; the other pictures have the name of their item -->
+    <string name="own_item_picture_neutral">Neutral label</string>
+    <string name="own_item_add">Add item</string>
+
+    <!-- Actions on an item or a category -->
+    <string name="customise_rename">Rename…</string>
+    <string name="customise_note_add">Add a note…</string>
+    <string name="customise_note_edit">Edit the note…</string>
+    <string name="customise_remove">Remove</string>
+    <string name="customise_remove_all_sizes">Remove from all sizes</string>
+
+    <!-- The dialogs -->
+    <string name="customise_rename_title">Rename</string>
+    <string name="customise_name">Name</string>
+    <string name="customise_rename_hint">Only for this child</string>
+    <string name="customise_reset_name">Reset to the standard name</string>
+    <!-- %1$s is the name in the catalogue -->
+    <string name="customise_reset_name_to">Reset to the standard name: %1$s</string>
+    <string name="customise_note">Note</string>
+    <string name="customise_note_all_sizes">Shown with this category in all sizes</string>
+    <string name="customise_save">Save</string>
+    <string name="customise_cancel">Cancel</string>
+    <!-- %1$s is an item or a category -->
+    <string name="customise_remove_title">Remove %1$s?</string>
+    <string name="customise_remove_text">It is in other sizes or seasons too.</string>
+    <string name="customise_remove_here">Only from this size and season</string>
+    <string name="customise_remove_everywhere">From all sizes and seasons</string>
+
+    <!-- After removing; %1$s is an item or a category -->
+    <string name="customise_removed">%1$s removed</string>
+    <string name="customise_undo">Undo</string>
+</resources>

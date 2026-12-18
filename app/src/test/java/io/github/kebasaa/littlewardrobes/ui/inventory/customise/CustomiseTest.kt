@@ -1,0 +1,191 @@
+package io.github.kebasaa.littlewardrobes.ui.inventory.customise
+
+import androidx.annotation.StringRes
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
+import io.github.kebasaa.littlewardrobes.MainActivity
+import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.repo.InventoryPlace
+import io.github.kebasaa.littlewardrobes.data.repo.ItemCategory
+import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
+import io.github.kebasaa.littlewardrobes.reference.inventory.Season
+import io.github.kebasaa.littlewardrobes.ui.children.addChild
+import io.github.kebasaa.littlewardrobes.ui.children.waitFor
+import io.github.kebasaa.littlewardrobes.ui.inventory.addClothes
+import io.github.kebasaa.littlewardrobes.ui.inventory.recordSize
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+private const val SLEEPSUIT_KEY = "clothing.sleepsuit_footed"
+private const val SLEEPSUIT = "Sleepsuit (footed)"
+
+/** Renaming, notes and removing in the wardrobe. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h891dp-xhdpi")
+class CustomiseTest {
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    private val app: LittleWardrobesApp = ApplicationProvider.getApplicationContext()
+
+    private fun text(@StringRes id: Int, vararg args: Any): String = app.getString(id, *args)
+
+    private fun addAnna(): String = app.addChild("Anna").id.also { app.recordSize(it, "eu68") }
+
+    private fun sizes(childId: String): List<String?> = runBlocking {
+        app.container.inventory.lines(childId, InventoryKind.CLOTHING).first().map { it.line.sizeKey }
+    }
+
+    private fun start(test: () -> Unit) {
+        ActivityScenario.launch(MainActivity::class.java).use { test() }
+    }
+
+    private fun assertNotShown(matcher: SemanticsMatcher) {
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodes(matcher).fetchSemanticsNodes().size)
+    }
+
+    private fun tap(@StringRes label: Int, vararg args: Any) {
+        compose.waitFor(hasText(text(label, *args))).performClick()
+    }
+
+    private fun openCategoryMenu(name: String) {
+        compose.waitFor(hasContentDescription(text(R.string.inventory_category_actions, name))).performClick()
+    }
+
+    @Test
+    fun anItemIsRenamedAndGetsItsStandardNameBack() {
+        app.addClothes(addAnna(), SLEEPSUIT_KEY, have = 4, want = 6)
+        start {
+            compose.waitFor(hasText("4/6")).performClick()
+            tap(R.string.customise_rename)
+            assertNotShown(hasText(text(R.string.customise_reset_name_to, SLEEPSUIT)))
+            compose.waitFor(hasSetTextAction()).performTextReplacement("Night suit")
+            tap(R.string.customise_save)
+            compose.waitFor(hasText("Night suit")).assertIsDisplayed()
+            assertNotShown(hasText(SLEEPSUIT))
+
+            tap(R.string.customise_rename)
+            tap(R.string.customise_reset_name_to, SLEEPSUIT)
+            compose.waitFor(hasText(SLEEPSUIT)).assertIsDisplayed()
+            assertNotShown(hasText("Night suit"))
+        }
+    }
+
+    @Test
+    fun anOwnItemCannotGoWithoutAName() {
+        val anna = addAnna()
+        runBlocking {
+            app.container.catalogue.createItem(
+                childId = anna,
+                name = "Cape",
+                category = ItemCategory.New("Dressing up"),
+                illustration = "ill_custom",
+                place = InventoryPlace("eu68", Season.YEAR_ROUND),
+            )
+        }
+        start {
+            compose.waitFor(hasText("0/0")).performClick()
+            tap(R.string.customise_rename)
+            compose.waitFor(hasSetTextAction()).performTextReplacement(" ")
+            compose.onNode(hasText(text(R.string.customise_save))).assertIsNotEnabled()
+            assertNotShown(hasText(text(R.string.customise_reset_name)))
+        }
+    }
+
+    @Test
+    fun notesAreShownOnTheLineAndTheCategory() {
+        app.addClothes(addAnna(), SLEEPSUIT_KEY, have = 4, want = 6)
+        start {
+            compose.waitFor(hasText("4/6")).performClick()
+            tap(R.string.customise_note_add)
+            compose.waitFor(hasSetTextAction()).performTextReplacement("with grips")
+            tap(R.string.customise_save)
+            compose.waitFor(hasText("with grips")).assertIsDisplayed()
+            compose.onNode(hasText(text(R.string.customise_note_edit))).assertIsDisplayed()
+
+            openCategoryMenu("One-pieces")
+            tap(R.string.customise_note_add)
+            compose.waitFor(hasSetTextAction()).performTextReplacement("zips, please")
+            tap(R.string.customise_save)
+            compose.waitFor(hasText("zips, please")).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun aLineIsRemovedWithoutAskingAndComesBackWithUndo() {
+        val anna = addAnna()
+        app.addClothes(anna, SLEEPSUIT_KEY, have = 4, want = 6, note = "with grips")
+        start {
+            compose.waitFor(hasText("4/6")).performClick()
+            tap(R.string.customise_remove)
+            compose.waitFor(hasText(text(R.string.customise_removed, SLEEPSUIT))).assertIsDisplayed()
+            assertNotShown(hasText("4/6"))
+            assertEquals(emptyList<String?>(), sizes(anna))
+
+            tap(R.string.customise_undo)
+            compose.waitFor(hasText("4/6")).assertIsDisplayed()
+            compose.onNode(hasText("with grips")).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun withOtherSizesItAsksFromWhereToRemove() {
+        val anna = addAnna()
+        app.addClothes(anna, SLEEPSUIT_KEY, have = 4, want = 6)
+        app.addClothes(anna, SLEEPSUIT_KEY, have = 1, want = 1, sizeKey = "eu74")
+        app.addClothes(anna, "clothing.pramsuit", have = 0, want = 2)
+        start {
+            compose.waitFor(hasText("4/6")).performClick()
+            tap(R.string.customise_remove)
+            tap(R.string.customise_remove_here)
+            compose.waitFor(hasText(text(R.string.customise_undo)))
+            assertNotShown(hasText("4/6"))
+            assertEquals(listOf("eu68", "eu74"), sizes(anna).sortedBy { it })
+
+            openCategoryMenu("One-pieces")
+            tap(R.string.customise_remove)
+            tap(R.string.customise_remove_everywhere)
+            compose.waitFor(hasText(text(R.string.customise_removed, "One-pieces")))
+            assertNotShown(hasText("0/2"))
+            assertEquals(emptyList<String?>(), sizes(anna))
+
+            // Only the last removal is undone.
+            tap(R.string.customise_undo)
+            compose.waitFor(hasText("0/2"))
+            assertEquals(listOf("eu68", "eu74"), sizes(anna).sortedBy { it })
+            assertNotShown(hasText("4/6"))
+        }
+    }
+
+    @Test
+    fun theLastLineOfStillNeededCanBeBroughtBack() {
+        app.addClothes(addAnna(), SLEEPSUIT_KEY, have = 4, want = 6)
+        start {
+            tap(R.string.inventory_needed_button, 2)
+            compose.waitFor(hasText(text(R.string.inventory_needed_title)))
+            compose.waitForIdle()
+            compose.waitFor(hasText("4/6")).performClick()
+            tap(R.string.customise_remove)
+            compose.waitFor(hasText(text(R.string.inventory_needed_none_title))).assertIsDisplayed()
+            tap(R.string.customise_undo)
+            compose.waitFor(hasText("4/6")).assertIsDisplayed()
+        }
+    }
+}

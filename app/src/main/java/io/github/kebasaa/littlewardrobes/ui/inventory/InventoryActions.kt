@@ -1,12 +1,15 @@
 package io.github.kebasaa.littlewardrobes.ui.inventory
 
+import androidx.annotation.StringRes
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.InventoryLineDetails
+import io.github.kebasaa.littlewardrobes.data.repo.place
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryAction
+import io.github.kebasaa.littlewardrobes.ui.inventory.customise.category
+import io.github.kebasaa.littlewardrobes.ui.inventory.customise.item
 
 // What the menus of the inventory offer. While a list is empty, its menu is not shown at all.
-// WP-2.4 adds renaming, notes and removing to lineActions and categoryActions.
 
 /** A long press on a size. */
 internal fun InventoryLinks.sizeActions(childId: String, sizeKey: String): List<InventoryAction> =
@@ -29,6 +32,8 @@ internal fun InventoryLinks.seasonActions(childId: String, sizeKey: String, seas
 /** The menu of a category. [line] is any line in it: clothing gives its size and season too. */
 internal fun InventoryLinks.categoryActions(line: InventoryLineDetails): List<InventoryAction> =
     listOfNotNull(
+        customise?.let { InventoryAction(R.string.customise_rename) { it.askName(line.category) } },
+        customise?.let { InventoryAction(noteLabel(line.categoryNote)) { it.askCategoryNote(line) } },
         onTransfer?.let { open ->
             InventoryAction(R.string.inventory_transfer) {
                 open(
@@ -41,14 +46,22 @@ internal fun InventoryLinks.categoryActions(line: InventoryLineDetails): List<In
                 )
             }
         },
+        customise?.let { InventoryAction(R.string.customise_remove) { it.remove(line.category, line.line.place) } },
     )
 
 /** Shown below an open line. */
 internal fun InventoryLinks.lineActions(line: InventoryLineDetails): List<InventoryAction> =
     listOfNotNull(
+        customise?.let { InventoryAction(R.string.customise_rename) { it.askName(line.item) } },
+        customise?.let { InventoryAction(noteLabel(line.line.note)) { it.askLineNote(line) } },
         onTransfer?.let { open ->
             InventoryAction(R.string.inventory_transfer) {
                 open(TransferRoute(fromChildId = line.line.childId, lineId = line.line.id))
             }
         },
+        customise?.let { InventoryAction(R.string.customise_remove) { it.remove(line.item, line.line.place) } },
     )
+
+@StringRes
+private fun noteLabel(note: String?): Int =
+    if (note.isNullOrBlank()) R.string.customise_note_add else R.string.customise_note_edit

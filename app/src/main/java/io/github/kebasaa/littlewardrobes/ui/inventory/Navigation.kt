@@ -5,6 +5,8 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import io.github.kebasaa.littlewardrobes.ui.inventory.catalogue.catalogueGraph
+import io.github.kebasaa.littlewardrobes.ui.inventory.customise.CustomiseViewModel
 import io.github.kebasaa.littlewardrobes.ui.navigation.WardrobeRoute
 import kotlinx.serialization.Serializable
 
@@ -12,18 +14,18 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class StillNeededRoute(val childId: String)
 
-// The next two screens belong to later work packages, but the wardrobe leads to them. As in
-// ui/navigation/Destinations.kt, the feature registers the composable for the route in its own
-// graph. As soon as it does, the buttons that open it appear by themselves (InventoryLinks).
-
 /**
- * The catalogue to choose items from (WP-2.4). For clothing with the size and season that are
- * open, for essentials without either.
+ * The catalogue to choose items from (ui/inventory/catalogue). For clothing with the size and
+ * season that are open, for essentials without either.
  *
  * @param season the name of a `Season`.
  */
 @Serializable
 data class AddItemsRoute(val childId: String, val sizeKey: String? = null, val season: String? = null)
+
+// The next screen belongs to a later work package, but the wardrobe leads to it. As in
+// ui/navigation/Destinations.kt, the feature registers the composable for the route in its own
+// graph. As soon as it does, the buttons that open it appear by themselves (InventoryLinks).
 
 /**
  * Copying or moving to another child (WP-7.1), with the selection to start from: everything that
@@ -43,12 +45,20 @@ data class TransferRoute(
 /**
  * Where the inventory leads. [onAddItems] and [onTransfer] are null while those screens do not
  * exist, and nothing on the screen refers to them then.
+ *
+ * @param customise opens the dialogs to rename, note and remove. Only the screens themselves set it,
+ *   with [customisedBy].
  */
 class InventoryLinks(
     val onStillNeeded: (StillNeededRoute) -> Unit,
     val onAddItems: ((AddItemsRoute) -> Unit)? = null,
     val onTransfer: ((TransferRoute) -> Unit)? = null,
-)
+    internal val customise: CustomiseViewModel? = null,
+) {
+    /** The same links on a screen inside `CustomiseHost`, which shows the dialogs. */
+    internal fun customisedBy(customise: CustomiseViewModel): InventoryLinks =
+        InventoryLinks(onStillNeeded, onAddItems, onTransfer, customise)
+}
 
 /** The links of [InventoryScreen] and [StillNeededScreen], wherever they are shown (also WP-5.5). */
 fun inventoryLinks(navController: NavController): InventoryLinks {
@@ -73,4 +83,5 @@ fun NavGraphBuilder.inventoryGraph(navController: NavController) {
             onBack = { navController.navigateUp() },
         )
     }
+    catalogueGraph(navController)
 }

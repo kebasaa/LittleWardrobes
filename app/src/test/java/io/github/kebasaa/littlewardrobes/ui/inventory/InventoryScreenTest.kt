@@ -177,12 +177,14 @@ class InventoryScreenTest {
     }
 
     @Test
-    fun anEmptyWardrobeSaysWhatBelongsThereWithoutDeadButtons() {
+    fun anEmptyWardrobeSaysWhatBelongsThereAndOffersToAddIt() {
         addAnna()
         start {
             compose.waitFor(hasText(text(R.string.inventory_empty_title))).assertIsDisplayed()
+            // Once, not also as the floating button.
+            compose.onNode(hasText(text(R.string.inventory_add_items))).assertIsDisplayed()
+            // Nothing of what is not there yet (WP-7.1).
             listOf(
-                hasText(text(R.string.inventory_add_items)),
                 described(R.string.inventory_season_actions),
                 isSelectable() and SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick),
                 hasText("needed", substring = true),
@@ -219,7 +221,7 @@ class InventoryScreenTest {
         }
     }
 
-    /** As WP-5.5 opens it, with the screens of WP-2.4 and WP-7.1 in place. */
+    /** As WP-5.5 opens it, with the screen of WP-7.1 in place. */
     @Test
     fun anExpectedBabyHasAWardrobeAndTheEntryPointsCarryTheSelection() {
         val baby = runBlocking {

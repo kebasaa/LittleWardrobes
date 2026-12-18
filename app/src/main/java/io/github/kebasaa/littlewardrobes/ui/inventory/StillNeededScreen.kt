@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,6 +54,7 @@ import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryLineHa
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.inventoryLines
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.labelRes
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.sizeLabel
+import io.github.kebasaa.littlewardrobes.ui.inventory.customise.CustomiseHost
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -143,37 +145,41 @@ fun StillNeededScreen(
     var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
     SecondaryScreenScaffold(title = stringResource(R.string.inventory_needed_title), onBack = onBack) { padding ->
         val current = state ?: return@SecondaryScreenScaffold
-        if (current.groups.isEmpty()) {
-            NothingNeeded(Modifier.padding(padding))
-            return@SecondaryScreenScaffold
-        }
-        val handler = InventoryLineHandler(
-            expandedId = expandedId,
-            onToggle = { id -> expandedId = if (expandedId == id) null else id },
-            onChangeHave = viewModel::changeHave,
-            onChangeWant = viewModel::changeWant,
-            actions = { line -> links.lineActions(line) },
-        )
-        LazyColumn(
-            contentPadding = PaddingValues(bottom = 24.dp),
+        // Also around an empty list: removing its last line can still be undone.
+        CustomiseHost(
+            childId = childId,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-        ) {
-            item(key = "child") {
-                // The top bar of this screen does not show whose wardrobe it is.
-                Text(
-                    text = childLabel(LocalResources.current, current.child, current.childNumber, rememberToday()),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
+        ) { customise ->
+            if (current.groups.isEmpty()) {
+                NothingNeeded()
+                return@CustomiseHost
             }
-            current.groups.forEach { group ->
-                item(key = "${group.size.key}-${group.season}", contentType = "group") {
-                    GroupHeader(group, current.child.sizeSystem)
+            val ownLinks = remember(links, customise) { links.customisedBy(customise) }
+            val handler = InventoryLineHandler(
+                expandedId = expandedId,
+                onToggle = { id -> expandedId = if (expandedId == id) null else id },
+                onChangeHave = viewModel::changeHave,
+                onChangeWant = viewModel::changeWant,
+                actions = { line -> ownLinks.lineActions(line) },
+            )
+            LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.fillMaxSize()) {
+                item(key = "child") {
+                    // The top bar of this screen does not show whose wardrobe it is.
+                    Text(
+                        text = childLabel(LocalResources.current, current.child, current.childNumber, rememberToday()),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
                 }
-                inventoryLines(group.lines, handler)
+                current.groups.forEach { group ->
+                    item(key = "${group.size.key}-${group.season}", contentType = "group") {
+                        GroupHeader(group, current.child.sizeSystem)
+                    }
+                    inventoryLines(group.lines, handler)
+                }
             }
         }
     }
@@ -201,11 +207,11 @@ private fun GroupHeader(group: StillNeededGroup, system: SizeSystem) {
 }
 
 @Composable
-private fun NothingNeeded(modifier: Modifier) {
+private fun NothingNeeded() {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(32.dp),

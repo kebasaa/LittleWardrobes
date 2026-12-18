@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,6 +36,7 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.ui.common.PlaceholderScreen
+import io.github.kebasaa.littlewardrobes.ui.inventory.customise.CustomiseHost
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -76,33 +78,42 @@ fun InventoryScreen(childId: String, links: InventoryLinks, modifier: Modifier =
     // Stays when the parents switch to another child, unlike everything below.
     var kind by rememberSaveable { mutableStateOf(InventoryKind.CLOTHING) }
     key(childId) {
-        when (kind) {
-            InventoryKind.CLOTHING -> ClothingView(
-                childId = childId,
-                links = links,
-                modifier = modifier,
-                header = { missingCount ->
-                    InventoryHeader(
-                        kind = InventoryKind.CLOTHING,
-                        onKindChange = { kind = it },
-                        missingCount = missingCount,
-                        onStillNeeded = { links.onStillNeeded(StillNeededRoute(childId)) },
-                    )
-                },
-            )
-            // WP-2.5: the essentials view in place of the placeholder, with the same header.
-            InventoryKind.ESSENTIAL -> Column(modifier.fillMaxSize()) {
-                InventoryHeader(
-                    kind = InventoryKind.ESSENTIAL,
-                    onKindChange = { kind = it },
-                    missingCount = 0,
-                    onStillNeeded = {},
+        CustomiseHost(
+            childId = childId,
+            modifier = modifier.fillMaxSize(),
+            messagePadding = if (links.onAddItems == null) 0.dp else ADD_BUTTON_SPACE,
+        ) { customise ->
+            val ownLinks = remember(links, customise) { links.customisedBy(customise) }
+            when (kind) {
+                InventoryKind.CLOTHING -> ClothingView(
+                    childId = childId,
+                    links = ownLinks,
+                    header = { missingCount ->
+                        InventoryHeader(
+                            kind = InventoryKind.CLOTHING,
+                            onKindChange = { kind = it },
+                            missingCount = missingCount,
+                            onStillNeeded = { links.onStillNeeded(StillNeededRoute(childId)) },
+                        )
+                    },
                 )
-                PlaceholderScreen(title = stringResource(R.string.inventory_essentials))
+                // WP-2.5: the essentials view in place of the placeholder, with the same header.
+                InventoryKind.ESSENTIAL -> Column(Modifier.fillMaxSize()) {
+                    InventoryHeader(
+                        kind = InventoryKind.ESSENTIAL,
+                        onKindChange = { kind = it },
+                        missingCount = 0,
+                        onStillNeeded = {},
+                    )
+                    PlaceholderScreen(title = stringResource(R.string.inventory_essentials))
+                }
             }
         }
     }
 }
+
+/** The height of the floating "Add items" button with its margin. */
+private val ADD_BUTTON_SPACE = 80.dp
 
 /**
  * The Clothing | Essentials switch, and the way to the "still needed" view with the number of

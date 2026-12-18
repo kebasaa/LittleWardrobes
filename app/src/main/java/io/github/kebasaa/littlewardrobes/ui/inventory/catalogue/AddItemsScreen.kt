@@ -1,0 +1,339 @@
+package io.github.kebasaa.littlewardrobes.ui.inventory.catalogue
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.repo.InventoryPlace
+import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
+import io.github.kebasaa.littlewardrobes.ui.children.childLabel
+import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
+import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.CategoryHeader
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryAction
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryMenu
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.ItemIllustration
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.labelRes
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.rememberCatalogueNames
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.sizeLabel
+import io.github.kebasaa.littlewardrobes.ui.inventory.customise.CustomiseHost
+import io.github.kebasaa.littlewardrobes.ui.inventory.customise.CustomiseViewModel
+import io.github.kebasaa.littlewardrobes.ui.inventory.customise.Subject
+import kotlinx.coroutines.launch
+
+/**
+ * The catalogue to choose from (INV-03, INV-04): one tap adds an item to [place] or takes it away
+ * again, and the ticks show what is there already. It starts with what is typical for the size or,
+ * for essentials, for the child's age.
+ *
+ * @param onOwnItem opens the form for an own item, with the name that was searched for.
+ */
+@Composable
+fun AddItemsScreen(
+    childId: String,
+    place: InventoryPlace,
+    onOwnItem: (name: String) -> Unit,
+    onBack: () -> Unit,
+    viewModel: AddItemsViewModel = viewModel(factory = AddItemsViewModel.factory(childId, place)),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    var query by rememberSaveable { mutableStateOf("") }
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+
+    SecondaryScreenScaffold(title = stringResource(R.string.inventory_add_items), onBack = onBack) { padding ->
+        val current = state ?: return@SecondaryScreenScaffold
+        val catalogueNames = rememberCatalogueNames()
+        val names = remember(catalogueNames) { ChoiceNames(catalogueNames) }
+        val isSearching = query.isNotBlank()
+        val shown = remember(current, names, query, showAll) {
+            if (isSearching) {
+                names.search(current.choices, query)
+            } else {
+                current.choices.suggested(showAll, always = current.shownIds)
+            }
+        }
+        CustomiseHost(
+            childId = childId,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePadding(),
+        ) { customise ->
+            Column {
+                SearchField(
+                    query = query,
+                    onChange = {
+                        query = it
+                        // The best start for the new results, however far down the list was before.
+                        scope.launch { listState.scrollToItem(0) }
+                    },
+                )
+                LazyColumn(
+                    state = listState,
+                    contentPadding = PaddingValues(bottom = 24.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    item(key = "top") {
+                        ListTop(
+                            place = placeText(current, place),
+                            showAll = showAll,
+                            onShowAllChange = { showAll = it },
+                            onOwnItem = { onOwnItem("") },
+                            isSearching = isSearching,
+                        )
+                    }
+                    if (isSearching && shown.isEmpty()) {
+                        item(key = "nothing") {
+                            NothingFound(query.trim(), onOwnItem = { onOwnItem(query.trim()) })
+                        }
+                    }
+                    shown.forEach { category ->
+                        item(key = "category-${category.id}", contentType = "category") {
+                            val name = names.nameOf(category)
+                            CategoryHeader(
+                                name = name,
+                                actions = if (category.builtIn == null) {
+                                    ownActions(category.subject, place.kind, customise)
+                                } else {
+                                    emptyList()
+                                },
+                            )
+                        }
+                        items(category.items, key = { it.id }, contentType = { "item" }) { item ->
+                            ItemChoiceRow(
+                                item = item,
+                                name = names.nameOf(item),
+                                detail = detailOf(item, names, query),
+                                onSelect = { isSelected ->
+                                    if (isSelected) viewModel.add(item) else customise.removeFrom(item.subject, place)
+                                },
+                                actions = if (item.builtIn == null) {
+                                    ownActions(item.subject, place.kind, customise)
+                                } else {
+                                    emptyList()
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchField(query: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onChange,
+        placeholder = { Text(stringResource(R.string.add_items_search)) },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+        trailingIcon = if (query.isEmpty()) {
+            null
+        } else {
+            {
+                IconButton(onClick = { onChange("") }) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_media_close),
+                        contentDescription = stringResource(R.string.add_items_search_clear),
+                    )
+                }
+            }
+        },
+        singleLine = true,
+        // The results change while typing; "Done" only closes the keyboard.
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    )
+}
+
+/** Where the items go, and what else there is. A search covers everything, without "Show all". */
+@Composable
+private fun ListTop(
+    place: String,
+    showAll: Boolean,
+    onShowAllChange: (Boolean) -> Unit,
+    onOwnItem: () -> Unit,
+    isSearching: Boolean,
+) {
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Text(
+            text = place,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = 4.dp),
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!isSearching) {
+                FilterChip(
+                    selected = showAll,
+                    onClick = { onShowAllChange(!showAll) },
+                    label = { Text(stringResource(R.string.add_items_show_all)) },
+                    leadingIcon = if (showAll) ({ ChipIcon(R.drawable.ic_check) }) else null,
+                )
+            }
+            AssistChip(
+                onClick = onOwnItem,
+                label = { Text(stringResource(R.string.add_items_own)) },
+                leadingIcon = { ChipIcon(R.drawable.ic_add) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChipIcon(@DrawableRes icon: Int) {
+    Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
+}
+
+/** "Anna · size 68 · Winter", since the top bar of this screen does not show the child. */
+@Composable
+private fun placeText(state: AddItemsState, place: InventoryPlace): String {
+    val child = childLabel(LocalResources.current, state.child, state.childNumber, rememberToday())
+    return if (state.size == null || place.season == null) {
+        stringResource(R.string.add_items_place_essentials, child)
+    } else {
+        stringResource(
+            R.string.add_items_place_clothing,
+            child,
+            sizeLabel(state.size, state.child.sizeSystem).primary,
+            stringResource(place.season.labelRes),
+        )
+    }
+}
+
+/** The standard name of a renamed item, or the other name by which the search found it. */
+@Composable
+private fun detailOf(item: ItemChoice, names: ChoiceNames, query: String): String? {
+    val standardName = names.standardNameOf(item)
+    val otherName = names.matchedOtherName(item, query)
+    return when {
+        standardName != null -> stringResource(R.string.add_items_standard_name, standardName)
+        otherName != null -> stringResource(R.string.add_items_other_name, otherName)
+        else -> null
+    }
+}
+
+private val ItemChoice.subject: Subject
+    get() = Subject(Subject.Level.ITEM, id, customName, builtIn?.key)
+
+private val CategoryChoices.subject: Subject
+    get() = Subject(Subject.Level.CATEGORY, id, customName, builtIn?.key)
+
+/** Own items and categories are renamed and removed here too: without a line they are only here. */
+@Composable
+private fun ownActions(subject: Subject, kind: InventoryKind, customise: CustomiseViewModel): List<InventoryAction> =
+    remember(subject, kind, customise) {
+        listOf(
+            InventoryAction(R.string.customise_rename) { customise.askName(subject) },
+            InventoryAction(
+                if (kind == InventoryKind.CLOTHING) R.string.customise_remove_all_sizes else R.string.customise_remove,
+            ) { customise.removeFrom(subject, place = null) },
+        )
+    }
+
+/** One item; the whole row is the check box, which TalkBack reads out as ticked or not. */
+@Composable
+private fun ItemChoiceRow(
+    item: ItemChoice,
+    name: String,
+    detail: String?,
+    onSelect: (Boolean) -> Unit,
+    actions: List<InventoryAction>,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = item.isSelected, role = Role.Checkbox, onValueChange = onSelect)
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        ItemIllustration(item.illustration)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.bodyLarge)
+            if (detail != null) {
+                Text(
+                    text = detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        InventoryMenu(actions, stringResource(R.string.add_items_actions, name))
+        Spacer(Modifier.width(12.dp))
+        // The row handles the tap; the box only shows the state.
+        Checkbox(checked = item.isSelected, onCheckedChange = null)
+    }
+}
+
+@Composable
+private fun NothingFound(query: String, onOwnItem: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 32.dp, vertical = 40.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.add_items_nothing_found, query),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        Button(onClick = onOwnItem, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.add_items_own_from_search), textAlign = TextAlign.Center)
+        }
+    }
+}

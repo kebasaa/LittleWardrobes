@@ -8,6 +8,7 @@ import io.github.kebasaa.littlewardrobes.data.db.AppDatabase
 import io.github.kebasaa.littlewardrobes.data.db.DatabaseSyncStore
 import io.github.kebasaa.littlewardrobes.data.db.SyncedTables
 import io.github.kebasaa.littlewardrobes.data.media.MediaStore
+import io.github.kebasaa.littlewardrobes.data.repo.CatalogueRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.CurrentProfileStore
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryRepository
@@ -67,6 +68,9 @@ class AppContainer(context: Context) {
 
     /** What each child has and what is wanted. */
     val inventory: InventoryRepository by lazy { InventoryRepository(database, tables, writer) }
+
+    /** Choosing, naming, noting and removing items; the built-in ones are in [inventoryCatalogue]. */
+    val catalogue: CatalogueRepository by lazy { CatalogueRepository(database, tables, writer, inventory) }
 
     /** Photos and videos: importing, attaching to a record, finding the file. */
     val mediaStore: MediaStore by lazy { MediaStore.create(appContext, database.mediaAssetDao(), tables, writer) }
