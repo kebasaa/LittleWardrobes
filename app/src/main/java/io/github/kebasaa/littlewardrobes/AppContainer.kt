@@ -15,6 +15,8 @@ import io.github.kebasaa.littlewardrobes.data.repo.InventoryRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
 import io.github.kebasaa.littlewardrobes.data.repo.base.LocalDevice
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
+import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
+import io.github.kebasaa.littlewardrobes.reference.growth.GrowthReferenceLoader
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogue
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogueLoader
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
@@ -64,6 +66,11 @@ class AppContainer(context: Context) {
     /** The built-in categories and items; `await()` them. */
     val inventoryCatalogue: Deferred<InventoryCatalogue> by lazy {
         referenceScope.async { InventoryCatalogueLoader.load(appContext.assets, sizeSlots.await()) }
+    }
+
+    /** The WHO growth curves and the calculations with them; `await()` them. */
+    val growthReference: Deferred<GrowthReference> by lazy {
+        referenceScope.async { GrowthReferenceLoader.load(appContext.assets) }
     }
 
     /** What each child has and what is wanted. */
