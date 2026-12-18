@@ -304,16 +304,19 @@ class SizePredictorTest {
         )
     }
 
+    /** The user's decision of 2026-12-18: what the parents recorded last wins. */
     @Test
-    fun aSmallerRecordedSizeCountsOnlyAgainstAnOldMeasurement() {
-        fun predictOn(date: LocalDate) =
-            predict(boy.copy(heights = listOf(medianBoy), recordedSizes = listOf(DatedSize(date, "eu74"))), date)
-
-        // 90 and 91 days after the measurement, when the projected size is 80.
-        assertEquals("eu80", predictOn(LocalDate.of(2026, 2, 8)).currentSize)
-        val old = predictOn(LocalDate.of(2026, 2, 9))
-        assertEquals("eu74", old.currentSize)
-        assertEquals(upcoming("eu80", "2026-04-27"), old.next)
+    fun aSmallerSizeRecordedAfterTheMeasurementCounts() {
+        fun check(date: LocalDate, sizeKey: String, next: UpcomingSize) {
+            val child = boy.copy(heights = listOf(medianBoy), recordedSizes = listOf(DatedSize(date, sizeKey)))
+            val prediction = predict(child, date)
+            assertEquals(sizeKey, prediction.currentSize)
+            assertEquals(SizeBasis.RecordedSize(date, sizeKey), prediction.basis)
+            assertEquals(next, prediction.next)
+        }
+        // By the measurement it would be size 74 on the same day, and 80 three months later.
+        check(november, "eu68", upcoming("eu74", "2026-01-21"))
+        check(LocalDate.of(2026, 2, 9), "eu74", upcoming("eu80", "2026-04-27"))
     }
 
     @Test

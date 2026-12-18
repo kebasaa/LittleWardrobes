@@ -31,11 +31,9 @@ import java.time.LocalDate
  * At one year 0.5 SD is about 1.2 cm. **This blend and its constants are this app's own choice, not
  * a method of the WHO.**
  *
- * **Recorded sizes.** Without any height, the newest recorded size is used. With heights, it counts only
- * if it is not older than the newest height and does not agree with the size estimated from it:
- * - a larger size always counts;
- * - a smaller one only if the newest height is more than [THREE_MONTHS] days older or is the birth
- *   length. A recent measurement says more.
+ * **Recorded sizes.** Without any height, the newest recorded size is used. With heights, the newer of the
+ * two counts: a size recorded on the day of the newest height or later replaces the size estimated from
+ * it, whether it is larger or smaller. If both agree, the height stays, since it is more exact.
  *
  * A size gives no exact height. The estimate goes on from the height expected on that day (from the
  * heights, otherwise the median for the age), moved into the lower half of the size if it is not
@@ -123,20 +121,12 @@ class SizePredictor(private val slots: SizeSlots, private val growth: GrowthRefe
 
         val recordedAge = growthAgeInDays(birthDate, recorded.date) ?: 0
         val size = slots.indexOf(recorded.sizeKey)
-        if (byHeight != null && !outweighs(size, recordedAge, heights.first(), byHeight.outgrown)) return byHeight
+        if (byHeight != null) {
+            val isOlder = recordedAge < heights.first().ageDays
+            if (isOlder || byHeight.outgrown.sizeAt(recordedAge) == size) return byHeight
+        }
         val course = courseFromSize(size, recordedAge, byHeight?.course, sexes)
         return Estimate(SizeBasis.RecordedSize(recorded.date, recorded.sizeKey), outgrownAges(course), course)
-    }
-
-    /** Whether a recorded size counts more than the newest height, see "Recorded sizes" above. */
-    private fun outweighs(size: Int, recordedAge: Int, newest: Height, byHeight: OutgrownAges): Boolean {
-        if (recordedAge < newest.ageDays) return false
-        val estimated = byHeight.sizeAt(recordedAge)
-        return when {
-            size > estimated -> true
-            size < estimated -> newest.isBirthLength || recordedAge - newest.ageDays > THREE_MONTHS
-            else -> false
-        }
     }
 
     /** The ages at which the sizes after an override are outgrown, see "Override" above. */
