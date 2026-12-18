@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The typical ages of milestones (WP-4.3). The names and credits of the sources are in
+     strings_milestone_catalogue.xml, the disclaimer in strings_common.xml.
+     Rules for every text here, also in translations (REF-03, REF-05): it describes and never judges. No
+     "late", "delayed", "overdue", "missing", "normal" or "should". A median is never a target, and only the
+     comparison with a range says earlier, within or later. -->
+<resources>
+    <!-- In the form of a milestone -->
+    <string name="milestones_typical_title">Typical ages</string>
+
+    <!-- When this child did it; %1$s is one of the texts below, e.g. "9.5 months" -->
+    <string name="milestones_typical_your_child">Your child: %1$s</string>
+    <string name="milestones_typical_day_of_birth">on the day of birth</string>
+    <string name="milestones_typical_first_month">in the first month</string>
+    <plurals name="milestones_typical_about">
+        <item quantity="one">about %1$d month</item>
+        <item quantity="other">about %1$d months</item>
+    </plurals>
+    <!-- The form of "month" depends on %2$d -->
+    <plurals name="milestones_typical_between">
+        <item quantity="one">between %1$d and %2$d month</item>
+        <item quantity="other">between %1$d and %2$d months</item>
+    </plurals>
+
+    <!-- %1$s is a number with a decimal, e.g. "5.9" -->
+    <string name="milestones_typical_months">%1$s months</string>
+    <!-- "3.8 to 9.2 months" -->
+    <string name="milestones_typical_from_to">%1$s to %2$s months</string>
+
+    <!-- The range of a source, and the result -->
+    <string name="milestones_typical_earlier">Earlier than the typical range</string>
+    <string name="milestones_typical_earlier_or_within">Earlier than or within the typical range</string>
+    <string name="milestones_typical_within">Within the typical range</string>
+    <string name="milestones_typical_within_or_later">Within or later than the typical range</string>
+    <string name="milestones_typical_later">Later than the typical range</string>
+    <!-- Below one of the two with "or" -->
+    <string name="milestones_typical_fits_both">The approximate age fits both.</string>
+    <!-- Instead of a result -->
+    <string name="milestones_typical_unknown">The approximate age covers more than the typical range, so they are not compared.</string>
+    <!-- %1$d and %2$d are percentiles, %3$s is e.g. "3.8 to 9.2 months" -->
+    <string name="milestones_typical_range">Typical range (percentiles %1$d to %2$d): %3$s</string>
+    <!-- %1$s is an age -->
+    <string name="milestones_typical_median">Median, not a target: %1$s</string>
+
+    <!-- The other sources, which give no result. %1$d is a percentage, %2$s an age -->
+    <string name="milestones_typical_most_by">Most children (about %1$d\u00A0%%) do this by about %2$s.</string>
+    <string name="milestones_typical_half_by">Half of the children did this by about %1$s (median, not a target).</string>
+
+    <!-- Values for one sex only. %1$s is the name of a source, or a sentence about an age -->
+    <string name="milestones_typical_boys">Boys · %1$s</string>
+    <string name="milestones_typical_girls">Girls · %1$s</string>
+
+    <!-- Opens and closes the credits of the sources -->
+    <string name="milestones_typical_about_sources">About the sources</string>
+    <!-- The same, where the sources are not named otherwise; %1$s is one or more names -->
+    <string name="milestones_typical_sources">Sources: %1$s</string>
+
+    <!-- At the top of the Milestones tab, closed at first -->
+    <string name="milestones_typical_around">Around this age</string>
+    <string name="milestones_typical_around_intro">A few things many children learn around this age, in no particular order. Every child is different.</string>
+    <!-- %1$s is e.g. "3.8 to 9.2 months" -->
+    <string name="milestones_typical_around_range">Typical range: %1$s</string>
+</resources>
