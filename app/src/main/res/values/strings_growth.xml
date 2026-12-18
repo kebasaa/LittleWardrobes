@@ -75,7 +75,7 @@
     <string name="growth_size_form_edit">Clothing size</string>
     <string name="growth_size_choose">Size your child wears</string>
     <string name="growth_size_date">Worn since</string>
-    <string name="growth_size_hint">The wardrobe opens on the latest size you record. Earlier sizes stay in the history.</string>
+    <string name="growth_size_hint">The wardrobe goes by the newest height or clothing size you record. Earlier sizes stay in the history.</string>
     <string name="growth_size_remove">Remove size</string>
     <string name="growth_size_removed">Size removed</string>
 </resources>
