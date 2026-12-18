@@ -3,6 +3,7 @@ package io.github.kebasaa.littlewardrobes
 import android.content.Context
 import androidx.work.WorkManager
 import io.github.kebasaa.littlewardrobes.data.backup.system.GoogleBackupStore
+import io.github.kebasaa.littlewardrobes.data.repo.base.LocalDevice
 import io.github.kebasaa.littlewardrobes.ui.settings.appearance.AppearanceStore
 
 /**
@@ -13,6 +14,9 @@ import io.github.kebasaa.littlewardrobes.ui.settings.appearance.AppearanceStore
  */
 class AppContainer(context: Context) {
     private val appContext: Context = context.applicationContext
+
+    /** This device's ID and clock for synced changes (SyncedWriter). Never backed up. */
+    val localDevice: LocalDevice by lazy { LocalDevice.create(appContext) }
 
     /** Theme mode and dynamic colour (Settings > Appearance). */
     val appearanceStore: AppearanceStore = AppearanceStore.create(appContext)
