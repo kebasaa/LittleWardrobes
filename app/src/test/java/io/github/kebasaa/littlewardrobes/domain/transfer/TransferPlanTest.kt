@@ -165,7 +165,7 @@ class TransferPlanTest {
         assertEquals("Small print", after.note)
     }
 
-    /** XFER-08: the mark goes along, and a merged line is neutral only if both were. */
+    /** XFER-08: the mark goes along. */
     @Test
     fun theNeutralMarkGoesAlong() {
         val bensTops = category(BEN, "tops")
@@ -184,6 +184,19 @@ class TransferPlanTest {
         assertTrue(isNeutralAfter(annas = true, bens = true))
         assertFalse(isNeutralAfter(annas = true, bens = false))
         assertFalse(isNeutralAfter(annas = false, bens = true))
+    }
+
+    @Test
+    fun aMergedLineIsNeutralOnlyIfAllItsPiecesAre() {
+        for (isNeutral in listOf(true, false)) {
+            assertTrue(isNeutralTogether(true, 2, true, 3))
+            assertFalse(isNeutralTogether(isNeutral, 2, !isNeutral, 3))
+            // Without a piece a line does not count.
+            assertEquals(isNeutral, isNeutralTogether(isNeutral, 2, !isNeutral, 0))
+            assertEquals(isNeutral, isNeutralTogether(!isNeutral, 0, isNeutral, 2))
+            // Two wishes.
+            assertFalse(isNeutralTogether(isNeutral, 0, !isNeutral, 0))
+        }
     }
 
     @Test

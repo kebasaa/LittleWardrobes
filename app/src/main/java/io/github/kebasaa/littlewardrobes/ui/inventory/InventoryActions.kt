@@ -30,11 +30,19 @@ internal fun InventoryLinks.seasonActions(childId: String, sizeKey: String, seas
         },
     )
 
-/** The menu of a category. [line] is any line in it: clothing gives its size and season too. */
-internal fun InventoryLinks.categoryActions(line: InventoryLineDetails): List<InventoryAction> =
+/**
+ * The menu of a category. [line] is any line in it: clothing gives its size and season too.
+ *
+ * @param canBeNeutral the lines that get the neutral mark from here, if it is offered: see [neutralAction].
+ */
+internal fun InventoryLinks.categoryActions(
+    line: InventoryLineDetails,
+    canBeNeutral: List<InventoryLineDetails> = emptyList(),
+): List<InventoryAction> =
     listOfNotNull(
         customise?.let { InventoryAction(R.string.customise_rename) { it.askName(line.category) } },
         customise?.let { InventoryAction(noteLabel(line.categoryNote)) { it.askCategoryNote(line) } },
+        neutralAction(canBeNeutral),
         onTransfer?.let { open ->
             InventoryAction(R.string.inventory_transfer) {
                 open(
@@ -50,12 +58,19 @@ internal fun InventoryLinks.categoryActions(line: InventoryLineDetails): List<In
         customise?.let { InventoryAction(R.string.customise_remove) { it.remove(line.category, line.line.place) } },
     )
 
-/** Shown below an open line. */
-internal fun InventoryLinks.lineActions(line: InventoryLineDetails): List<InventoryAction> =
+/**
+ * Shown below an open line.
+ *
+ * @param canBeNeutral whether the neutral mark makes a difference for this child: see [neutralAction].
+ */
+internal fun InventoryLinks.lineActions(
+    line: InventoryLineDetails,
+    canBeNeutral: Boolean = false,
+): List<InventoryAction> =
     listOfNotNull(
         editAction(line) ?: customise?.let { InventoryAction(R.string.customise_rename) { it.askName(line.item) } },
         customise?.let { InventoryAction(noteLabel(line.line.note)) { it.askLineNote(line) } },
-        neutralAction(line),
+        neutralAction(if (canBeNeutral && line.line.sizeKey != null) listOf(line) else emptyList()),
         onTransfer?.let { open ->
             InventoryAction(R.string.inventory_transfer) {
                 open(TransferRoute(fromChildId = line.line.childId, lineId = line.line.id))
@@ -74,13 +89,16 @@ private fun InventoryLinks.editAction(line: InventoryLineDetails): InventoryActi
     }
 }
 
-/** Only for clothes. They can then be suggested for a younger sibling of any gender (XFER-08). */
-private fun InventoryLinks.neutralAction(line: InventoryLineDetails): InventoryAction? {
+/**
+ * Marks clothes as neutral, or removes the mark if all of [lines] have it. They are then suggested for a younger
+ * sibling of any gender (XFER-08). Not offered for a neutral child, whose clothes all count as neutral.
+ */
+private fun InventoryLinks.neutralAction(lines: List<InventoryLineDetails>): InventoryAction? {
     val customise = customise ?: return null
-    if (line.line.sizeKey == null) return null
-    val isNeutral = line.line.isNeutral
+    if (lines.isEmpty()) return null
+    val isNeutral = lines.all { it.line.isNeutral }
     return InventoryAction(if (isNeutral) R.string.suggestion_neutral_remove else R.string.suggestion_neutral_mark) {
-        customise.setNeutral(line.line.id, !isNeutral)
+        customise.setNeutral(lines.map { it.line.id }, !isNeutral)
     }
 }
 

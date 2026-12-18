@@ -55,8 +55,11 @@ sealed interface CustomiseDialog {
 /** Something that was just removed. Not a data class: each removal is announced on its own. */
 class Removed(val subject: Subject, val removal: InventoryRemoval)
 
+/** Lines that were just marked as neutral, or whose mark was just removed. No data class, as [Removed]. */
+class Marked(val lineIds: List<String>, val isNeutral: Boolean)
+
 /**
- * Renaming, notes and removing with undo (INV-08, INV-10, INV-11). [CustomiseHost] shows the
+ * Renaming, notes, the neutral mark and removing with undo (INV-08, INV-10, INV-11, XFER-08). [CustomiseHost] shows the
  * dialogs and the undo message; the menus of the inventory call the `ask…` and `remove…` functions.
  */
 class CustomiseViewModel(private val catalogue: CatalogueRepository) : ViewModel() {
@@ -65,6 +68,10 @@ class CustomiseViewModel(private val catalogue: CatalogueRepository) : ViewModel
 
     /** What can still be undone; null after that or after a while. */
     var removed: Removed? by mutableStateOf(null)
+        private set
+
+    /** As [removed], for the neutral mark. */
+    var marked: Marked? by mutableStateOf(null)
         private set
 
     fun askName(subject: Subject) {
@@ -111,9 +118,21 @@ class CustomiseViewModel(private val catalogue: CatalogueRepository) : ViewModel
         }
     }
 
-    /** Marks the clothes of one line as neutral, or removes the mark. The same action takes it back. */
-    fun setNeutral(lineId: String, isNeutral: Boolean) {
-        launchChange { catalogue.setNeutral(lineId, isNeutral) }
+    /** Marks the clothes of these lines as neutral, or removes the mark (XFER-08). */
+    fun setNeutral(lineIds: List<String>, isNeutral: Boolean) {
+        launchChange {
+            val changed = catalogue.setNeutral(lineIds, isNeutral)
+            if (changed.isNotEmpty()) marked = Marked(changed, isNeutral)
+        }
+    }
+
+    fun undo(what: Marked) {
+        forget(what)
+        launchChange { catalogue.setNeutral(what.lineIds, !what.isNeutral) }
+    }
+
+    fun forget(what: Marked) {
+        if (marked === what) marked = null
     }
 
     /**

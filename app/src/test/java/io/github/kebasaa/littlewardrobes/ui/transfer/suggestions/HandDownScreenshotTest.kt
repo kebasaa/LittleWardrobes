@@ -13,12 +13,14 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntryKind
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyEntryDetails
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
+import io.github.kebasaa.littlewardrobes.ui.growth.scrollToAndClick
 import io.github.kebasaa.littlewardrobes.ui.inventory.addClothes
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.addPregnancy
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.addPregnancyEntry
@@ -35,7 +37,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The suggestion to hand clothes down above a line marked as neutral, and the end of a closed pregnancy
+ * The suggestion to hand clothes down, lines marked as neutral, and the end of a closed pregnancy
  * record with the way to its wardrobe, in both themes and with the largest text, in
  * app/build/outputs/screenshots/ (the CI's "screenshots" artifact), as in ui/theme/ThemeScreenshotTest.
  */
@@ -63,12 +65,12 @@ class HandDownScreenshotTest {
     private fun capture(mode: ThemeMode, name: String) {
         runBlocking { app.container.appearanceStore.setThemeMode(mode) }
         val anna = app.addSibling("Anna", ageMonths = 40, sizeKey = "eu104")
-        val ben = app.addSibling("Ben", ageMonths = 5, sizeKey = "eu68")
+        val ben = app.addSibling("Ben", ageMonths = 5, sizeKey = "eu68", gender = Gender.BOY)
         app.addClothes(anna, "clothing.sleepsuit_footed", have = 4, want = 6)
         app.addClothes(anna, "clothing.bodysuit_short", have = 8, want = 8)
         app.addClothes(ben, "clothing.sleepsuit_footed", have = 2, want = 6)
         val neutral = app.addClothes(ben, "clothing.bodysuit_short", have = 3, want = 7)
-        runBlocking { app.container.catalogue.setNeutral(neutral.id, true) }
+        runBlocking { app.container.catalogue.setNeutral(listOf(neutral.id), true) }
         app.select(ben)
         val closed = app.addPregnancy()
         app.addPregnancyEntry(
@@ -81,6 +83,11 @@ class HandDownScreenshotTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             compose.waitFor(hasText(app.getString(R.string.suggestion_title, "68")))
             scenario.save("hand-down-$name")
+
+            compose.scrollToAndClick(hasText("2/6"))
+            compose.scrollTo(hasText(app.getString(R.string.suggestion_neutral_mark))).performClick()
+            compose.waitFor(hasText(app.getString(R.string.suggestion_neutral_marked)))
+            scenario.save("neutral-mark-$name")
 
             compose.waitForWardrobe()
             compose.onNode(hasContentDescription(app.getString(R.string.more_options))).performClick()

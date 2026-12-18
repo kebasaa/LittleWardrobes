@@ -21,9 +21,12 @@
     <!-- A mark on a line of clothing that the parents set: the clothes can then be suggested for any younger
          sibling. Shown after "Complete" or "2 still needed". -->
     <string name="suggestion_neutral">Neutral</string>
-    <!-- The two buttons of an open line -->
+    <!-- Below an open line, and in the menu of a category for its clothes in one size and season -->
     <string name="suggestion_neutral_mark">Mark as neutral</string>
     <string name="suggestion_neutral_remove">Remove the neutral mark</string>
+    <!-- Afterwards, with "Undo" (customise_undo). The only place that says what the mark does. -->
+    <string name="suggestion_neutral_marked">Marked as neutral. These clothes are also suggested for a brother or sister.</string>
+    <string name="suggestion_neutral_removed">Neutral mark removed</string>
 
     <!-- At the end of a closed pregnancy record. The parents may have lost this baby (PREG-11): the text names
          what the button does and nothing else. It asks nothing and suggests nothing, and speaks of no other

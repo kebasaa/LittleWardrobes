@@ -181,7 +181,7 @@ class HandDownTest {
         val ben = app.addSibling("Ben", ageMonths = 5, sizeKey = "eu68", gender = Gender.BOY)
         app.addClothes(anna, SLEEPSUIT, have = 4, want = 6)
         val neutral = app.addClothes(anna, "clothing.bodysuit_short", have = 3, want = 3)
-        runBlocking { app.container.catalogue.setNeutral(neutral.id, true) }
+        runBlocking { app.container.catalogue.setNeutral(listOf(neutral.id), true) }
         app.select(ben)
         start {
             val question = "Anna has 3 pieces of clothing in size 68. Would you like to copy or move them to Ben?"

@@ -21,7 +21,7 @@ import io.github.kebasaa.littlewardrobes.ui.inventory.components.rememberCatalog
 
 /**
  * A screen of the inventory of [childId] with the dialogs to rename, note and remove, and the
- * message to undo a removal at its bottom. [content] gets what its menus call.
+ * message to undo a removal or a neutral mark at its bottom. [content] gets what its menus call.
  *
  * @param messagePadding keeps the message above a floating button.
  */
@@ -47,15 +47,24 @@ internal fun CustomiseHost(
     }
 
     viewModel.removed?.let { removed ->
-        val message = stringResource(R.string.customise_removed, subjectName(removed.subject))
-        val undo = stringResource(R.string.customise_undo)
-        LaunchedEffect(removed) {
-            val result = messages.showSnackbar(message, actionLabel = undo, duration = SnackbarDuration.Long)
-            when (result) {
-                SnackbarResult.ActionPerformed -> viewModel.undo(removed)
-                SnackbarResult.Dismissed -> viewModel.forget(removed)
-            }
-        }
+        UndoMessage(
+            messages = messages,
+            change = removed,
+            text = stringResource(R.string.customise_removed, subjectName(removed.subject)),
+            onUndo = { viewModel.undo(removed) },
+            onGone = { viewModel.forget(removed) },
+        )
+    }
+    viewModel.marked?.let { marked ->
+        UndoMessage(
+            messages = messages,
+            change = marked,
+            text = stringResource(
+                if (marked.isNeutral) R.string.suggestion_neutral_marked else R.string.suggestion_neutral_removed,
+            ),
+            onUndo = { viewModel.undo(marked) },
+            onGone = { viewModel.forget(marked) },
+        )
     }
 
     when (val dialog = viewModel.dialog) {
@@ -76,6 +85,24 @@ internal fun CustomiseHost(
             onRemoveEverywhere = { viewModel.removeFrom(dialog.subject, place = null) },
             onDismiss = viewModel::closeDialog,
         )
+    }
+}
+
+/** Says once for each [change] what was done, with "Undo". */
+@Composable
+private fun UndoMessage(
+    messages: SnackbarHostState,
+    change: Any,
+    text: String,
+    onUndo: () -> Unit,
+    onGone: () -> Unit,
+) {
+    val undo = stringResource(R.string.customise_undo)
+    LaunchedEffect(change) {
+        when (messages.showSnackbar(text, actionLabel = undo, duration = SnackbarDuration.Long)) {
+            SnackbarResult.ActionPerformed -> onUndo()
+            SnackbarResult.Dismissed -> onGone()
+        }
     }
 }
 

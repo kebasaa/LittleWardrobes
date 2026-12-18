@@ -20,6 +20,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryPlace
 import io.github.kebasaa.littlewardrobes.data.repo.ItemCategory
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
@@ -28,6 +29,7 @@ import io.github.kebasaa.littlewardrobes.ui.children.addChild
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.inventory.addClothes
 import io.github.kebasaa.littlewardrobes.ui.inventory.recordSize
+import io.github.kebasaa.littlewardrobes.ui.transfer.suggestions.addSibling
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -93,21 +95,73 @@ class CustomiseTest {
         }
     }
 
+    /** What TalkBack reads for a line with the neutral mark. */
+    private val marked = hasContentDescription(", " + text(R.string.suggestion_neutral), substring = true)
+
     /** XFER-08: so that the clothes are suggested for every younger sibling. */
     @Test
-    fun clothesAreMarkedAsNeutralAndTheMarkIsRemovedAgain() {
+    fun clothesAreMarkedAsNeutralWithUndoAndTheMarkIsRemovedAgain() {
         app.addClothes(addAnna(), SLEEPSUIT_KEY, have = 4, want = 6)
-        val marked = hasContentDescription(", " + text(R.string.suggestion_neutral), substring = true)
         start {
             compose.waitFor(hasText("4/6")).performClick()
             assertNotShown(marked)
             tap(R.string.suggestion_neutral_mark)
+            compose.waitFor(hasText(text(R.string.suggestion_neutral_marked))).assertIsDisplayed()
             compose.waitFor(marked).assertIsDisplayed()
             assertNotShown(hasText(text(R.string.suggestion_neutral_mark)))
 
-            tap(R.string.suggestion_neutral_remove)
+            tap(R.string.customise_undo)
             compose.waitFor(hasText(text(R.string.suggestion_neutral_mark)))
             assertNotShown(marked)
+
+            tap(R.string.suggestion_neutral_mark)
+            tap(R.string.suggestion_neutral_remove)
+            compose.waitFor(hasText(text(R.string.suggestion_neutral_removed))).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.suggestion_neutral_mark)))
+            assertNotShown(marked)
+        }
+    }
+
+    @Test
+    fun aCategoryIsMarkedAsNeutralInThisSizeOnly() {
+        val anna = addAnna()
+        val already = app.addClothes(anna, SLEEPSUIT_KEY, have = 4, want = 6)
+        app.addClothes(anna, "clothing.romper_footed", have = 1, want = 2)
+        app.addClothes(anna, "clothing.t_shirt", have = 1, want = 3)
+        app.addClothes(anna, SLEEPSUIT_KEY, have = 2, want = 5, sizeKey = "eu74")
+        runBlocking { app.container.catalogue.setNeutral(listOf(already.id), true) }
+        fun neutral() = runBlocking {
+            app.container.inventory.lines(anna, InventoryKind.CLOTHING).first().map { it.line }
+                .filter { it.isNeutral }
+                .map { "${it.haveCount}/${it.wantCount}" }
+                .toSet()
+        }
+        start {
+            openCategoryMenu("One-pieces")
+            tap(R.string.suggestion_neutral_mark)
+            compose.waitFor(hasText(text(R.string.suggestion_neutral_marked)))
+            assertEquals(setOf("4/6", "1/2"), neutral())
+
+            // The one that was marked before stays marked.
+            tap(R.string.customise_undo)
+            compose.waitUntil(timeoutMillis = 10_000) { neutral() == setOf("4/6") }
+        }
+    }
+
+    @Test
+    fun theNeutralMarkIsNotOfferedForANeutralChild() {
+        val ben = app.addSibling("Ben", ageMonths = 5, sizeKey = "eu68", gender = Gender.NEUTRAL)
+        app.addClothes(ben, SLEEPSUIT_KEY, have = 4, want = 6)
+        start {
+            compose.waitFor(hasText("4/6")).performClick()
+            compose.waitFor(hasText(text(R.string.customise_note_add))).assertIsDisplayed()
+            assertNotShown(hasText(text(R.string.suggestion_neutral_mark)))
+        }
+        // With no line open, the menu is the only place with these buttons.
+        start {
+            openCategoryMenu("One-pieces")
+            compose.waitFor(hasText(text(R.string.customise_remove)) and hasClickAction())
+            assertNotShown(hasText(text(R.string.suggestion_neutral_mark)))
         }
     }
 

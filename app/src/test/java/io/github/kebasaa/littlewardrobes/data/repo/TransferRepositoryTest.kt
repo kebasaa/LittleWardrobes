@@ -292,8 +292,7 @@ class TransferRepositoryTest {
         val shirt = add(ANNA, tShirt, 2, 6)
         val cardigans = add(ANNA, cardigan, 1, 1)
         val bensCardigans = add(BEN, cardigan, 3, 3)
-        catalogue.setNeutral(shirt, true)
-        catalogue.setNeutral(bensCardigans, true)
+        catalogue.setNeutral(listOf(shirt, bensCardigans), true)
         suspend fun marks(childId: String) = wardrobe(childId).lines.map { it.have to it.isNeutral }.toSet()
         val annasBefore = marks(ANNA)
 

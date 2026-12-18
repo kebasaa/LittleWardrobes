@@ -59,7 +59,7 @@ private fun copyKey(originalId: String): String = "copy:$originalId"
  * - **What the receiving child uses stays as it is**, its names and category notes included. An item or
  *   category left over from before, without a line, takes over what has no value yet.
  * - **A line that is there already** is merged: what they have is added up, the larger wanted number
- *   counts, and the notes are joined. The result is neutral only if both were (XFER-08).
+ *   counts, and the notes are joined. For the neutral mark see [isNeutralTogether].
  */
 fun planTransfer(source: Wardrobe, selected: Set<String>, target: Wardrobe): TransferPlan {
     require(source.childId != target.childId) { "Nothing can be copied to the same child" }
@@ -161,7 +161,7 @@ private class TransferPlanner(private val source: Wardrobe, private val target: 
                 have = before.have + line.have,
                 want = maxOf(before.want, line.want),
                 note = joinNotes(before.note, line.note),
-                isNeutral = before.isNeutral && line.isNeutral,
+                isNeutral = isNeutralTogether(before.isNeutral, before.have, line.isNeutral, line.have),
             )
         }
         targetLines[id] = after
@@ -171,6 +171,17 @@ private class TransferPlanner(private val source: Wardrobe, private val target: 
     private fun sameName(one: String?, other: String?): Boolean =
         one != null && other != null && one.trim().equals(other.trim(), ignoreCase = true)
 }
+
+/**
+ * Whether two merged lines are neutral (XFER-08): only if both are. One without any pieces is a mere wish and
+ * does not count beside one with some.
+ */
+internal fun isNeutralTogether(isNeutral: Boolean, have: Int, isOtherNeutral: Boolean, otherHave: Int): Boolean =
+    when {
+        have > 0 && otherHave == 0 -> isNeutral
+        have == 0 && otherHave > 0 -> isOtherNeutral
+        else -> isNeutral && isOtherNeutral
+    }
 
 /** Both notes, the receiving child's first, without repeating what it says already. */
 internal fun joinNotes(own: String?, added: String?): String? {

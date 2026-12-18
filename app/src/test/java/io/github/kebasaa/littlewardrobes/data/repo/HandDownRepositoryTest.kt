@@ -120,9 +120,29 @@ class HandDownRepositoryTest {
         phone.writer.update(phone.tables.children, BEN) { it.copy(gender = Gender.BOY) }
         assertEquals(emptyList<Pair<String, Int>>(), offers())
 
-        catalogue.setNeutral(line, true)
+        catalogue.setNeutral(listOf(line), true)
         assertEquals(listOf("eu74" to 4), offers())
         assertEquals(listOf(line), handDowns.offers(BEN, today).first().single().lineIds)
+    }
+
+    /** As the form of the profile saves it. */
+    @Test
+    fun aChangedGenderCountsAtOnce() = runBlocking {
+        addShirts(ANNA, "eu74", 4)
+        suspend fun change(childId: String, from: Gender, to: Gender) {
+            val before = ChildDetails(birthDate = LocalDate.of(2023, 1, 10), gender = from)
+            children.update(childId, before, before.copy(gender = to))
+        }
+        assertEquals(listOf("eu74" to 4), offers())
+
+        change(ANNA, Gender.NEUTRAL, Gender.GIRL)
+        assertEquals(emptyList<Pair<String, Int>>(), offers())
+        change(BEN, Gender.NEUTRAL, Gender.GIRL)
+        assertEquals(listOf("eu74" to 4), offers())
+        change(BEN, Gender.GIRL, Gender.BOY)
+        assertEquals(emptyList<Pair<String, Int>>(), offers())
+        change(ANNA, Gender.GIRL, Gender.BOY)
+        assertEquals(listOf("eu74" to 4), offers())
     }
 
     /** "Remove the outgrown size?" in Anna's wardrobe (PRED-07). */

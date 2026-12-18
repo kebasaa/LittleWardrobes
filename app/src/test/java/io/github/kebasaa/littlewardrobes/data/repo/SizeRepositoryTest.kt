@@ -253,14 +253,15 @@ class SizeRepositoryTest {
         assertEquals(before, lines())
     }
 
-    /** XFER-08, as between two children: neutral only if both lines were. */
+    /** XFER-08, as between two children. The pieces stay, so only those in the next size count beside a wish. */
     @Test
     fun theNeutralMarkMovesToTheNextSize() = runBlocking {
         addAnna()
         val shirt = addItem("shirt")
         val vest = addItem("vest")
-        suspend fun add(item: InventoryItemEntity, sizeKey: String, isNeutral: Boolean) {
-            val line = inventory.addLine(item, sizeKey, Season.WINTER, have = 1, want = 3)
+        val hat = addItem("hat")
+        suspend fun add(item: InventoryItemEntity, sizeKey: String, isNeutral: Boolean, have: Int = 1) {
+            val line = inventory.addLine(item, sizeKey, Season.WINTER, have, want = 3)
             phone.writer.update(phone.tables.inventoryLines, line.id) { it.copy(isNeutral = isNeutral) }
         }
         suspend fun neutral() = inventory.lines(ANNA, InventoryKind.CLOTHING).first().map { it.line }
@@ -270,10 +271,12 @@ class SizeRepositoryTest {
         add(shirt, "eu68", isNeutral = true)
         add(vest, "eu68", isNeutral = false)
         add(vest, "eu74", isNeutral = true)
+        add(hat, "eu68", isNeutral = false)
+        add(hat, "eu74", isNeutral = true, have = 0)
         val before = neutral()
 
         val change = sizes.moveStillNeeded(ANNA, from = "eu68", to = "eu74")
-        assertEquals(setOf("shirt" to "eu68", "shirt" to "eu74"), neutral())
+        assertEquals(setOf("shirt" to "eu68", "shirt" to "eu74", "vest" to "eu74"), neutral())
 
         sizes.undo(change)
         assertEquals(before, neutral())

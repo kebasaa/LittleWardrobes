@@ -259,16 +259,33 @@ class CatalogueRepositoryTest {
     }
 
     @Test
-    fun oneLineOfClothingIsMarkedAsNeutral() = runTest {
-        val summer = repository.addBuiltIn(ANNA, tShirt, summer68)
-        repository.addBuiltIn(ANNA, tShirt, winter74)
-        suspend fun neutral() = clothing().filter { it.line.isNeutral }.map { it.line.id }
+    fun linesOfClothingAreMarkedAsNeutral() = runTest {
+        val summer = repository.addBuiltIn(ANNA, tShirt, summer68).id
+        val winter = repository.addBuiltIn(ANNA, tShirt, winter74).id
+        val towels = repository.addBuiltIn(ANNA, towel, essentials).id
+        suspend fun neutral() = clothing().filter { it.line.isNeutral }.map { it.line.id }.toSet()
 
-        assertEquals(emptyList<String>(), neutral())
-        repository.setNeutral(summer.id, true)
-        assertEquals(listOf(summer.id), neutral())
-        repository.setNeutral(summer.id, false)
-        assertEquals(emptyList<String>(), neutral())
+        assertEquals(emptySet<String>(), neutral())
+        assertEquals(listOf(summer), repository.setNeutral(listOf(summer), true))
+        assertEquals(setOf(summer), neutral())
+        // Only what has changed, for undoing it. Essentials have no mark.
+        assertEquals(listOf(winter), repository.setNeutral(listOf(summer, winter, towels, "unknown"), true))
+        assertEquals(setOf(summer, winter), neutral())
+        repository.setNeutral(listOf(winter), false)
+        assertEquals(setOf(summer), neutral())
+    }
+
+    @Test
+    fun aRemovedLineThatIsChosenAgainHasNoNeutralMark() = runTest {
+        val line = repository.addBuiltIn(ANNA, tShirt, summer68)
+        repository.setNeutral(listOf(line.id), true)
+        val removal = repository.removeItem(line.itemId, summer68)
+        repository.undo(removal)
+        assertTrue(clothing().single().line.isNeutral)
+
+        repository.removeItem(line.itemId, summer68)
+        repository.addBuiltIn(ANNA, tShirt, summer68)
+        assertFalse(clothing().single().line.isNeutral)
     }
 
     @Test

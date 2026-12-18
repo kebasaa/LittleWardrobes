@@ -1,6 +1,7 @@
 package io.github.kebasaa.littlewardrobes.ui.inventory
 
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
+import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.InventorySection
 import io.github.kebasaa.littlewardrobes.data.db.SizeSystem
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
@@ -17,6 +18,8 @@ data class ClothingOverview(
     /** The seasons shown for [size]. */
     val seasons: List<SeasonOption>,
     val season: Season,
+    /** Whether the neutral mark is offered (XFER-08). The clothes of a neutral child count as neutral anyway. */
+    val canBeNeutral: Boolean,
 )
 
 /** Shown only with the four-season view or if they hold lines (SEA-02). */
@@ -48,5 +51,6 @@ internal fun clothingOverview(
         size = size,
         seasons = seasons,
         season = if (seasons.any { it.season == chosenSeason }) chosenSeason else Season.YEAR_ROUND,
+        canBeNeutral = child.gender != Gender.NEUTRAL,
     )
 }

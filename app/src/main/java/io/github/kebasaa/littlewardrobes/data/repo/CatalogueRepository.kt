@@ -220,13 +220,20 @@ class CatalogueRepository(
         writer.update(tables.inventoryLines, lineId) { it.copy(note = note.trimmedOrNull()) }
 
     /**
-     * Marks the clothes of one line as neutral, or removes the mark: they are then suggested for younger
-     * siblings whatever their gender (XFER-08). Essentials have no mark.
+     * Marks the clothes of these lines as neutral, or removes the mark: they are then suggested for younger
+     * siblings whatever their gender (XFER-08). Essentials have no mark. Returns the IDs of the lines that
+     * changed, to undo it.
      */
-    suspend fun setNeutral(lineId: String, isNeutral: Boolean): InventoryLineEntity? =
-        writer.update(tables.inventoryLines, lineId) {
-            it.copy(isNeutral = isNeutral && it.place.kind == InventoryKind.CLOTHING)
+    suspend fun setNeutral(lineIds: List<String>, isNeutral: Boolean): List<String> = writer.transaction {
+        lineIds.filter { id ->
+            val line = lineDao.findById(id)
+            if (line == null || line.isNeutral == isNeutral || line.place.kind != InventoryKind.CLOTHING) {
+                false
+            } else {
+                writer.update(tables.inventoryLines, id) { it.copy(isNeutral = isNeutral) } != null
+            }
         }
+    }
 
     /** The note on a category, the same in all sizes. Null or blank removes it. */
     suspend fun setCategoryNote(categoryId: String, note: String?): InventoryCategoryEntity? =
