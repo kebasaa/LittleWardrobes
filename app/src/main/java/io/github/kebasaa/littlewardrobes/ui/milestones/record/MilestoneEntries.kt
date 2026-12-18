@@ -31,10 +31,8 @@ data class MilestoneType(
     val isArchived: Boolean get() = own?.archivedAt != null
 }
 
-/** A row of the Milestones tab: one record, or a milestone without any. */
-data class MilestoneEntry(val type: MilestoneType, val record: MilestoneRecordEntity?) {
-    val id: String get() = record?.id ?: type.definitionKey
-}
+/** A row of the Milestones tab: a milestone, with its record if the child has reached it. */
+data class MilestoneEntry(val type: MilestoneType, val record: MilestoneRecordEntity?)
 
 private val BUILT_IN = MilestoneRecordEntity.builtInKey("")
 
@@ -57,17 +55,15 @@ internal fun milestoneType(
  * Every milestone by domain, the built-in ones in the order of the catalogue and then the parents'
  * own, with what the child has reached. What is recorded does not change the order.
  *
- * One recorded twice, e.g. by both parents before a sync, has a row for each record, so that they see
- * both and can remove one. An archived one is there only with its records. Records of milestones
- * that this phone does not know come last.
+ * An archived one is there only with its record. Records of milestones that this phone does not know
+ * come last.
  */
 internal fun milestoneEntries(
     catalogue: MilestoneCatalogue,
     ownMilestones: List<MilestoneDefinitionEntity>,
     records: List<MilestoneRecordEntity>,
-    birthDate: LocalDate?,
 ): List<MilestoneEntry> {
-    val recordsByKey = records.groupBy { it.definitionKey }
+    val recordsByKey = records.associateBy { it.definitionKey }
     val types = MilestoneDomain.entries.flatMap { domain ->
         catalogue.milestonesIn(domain)
             .map { MilestoneType(MilestoneRecordEntity.builtInKey(it.key), builtIn = it) } +
@@ -76,15 +72,9 @@ internal fun milestoneEntries(
     }
     val known = types.mapTo(HashSet()) { it.definitionKey }
     val unknown = recordsByKey.keys.filter { it !in known }.map { MilestoneType(it) }
-    return (types + unknown).flatMap { type ->
-        val recorded = recordsByKey[type.definitionKey].orEmpty()
-        when {
-            recorded.isNotEmpty() ->
-                recorded.sortedBy { it.firstDay(birthDate) ?: LocalDate.MAX }.map { MilestoneEntry(type, it) }
-            type.isArchived -> emptyList()
-            else -> listOf(MilestoneEntry(type, record = null))
-        }
-    }
+    return (types + unknown)
+        .map { MilestoneEntry(it, recordsByKey[it.definitionKey]) }
+        .filter { it.record != null || !it.type.isArchived }
 }
 
 private fun MilestoneRecordEntity.firstDay(birthDate: LocalDate?): LocalDate? = achieved?.firstDay(birthDate)

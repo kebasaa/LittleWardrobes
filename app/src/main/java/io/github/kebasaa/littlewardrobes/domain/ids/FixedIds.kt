@@ -35,6 +35,13 @@ object FixedIds {
     fun expectedBaby(pregnancyId: String, babyIndex: Int): String =
         nameBased("Child", pregnancyId, babyIndex.toString())
 
+    /**
+     * The record that a child reached a milestone. [definitionKey] is the value stored in the
+     * database, e.g. `builtin:gross.walk_alone`.
+     */
+    fun milestoneRecord(childId: String, definitionKey: String): String =
+        nameBased("MilestoneRecord", childId, definitionKey)
+
     /** The photo or video file with this content. [sha256] is lower-case hex. */
     fun mediaAsset(sha256: String): String = nameBased("MediaAsset", sha256)
 

@@ -95,6 +95,18 @@ class MilestoneFormTest {
         }
     }
 
+    /** The other parent recorded it while the form was open here. */
+    @Test
+    fun savingOverAnotherRecordKeepsBothNotes() {
+        val other = MilestoneDetails(Achieved.AtAge(9), "at the lake")
+        val here = MilestoneDetails(Achieved.OnDate(today), "to grandma")
+        assertEquals(here.copy(notes = "at the lake\nto grandma"), here.replacing(other))
+        assertEquals(here.copy(notes = "at the lake"), here.copy(notes = null).replacing(other))
+        assertEquals(here, here.replacing(other.copy(notes = null)))
+        assertEquals(here, here.replacing(other.copy(notes = "to grandma")))
+        assertNull(here.copy(notes = null).replacing(other.copy(notes = null)).notes)
+    }
+
     @Test
     fun mediaChangeOnlyWhenTheFormIsSaved() {
         val attached = listOf(link("l1", "a"), link("l2", "b"))

@@ -259,20 +259,22 @@ class MilestonesScreenTest {
         }
     }
 
-    /** Both parents recorded it before their phones synced. */
+    /** A sync brings the record of the other parent while the form is open here. */
     @Test
-    fun oneRecordedTwiceShowsBothRecords() {
+    fun oneRecordedElsewhereInTheMeantimeIsAskedAbout() {
         val anna = app.addChild("Anna").id
-        app.addMilestone(anna, "gross.head_lift", Achieved.AtAge(1))
-        app.addMilestone(anna, "gross.head_lift", Achieved.AtAge(3))
         start {
-            compose.waitFor(row("Lifting the head") and hasText("At about 1 month")).assertIsDisplayed()
-            compose.waitFor(row("Lifting the head") and hasText("At about 3 months")).performClick()
+            compose.waitFor(row("Lifting the head")).performClick()
+            compose.waitFor(button(R.string.milestones_save))
+            app.addMilestone(anna, "gross.head_lift", Achieved.AtAge(1), notes = "at the lake")
 
-            compose.waitFor(hasText(text(R.string.milestones_also_recorded, "At about 1 month"))).assertIsDisplayed()
-            compose.waitFor(button(R.string.milestones_remove)).performScrollTo().performClick()
-            compose.waitFor(row("Lifting the head") and hasText("At about 1 month")).assertIsDisplayed()
-            assertNotShown(hasText("At about 3 months"))
+            compose.waitFor(hasText(text(R.string.milestones_recorded_meanwhile, "At about 1 month")))
+                .assertIsDisplayed()
+            save()
+
+            val today = Achieved.OnDate(LocalDate.now())
+            compose.waitFor(row("Lifting the head") and hasText(timeText(today))).assertIsDisplayed()
+            assertEquals(listOf(MilestoneDetails(today, "at the lake")), saved(anna))
         }
     }
 

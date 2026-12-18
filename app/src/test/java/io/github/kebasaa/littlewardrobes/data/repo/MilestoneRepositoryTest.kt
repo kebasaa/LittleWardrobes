@@ -11,7 +11,6 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -54,6 +53,12 @@ class MilestoneRepositoryTest {
 
     private suspend fun only(): MilestoneRecordEntity = milestones.records("anna").first().single()
 
+    private suspend fun record(
+        definitionKey: String,
+        details: MilestoneDetails,
+        attach: List<String> = emptyList(),
+    ): MilestoneRecordEntity = checkNotNull(milestones.record("anna", definitionKey, details, attach))
+
     private suspend fun addAsset(sha256: String, mimeType: String = "image/jpeg"): String = phone.writer.add(
         phone.tables.mediaAssets,
         MediaAssetEntity(FixedIds.mediaAsset(sha256), sha256 = sha256, mimeType = mimeType, byteSize = 1),
@@ -71,13 +76,13 @@ class MilestoneRepositoryTest {
     /** B3: a date or an age, never both. */
     @Test
     fun aDateAnAgeOrARangeIsStored() = runTest {
-        val dated = milestones.record("anna", wave, onDate)
+        val dated = record(wave, onDate)
         assertEquals(listOf(day, null, null), listOf(dated.date, dated.approxAgeMonths, dated.approxAgeMonthsTo))
 
-        val about = milestones.record("anna", wave, MilestoneDetails(Achieved.AtAge(9)))
+        val about = record("builtin:gross.crawl", MilestoneDetails(Achieved.AtAge(9)))
         assertEquals(listOf(null, 9, null), listOf(about.date, about.approxAgeMonths, about.approxAgeMonthsTo))
 
-        val between = milestones.record("anna", wave, MilestoneDetails(Achieved.AtAge(9, 11)))
+        val between = record("custom:joke", MilestoneDetails(Achieved.AtAge(9, 11)))
         assertEquals(listOf(null, 9, 11), listOf(between.date, between.approxAgeMonths, between.approxAgeMonthsTo))
 
         assertEquals(
@@ -89,7 +94,7 @@ class MilestoneRepositoryTest {
 
     @Test
     fun withoutATimeOrWithAWrongRangeItIsRefused() = runTest {
-        val created = milestones.record("anna", wave, onDate)
+        val created = record(wave, onDate)
         listOf(
             MilestoneDetails(achieved = null, notes = "some time ago"),
             MilestoneDetails(Achieved.AtAge(-1)),
@@ -103,7 +108,7 @@ class MilestoneRepositoryTest {
 
     @Test
     fun changingTheDateToAnAgeLeavesNothingOfTheDate() = runTest {
-        val created = milestones.record("anna", wave, onDate)
+        val created = record(wave, onDate)
 
         val aged = milestones.update(created.id, onDate, onDate.copy(achieved = Achieved.AtAge(9, 11)))!!
         assertEquals(listOf(null, 9, 11), listOf(aged.date, aged.approxAgeMonths, aged.approxAgeMonthsTo))
@@ -114,7 +119,7 @@ class MilestoneRepositoryTest {
 
     @Test
     fun onlyTheChangedFieldGetsANewClock() = runTest {
-        val created = milestones.record("anna", wave, onDate)
+        val created = record(wave, onDate)
         assertEquals(created, milestones.update(created.id, onDate, onDate))
 
         val changed = milestones.update(created.id, onDate, onDate.copy(notes = "to the neighbour"))!!
@@ -125,7 +130,7 @@ class MilestoneRepositoryTest {
     /** The other parent's change arrives while the form is open here. */
     @Test
     fun savingKeepsWhatAnotherPhoneChangedInTheMeantime() = runTest {
-        val created = milestones.record("anna", wave, onDate)
+        val created = record(wave, onDate)
         phone.writer.update(phone.tables.milestoneRecords, created.id) { it.copy(notes = "to the cat") }
 
         milestones.update(created.id, onDate, onDate.copy(achieved = Achieved.OnDate(day.minusDays(1))))
@@ -136,7 +141,7 @@ class MilestoneRepositoryTest {
     /** Merging field by field can leave a record with both or neither; saving it puts it right. */
     @Test
     fun aRecordWithBothOrNeitherIsReadAndRepaired() = runTest {
-        val id = milestones.record("anna", wave, onDate).id
+        val id = record(wave, onDate).id
         phone.writer.update(phone.tables.milestoneRecords, id) { it.copy(approxAgeMonths = 9) }
         assertEquals(Achieved.OnDate(day), only().achieved)
         val repaired = milestones.update(id, only().details, MilestoneDetails(Achieved.OnDate(day.minusDays(1))))!!
@@ -154,20 +159,36 @@ class MilestoneRepositoryTest {
         assertEquals(Achieved.AtAge(9), only().achieved)
     }
 
-    /** Two parents before a sync: nothing that one of them entered is lost. */
+    /** Two parents before a sync: both phones make the same row, so that the merge sees one. */
     @Test
-    fun theSameMilestoneRecordedTwiceIsKeptTwice() = runTest {
-        val first = milestones.record("anna", wave, onDate)
-        val second = milestones.record("anna", wave, MilestoneDetails(Achieved.AtAge(9)))
+    fun aMilestoneHasOneRecordPerChild() = runTest {
+        val first = record(wave, onDate)
+        assertEquals(FixedIds.milestoneRecord("anna", wave), first.id)
 
-        assertNotEquals(first.id, second.id)
-        assertEquals(listOf(first, second), milestones.records("anna").first())
+        assertNull(milestones.record("anna", wave, MilestoneDetails(Achieved.AtAge(9)), listOf(addAsset("aa"))))
+        assertEquals(first, only())
+        assertEquals(0, milestones.media(first.id).first().size)
+
+        assertNotNull(milestones.record("ben", wave, onDate))
+        assertEquals(first, only())
+    }
+
+    @Test
+    fun aRemovedOneStartsAnewWhenItIsRecordedAgain() = runTest {
+        val first = record(wave, onDate, attach = listOf(addAsset("aa")))
+        milestones.remove(first.id)
+
+        val again = record(wave, MilestoneDetails(Achieved.AtAge(9)), attach = listOf(addAsset("bb")))
+
+        assertEquals(first.id, again.id)
+        assertEquals(MilestoneDetails(Achieved.AtAge(9)), only().details)
+        assertEquals(listOf("bb"), milestones.media(first.id).first().map { it.asset.sha256 })
     }
 
     @Test
     fun aRemovedRecordComesBackWithItsPhotosAndVideos() = runTest {
         val video = addAsset("bb", "video/mp4")
-        val created = milestones.record("anna", wave, onDate, attach = listOf(addAsset("aa"), video))
+        val created = record(wave, onDate, attach = listOf(addAsset("aa"), video))
 
         assertTrue(milestones.remove(created.id))
         assertEquals(0, milestones.records("anna").first().size)
@@ -181,7 +202,7 @@ class MilestoneRepositoryTest {
 
     @Test
     fun photosAreAttachedAndDetachedWhenItIsSaved() = runTest {
-        val created = milestones.record("anna", wave, onDate, attach = listOf(addAsset("aa"), addAsset("bb")))
+        val created = record(wave, onDate, attach = listOf(addAsset("aa"), addAsset("bb")))
         val first = milestones.media(created.id).first().first()
 
         milestones.update(
@@ -223,7 +244,7 @@ class MilestoneRepositoryTest {
     @Test
     fun archivingAnOwnMilestoneKeepsItsRecords() = runTest {
         val id = milestones.addOwn(joke).id
-        val record = milestones.record("anna", MilestoneRecordEntity.customKey(id), onDate)
+        val record = record(MilestoneRecordEntity.customKey(id), onDate)
 
         milestones.archiveOwn(id)
         val archivedAt = milestones.ownMilestones.first().single().archivedAt

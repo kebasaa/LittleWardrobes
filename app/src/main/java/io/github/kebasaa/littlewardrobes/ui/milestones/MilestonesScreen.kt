@@ -110,7 +110,7 @@ class MilestonesViewModel(
                     val recordedKeys = records.map { it.definitionKey }.toSet()
                     MilestonesState(
                         child = child,
-                        entries = milestoneEntries(catalogue.await(), own, records, child.birthDate),
+                        entries = milestoneEntries(catalogue.await(), own, records),
                         archived = own.map { MilestoneType(MilestoneRecordEntity.customKey(it.id), own = it) }
                             .filter { it.isArchived && it.definitionKey !in recordedKeys },
                     )
@@ -280,7 +280,7 @@ private fun BoxScope.ChildMilestones(
                         CategoryHeader(stringResource(domain?.label ?: R.string.milestones_domain_unknown))
                     }
                 }
-                items(group, key = { it.id }, contentType = { "milestone" }) { entry ->
+                items(group, key = { it.type.definitionKey }, contentType = { "milestone" }) { entry ->
                     MilestoneRow(
                         name = texts.nameOf(entry.type),
                         details = listOfNotNull(

@@ -38,7 +38,7 @@ class MilestoneEntriesTest {
     )
 
     private fun entries(vararg records: MilestoneRecordEntity): List<MilestoneEntry> =
-        milestoneEntries(catalogue, listOf(joke, archived), records.toList(), birth)
+        milestoneEntries(catalogue, listOf(joke, archived), records.toList())
 
     private fun record(id: String, key: String, date: LocalDate? = null, months: Int? = null) =
         MilestoneRecordEntity(id, "anna", key, date = date, approxAgeMonths = months)
@@ -60,24 +60,18 @@ class MilestoneEntriesTest {
     }
 
     @Test
-    fun oneRecordedTwiceHasTwoRowsTheEarlierFirst() {
-        val rows = entries(record("later", wave, date = birth.plusMonths(10)), record("earlier", wave, months = 9))
-            .filter { it.type.definitionKey == wave }
-        assertEquals(listOf("earlier", "later"), rows.map { it.id })
-    }
-
-    @Test
     fun anArchivedOneIsThereOnlyWithItsRecords() {
         val key = MilestoneRecordEntity.customKey("old")
         assertTrue(entries().none { it.type.definitionKey == key })
-        assertEquals(listOf("r"), entries(record("r", key, months = 1)).filter { it.type.isArchived }.map { it.id })
+        val shown = entries(record("r", key, months = 1)).filter { it.type.isArchived }
+        assertEquals(listOf("r"), shown.map { it.record?.id })
     }
 
     /** A newer app on the other phone, or an own milestone that is not synced yet. */
     @Test
     fun aRecordOfAnUnknownMilestoneIsNotLost() {
         val all = entries(record("r1", "builtin:social.unknown", months = 1), record("r2", "custom:none", months = 2))
-        assertEquals(listOf("r1", "r2"), all.takeLast(2).map { it.id })
+        assertEquals(listOf("r1", "r2"), all.takeLast(2).map { it.record?.id })
         all.takeLast(2).forEach {
             assertNull(it.type.domain)
             assertEquals("Unknown", texts.nameOf(it.type))
@@ -99,7 +93,7 @@ class MilestoneEntriesTest {
         assertEquals(all, all.narrowedTo(null, birth))
         assertEquals(
             listOf("joke", "wave", "smile", "unclear"),
-            all.narrowedTo(MilestoneFilter.RECORDED, birth).map { it.id },
+            all.narrowedTo(MilestoneFilter.RECORDED, birth).map { it.record?.id },
         )
         assertEquals(
             setOf(MilestoneDomain.LANGUAGE),

@@ -97,7 +97,7 @@ internal fun MilestoneFormScreen(
         val form = viewModel.form ?: return@SecondaryScreenScaffold
         val (child, type) = viewModel.subject ?: return@SecondaryScreenScaffold
         val media by viewModel.media.collectAsStateWithLifecycle()
-        val others by viewModel.otherRecords.collectAsStateWithLifecycle()
+        val recordedMeanwhile by viewModel.recordedMeanwhile.collectAsStateWithLifecycle()
         val resources = LocalResources.current
         val scroll = rememberScrollState()
         val today = rememberToday()
@@ -117,15 +117,18 @@ internal fun MilestoneFormScreen(
                 .padding(vertical = 8.dp),
         ) {
             MilestoneTitle(type)
-            // Not while saving: the new record itself would be another one for a moment.
-            if (others.isNotEmpty() && !viewModel.isSaving) {
+            val other = recordedMeanwhile
+            // Not while saving: the new record itself is there before the form closes.
+            if (other != null && !viewModel.isSaving) {
                 Text(
                     text = stringResource(
-                        R.string.milestones_also_recorded,
-                        others.joinToString("; ") { achievedText(resources, it.achieved, child.birthDate) },
+                        R.string.milestones_recorded_meanwhile,
+                        achievedText(resources, other.achieved, child.birthDate),
                     ),
                     style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
             WhenReached(

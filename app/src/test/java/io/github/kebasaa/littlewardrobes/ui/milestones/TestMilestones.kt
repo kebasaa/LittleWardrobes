@@ -18,7 +18,7 @@ fun LittleWardrobesApp.addMilestone(
     media: List<String> = emptyList(),
 ): MilestoneRecordEntity = runBlocking {
     val definitionKey = if (':' in key) key else MilestoneRecordEntity.builtInKey(key)
-    container.milestones.record(childId, definitionKey, MilestoneDetails(achieved, notes), media)
+    checkNotNull(container.milestones.record(childId, definitionKey, MilestoneDetails(achieved, notes), media))
 }
 
 fun LittleWardrobesApp.addOwnMilestone(

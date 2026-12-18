@@ -85,7 +85,7 @@ internal class MilestoneFormViewModel(
     /** Null until everything has been read. Survives a rotation and the end of the process. */
     val form: MilestoneForm? get() = draft?.form?.takeIf { subject != null }
 
-    /** How often saving has failed: from the first time on the form says what is missing. */
+    /** How often saving has failed: from the first time on the form says what is wrong, at the top. */
     var failedSaves: Int by mutableIntStateOf(0)
         private set
 
@@ -96,10 +96,13 @@ internal class MilestoneFormViewModel(
     var isSaving: Boolean by mutableStateOf(false)
         private set
 
-    /** The same milestone of the same child, recorded once more: usually by the other parent. */
-    val otherRecords: StateFlow<List<MilestoneRecordEntity>> = milestones.records(childId)
-        .map { records -> records.filter { it.definitionKey == definitionKey && it.id != recordId } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = emptyList())
+    /**
+     * For a new record: the same milestone, recorded on another phone and synced while the form was
+     * open. The form asks what to do, and saving again replaces its time.
+     */
+    val recordedMeanwhile: StateFlow<MilestoneRecordEntity?> = milestones.records(childId)
+        .map { records -> records.firstOrNull { isNew && it.definitionKey == definitionKey } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = null)
 
     private val attachedMedia: Flow<List<LinkedMedia>> =
         if (recordId == null) flowOf(emptyList<LinkedMedia>()) else milestones.media(recordId)
@@ -148,15 +151,26 @@ internal class MilestoneFormViewModel(
             return
         }
         isSaving = true
+        // Only one that the form shows already: what the parents have not seen is not replaced.
+        val other = recordedMeanwhile.value
         launchChange {
             val details = current.form.details
             val changes = current.form.mediaChanges(attachedMedia.first())
-            if (recordId == null || current.original == null) {
-                milestones.record(childId, definitionKey, details, changes.attach)
-            } else {
+            val isDone = if (recordId != null && current.original != null) {
                 milestones.update(recordId, current.original, details, changes.attach, changes.detach)
+                true
+            } else if (other != null) {
+                // Null if it was removed again just now: the next try records it anew.
+                milestones.update(other.id, other.details, details.replacing(other.details), changes.attach) != null
+            } else {
+                milestones.record(childId, definitionKey, details, changes.attach) != null
             }
-            result = Result.Closed
+            if (isDone) {
+                result = Result.Closed
+            } else {
+                isSaving = false
+                failedSaves++
+            }
         }
     }
 

@@ -12,11 +12,13 @@ import io.github.kebasaa.littlewardrobes.data.db.SyncedTables
 import io.github.kebasaa.littlewardrobes.data.db.Tables
 import io.github.kebasaa.littlewardrobes.data.media.MediaStore
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
+import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
 import io.github.kebasaa.littlewardrobes.domain.ids.uuidV7
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.Serializable
 
@@ -74,9 +76,9 @@ val MilestoneDefinitionEntity.details: OwnMilestoneDetails get() = OwnMilestoneD
  * The milestones the children reached (MS-01, MS-02) and those the parents defined themselves
  * (MS-03). The built-in ones are in `AppContainer.milestoneCatalogue`.
  *
- * Both parents may record the same milestone of a child before their phones sync. Both records stay,
- * with their notes and photos: the app cannot know whose date is right. The screens show each of
- * them, and the parents can remove one.
+ * A child has at most one record of a milestone. Both parents may record the same one before their
+ * phones sync: the fixed ID makes it the same row on both, so that the merge (WP-8.1) puts the two
+ * together and asks about what differs.
  */
 class MilestoneRepository(
     private val database: AppDatabase,
@@ -84,7 +86,7 @@ class MilestoneRepository(
     private val writer: SyncedWriter,
     private val mediaStore: MediaStore,
 ) {
-    /** What a child has reached, in the order it was recorded. */
+    /** What a child has reached, in the order it was recorded: one record for each milestone. */
     fun records(childId: String): Flow<List<MilestoneRecordEntity>> =
         database.milestoneRecordDao().observeByChild(childId)
 
@@ -106,31 +108,41 @@ class MilestoneRepository(
 
     /**
      * Records that a child reached a milestone, with the photos and videos [attach] (IDs of media
-     * assets).
+     * assets). One that was removed earlier starts anew, without its former photos.
      *
      * Throws [IllegalArgumentException] if [details] does not say when, or the ages are not possible.
      *
      * @param definitionKey `MilestoneRecordEntity.builtInKey` or `customKey`.
+     * @return null if it is recorded already, e.g. by a sync in the meantime. Nothing is stored then.
      */
     suspend fun record(
         childId: String,
         definitionKey: String,
         details: MilestoneDetails,
         attach: List<String> = emptyList(),
-    ): MilestoneRecordEntity {
+    ): MilestoneRecordEntity? {
         val achieved = requireValid(details)
+        val id = FixedIds.milestoneRecord(childId, definitionKey)
+        // Those of a record that was removed, which keeps them for the undo.
+        val formerMedia = media(id).first()
         return writer.transaction {
-            val added = writer.add(
-                tables.milestoneRecords,
-                MilestoneRecordEntity(
-                    id = uuidV7(),
-                    childId = childId,
-                    definitionKey = definitionKey,
-                    notes = details.notes,
-                ).withAchieved(achieved),
-            )
-            attachTo(added.id, attach)
-            added
+            val existing = database.milestoneRecordDao().findById(id)
+            if (existing != null && existing.sync.deletedAt == null) {
+                null
+            } else {
+                formerMedia.forEach { mediaStore.detach(it.linkId) }
+                val added = writer.add(
+                    tables.milestoneRecords,
+                    MilestoneRecordEntity(
+                        id = id,
+                        childId = childId,
+                        definitionKey = definitionKey,
+                        notes = details.notes,
+                    ).withAchieved(achieved),
+                )
+                attachTo(id, attach)
+                added
+            }
         }
     }
 

@@ -47,8 +47,8 @@
     <!-- The form of a record -->
     <string name="milestones_form_new">Record a milestone</string>
     <string name="milestones_form_edit">Recorded milestone</string>
-    <!-- The same milestone of the same child; %1$s is one or more dates or ages -->
-    <string name="milestones_also_recorded">There is another record of this milestone: %1$s. You can keep both or remove one of them.</string>
+    <!-- A sync brought the same milestone of the same child while the form was open; %1$s is its date or age -->
+    <string name="milestones_recorded_meanwhile">This milestone was just recorded on another phone: %1$s. If you save, your date or age replaces that one. The notes and photos of both are kept. To leave it as it is, go back.</string>
     <string name="milestones_on_date">On a date</string>
     <string name="milestones_at_age">At an approximate age</string>
     <string name="milestones_date">Date</string>

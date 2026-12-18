@@ -34,6 +34,10 @@ class FixedIdsTest {
             "ea3ee887-637a-37e6-8f74-288b29f32312",
             FixedIds.expectedBaby("pregnancy-1", 2),
         )
+        assertEquals(
+            "6500f5d7-534c-3c89-b443-17a800e4777f",
+            FixedIds.milestoneRecord("child-1", "builtin:gross.walk_alone"),
+        )
         // The SHA-256 of an empty file.
         assertEquals(
             "d5470bce-0390-3076-a543-00624de86b9c",

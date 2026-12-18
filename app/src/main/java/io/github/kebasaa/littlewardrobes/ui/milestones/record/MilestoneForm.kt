@@ -89,6 +89,14 @@ internal fun MilestoneDetails.toForm(today: LocalDate): MilestoneForm {
     }
 }
 
+/**
+ * What is stored if these are saved although another phone has recorded the same milestone, with
+ * [other], while the form was open: the time from here, which the form has asked about, and both notes.
+ */
+internal fun MilestoneDetails.replacing(other: MilestoneDetails): MilestoneDetails = copy(
+    notes = listOfNotNull(other.notes, notes).distinct().joinToString("\n").ifEmpty { null },
+)
+
 /** What saving the form does to the photos and videos of the record. */
 internal data class MediaChanges(
     /** IDs of media assets. */
