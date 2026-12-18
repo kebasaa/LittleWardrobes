@@ -53,12 +53,6 @@ class InventoryCatalogueTest {
         assertEquals(emptyList<String>(), (clothing + essentials).filter { catalogue.item(it) == null })
     }
 
-    @Test
-    fun namesAreUnique() {
-        val twice = catalogue.items.groupBy { it.name }.filterValues { it.size > 1 }.keys
-        assertEquals(emptySet<String>(), twice)
-    }
-
     /** Otherwise two drawings could not be told apart (ILL-02). */
     @Test
     fun noTwoGarmentsHaveTheSameFeatures() {

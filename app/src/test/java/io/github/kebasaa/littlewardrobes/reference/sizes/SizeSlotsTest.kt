@@ -22,18 +22,6 @@ class SizeSlotsTest {
     }
 
     @Test
-    fun pairsTheTwoSystems() {
-        fun label(key: String) = slots[key]?.ageLabel
-
-        assertEquals("Newborn", label("eu56"))
-        assertEquals("3–6 months", label("eu68"))
-        assertEquals("18–24 months", label("eu92"))
-        assertEquals("2–3 years", label("eu98"))
-        assertEquals("15–16 years", label("eu176"))
-        assertEquals(slots.all.size, slots.all.map { it.ageLabel }.toSet().size)
-    }
-
-    @Test
     fun findsTheSizeForAHeight() {
         assertEquals("eu50", slots.forHeight(42.0)?.key)
         assertEquals("eu56", slots.forHeight(56.0)?.key)
@@ -64,9 +52,9 @@ class SizeSlotsTest {
         assertThrows(IllegalArgumentException::class.java) { slots.next("eu69") }
     }
 
-    private val header = "key,eu_size,height_from_cm,height_to_cm,age_label,age_from_months,age_to_months\n"
-    private val small = "eu50,50,45,50,Small newborn,0,0\n"
-    private val newborn = "eu56,56,51,56,Newborn,0,1\n"
+    private val header = "key,eu_size,height_from_cm,height_to_cm,age_from_months,age_to_months\n"
+    private val small = "eu50,50,45,50,0,0\n"
+    private val newborn = "eu56,56,51,56,0,1\n"
 
     private fun assertRejected(message: String, rows: String) {
         val error = assertThrows(IllegalArgumentException::class.java) { SizeSlots.parse(header + rows) }
@@ -80,25 +68,25 @@ class SizeSlotsTest {
 
     @Test
     fun rejectsKeysAndSizesThatDoNotMatch() {
-        assertRejected("does not match size", small + "eu57,56,51,56,Newborn,0,1\n")
-        assertRejected("must go up to 56 cm", small + "eu56,56,51,57,Newborn,0,1\n")
+        assertRejected("does not match size", small + "eu57,56,51,56,0,1\n")
+        assertRejected("must go up to 56 cm", small + "eu56,56,51,57,0,1\n")
     }
 
     @Test
     fun rejectsGapsOverlapsAndWrongOrder() {
-        assertRejected("heights do not follow on", small + "eu56,56,52,56,Newborn,0,1\n")
-        assertRejected("heights do not follow on", small + "eu56,56,50,56,Newborn,0,1\n")
+        assertRejected("heights do not follow on", small + "eu56,56,52,56,0,1\n")
+        assertRejected("heights do not follow on", small + "eu56,56,50,56,0,1\n")
         assertRejected("heights do not follow on", newborn + small)
         assertRejected("heights do not follow on", small + small)
-        assertRejected("heights are not increasing", "eu50,50,50,50,Small newborn,0,0\n")
-        assertRejected("ages do not follow on", small + newborn + "eu62,62,57,62,1–3 months,2,3\n")
-        assertRejected("ages are not increasing", small + "eu56,56,51,56,Newborn,0,0\n")
-        assertRejected("ages are not increasing", "eu50,50,45,50,Small newborn,1,0\n")
+        assertRejected("heights are not increasing", "eu50,50,50,50,0,0\n")
+        assertRejected("ages do not follow on", small + newborn + "eu62,62,57,62,2,3\n")
+        assertRejected("ages are not increasing", small + "eu56,56,51,56,0,0\n")
+        assertRejected("ages are not increasing", "eu50,50,45,50,1,0\n")
     }
 
     @Test
     fun rejectsMissingValues() {
-        assertRejected("age_label is empty", small + "eu56,56,51,56,,0,1\n")
-        assertRejected("not a whole number", small + "eu56,56,51,56,Newborn,0,one\n")
+        assertRejected("age_to_months is empty", small + "eu56,56,51,56,0,\n")
+        assertRejected("not a whole number", small + "eu56,56,51,56,0,one\n")
     }
 }

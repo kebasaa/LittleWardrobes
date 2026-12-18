@@ -4,7 +4,7 @@ import android.content.res.AssetManager
 
 /**
  * One clothing size (work_plan.md B7): an EU/Swiss length-based size and its approximate age-based
- * equivalent. The database stores only the [key].
+ * equivalent, whose name is CatalogueNames.ageLabel. The database stores only the [key].
  */
 data class SizeSlot(
     val key: String,
@@ -12,9 +12,7 @@ data class SizeSlot(
     /** Body heights the size is for, in whole cm. */
     val heightFromCm: Int,
     val heightToCm: Int,
-    /** The age-based size in English, e.g. "3–6 months". */
-    val ageLabel: String,
-    /** Ages behind [ageLabel]: from (included) to (not included). */
+    /** Ages the size is for: from (included) to (not included). */
     val ageFromMonths: Int,
     val ageToMonths: Int,
 )
@@ -45,8 +43,8 @@ class SizeSlots private constructor(val all: List<SizeSlot>) {
     fun forHeight(heightCm: Double): SizeSlot? = all.firstOrNull { heightCm <= it.heightToCm }
 
     /**
-     * The size whose age label covers an age in completed months. At 0 months that is `eu56`
-     * ("Newborn"), since `eu50` has no months of its own. Null beyond the oldest label.
+     * The size for an age in completed months. At 0 months that is `eu56`, since `eu50` has no
+     * months of its own. Null beyond the largest size.
      */
     fun forAge(ageMonths: Int): SizeSlot? =
         all.firstOrNull { ageMonths >= it.ageFromMonths && ageMonths < it.ageToMonths }
@@ -56,7 +54,7 @@ class SizeSlots private constructor(val all: List<SizeSlot>) {
 
         private val COLUMNS = listOf(
             "key", "eu_size", "height_from_cm", "height_to_cm",
-            "age_label", "age_from_months", "age_to_months",
+            "age_from_months", "age_to_months",
         )
 
         /** Reads a file, so call it off the main thread. */
@@ -72,7 +70,6 @@ class SizeSlots private constructor(val all: List<SizeSlot>) {
                     euSize = row.int("eu_size"),
                     heightFromCm = row.int("height_from_cm"),
                     heightToCm = row.int("height_to_cm"),
-                    ageLabel = row.text("age_label"),
                     ageFromMonths = row.int("age_from_months"),
                     ageToMonths = row.int("age_to_months"),
                 )

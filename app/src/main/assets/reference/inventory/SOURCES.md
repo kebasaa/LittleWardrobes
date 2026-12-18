@@ -6,12 +6,13 @@ wording; no source's text or list is reproduced.
 ## Files
 
 - `categories.csv`: the built-in categories of `work_plan.md` B10.
-- `catalogue.csv`: the items. `also_known_as` and `features` are lists separated by `;`.
+- `catalogue.csv`: the items. `features` and `seasons` are lists separated by `;`.
   `size_from`/`size_to` are keys of `../sizes/slots.csv` (clothing only), `age_from_months` (included)
   and `age_to_months` (not included) are for essentials, empty = no limit. An essentials item without
   its own `illustration` shows its category's.
 - `suggested.csv`: suggested "want" counts. A `YEAR_ROUND` row also serves the seasons that have no
   row of their own for the size. Essentials rows have no size and no season.
+- Names are not here but in `res/values/strings_catalogue.xml`, found by the key.
 
 ## Suggested counts
 
@@ -125,7 +126,8 @@ Age bands were turned into sizes through `slots.csv` (under 1 year = up to `eu80
 
 The list starts from the user's notes (sections 3 to 6 of `new_plan.md`) and the draft in B10, and
 adds further garments and items named in the sources above, plus common ones. Names are British English;
-`also_known_as` holds American, technical and a few German or Swiss words parents may search for.
+the other names (`catalogue_aka_…`) hold American, technical and a few German or Swiss words parents may
+search for.
 
 - **Two cardigans:** the notes and B10 want cardigans suggested for older babies and children, while the
   NHS lists two for newborns. So there is a "Baby cardigan (matinée jacket)" for 50 to 68 and a

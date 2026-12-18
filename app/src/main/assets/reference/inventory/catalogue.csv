@@ -1,215 +1,215 @@
-key,category_key,name,also_known_as,illustration,features,size_from,size_to,age_from_months,age_to_months,seasons,sort_order
-clothing.bodysuit_short,clothing.bodysuits,Bodysuit (short-sleeved),Short-sleeved baby vest;popper vest;onesie;body,ill_bodysuit_short,one_piece;short_sleeves;no_legs;envelope_neck;crotch_poppers,eu50,eu98,,,YEAR_ROUND,10
-clothing.bodysuit_long,clothing.bodysuits,Bodysuit (long-sleeved),Long-sleeved baby vest;long-sleeved onesie;body,ill_bodysuit_long,one_piece;long_sleeves;no_legs;envelope_neck;crotch_poppers,eu50,eu98,,,YEAR_ROUND,20
-clothing.bodysuit_sleeveless,clothing.bodysuits,Bodysuit (sleeveless),Sleeveless baby vest;tank bodysuit,ill_bodysuit_sleeveless,one_piece;sleeveless;no_legs;crotch_poppers,eu50,eu98,,,SUMMER,30
-clothing.bodysuit_wrap,clothing.bodysuits,Wrap bodysuit (kimono),Kimono bodysuit;side-snap bodysuit;newborn bodysuit,ill_bodysuit_wrap,one_piece;long_sleeves;no_legs;wrap_front;side_poppers;crotch_poppers,eu50,eu62,,,YEAR_ROUND,40
-clothing.vest,clothing.bodysuits,Vest (singlet),Baby vest without poppers;singlet;tank undershirt,ill_vest,sleeveless;wide_straps;straight_hem,eu50,eu92,,,YEAR_ROUND,50
-clothing.sleepsuit_footed,clothing.one_pieces,Sleepsuit (footed),Babygro;babygrow;stretch suit;footed onesie;footie;sleeper,ill_sleepsuit_footed,one_piece;long_sleeves;long_legs;closed_feet;front_poppers,eu50,eu92,,,YEAR_ROUND,10
-clothing.sleepsuit_footless,clothing.one_pieces,Sleepsuit (footless),Footless babygro;coverall;footless sleeper,ill_sleepsuit_footless,one_piece;long_sleeves;long_legs;open_feet;ankle_cuffs;front_poppers,eu50,eu104,,,YEAR_ROUND,20
-clothing.romper,clothing.one_pieces,Romper (short legs),Summer romper;shortie;bubble romper,ill_romper,one_piece;short_sleeves;short_legs;open_feet;crotch_poppers,eu50,eu98,,,SUMMER,30
-clothing.romper_footed,clothing.one_pieces,"Dungaree romper (sleeveless, footed)",Strampler;footed dungarees;sleeveless babygro,ill_romper_footed,one_piece;sleeveless;long_legs;closed_feet;shoulder_fastening,eu50,eu74,,,YEAR_ROUND,40
-clothing.jumpsuit,clothing.one_pieces,Jumpsuit,Long-legged playsuit;coverall;boiler suit;all-in-one,ill_jumpsuit,one_piece;long_sleeves;long_legs;open_feet;waist_seam;front_buttons;collar,eu62,eu176,,,YEAR_ROUND,50
-clothing.playsuit,clothing.one_pieces,Playsuit,Short jumpsuit;strappy romper;sunsuit,ill_playsuit,one_piece;sleeveless;short_legs;open_feet;thin_straps;waist_seam,eu62,eu176,,,SUMMER,60
-clothing.pramsuit,clothing.one_pieces,Pramsuit,Padded all-in-one;baby snowsuit;wagon suit;bunting suit,ill_pramsuit,one_piece;long_sleeves;long_legs;closed_feet;hood;quilted;front_zip;fold_over_mitts,eu50,eu80,,,WINTER,70
-clothing.t_shirt,clothing.tops,T-shirt,Tee;short-sleeved top,ill_t_shirt,short_sleeves;round_neck;straight_hem,eu56,eu176,,,SUMMER,10
-clothing.long_sleeved_top,clothing.tops,Long-sleeved top,Long-sleeved T-shirt;long-sleeved tee,ill_long_sleeved_top,long_sleeves;round_neck;straight_hem,eu56,eu176,,,WINTER;SPRING;AUTUMN,20
-clothing.wrap_top,clothing.tops,Wrap top (kimono),Kimono top;wrapover vest;tie-side top;newborn top,ill_wrap_top,long_sleeves;wrap_front;side_ties;straight_hem,eu50,eu62,,,YEAR_ROUND,30
-clothing.vest_top,clothing.tops,Vest top,Tank top;sleeveless top;strappy top,ill_vest_top,sleeveless;thin_straps;scoop_neck;straight_hem,eu74,eu176,,,SUMMER,40
-clothing.polo_shirt,clothing.tops,Polo shirt,Polo;piqué shirt,ill_polo_shirt,short_sleeves;collar;button_placket,eu74,eu176,,,SUMMER,50
-clothing.roll_neck_top,clothing.tops,Roll-neck top,Polo neck;turtleneck,ill_roll_neck_top,long_sleeves;roll_neck;straight_hem,eu74,eu176,,,WINTER,60
-clothing.shirt,clothing.tops,Shirt,Button-down shirt;checked shirt;dress shirt,ill_shirt,long_sleeves;collar;full_button_front;chest_pocket,eu68,eu176,,,YEAR_ROUND,70
-clothing.blouse,clothing.tops,Blouse,Smock top;peplum top,ill_blouse,long_sleeves;round_collar;full_button_front;gathered_cuffs,eu68,eu176,,,YEAR_ROUND,80
-clothing.jumper,clothing.knitwear,Jumper,Jersey;pullover;sweater,ill_jumper,long_sleeves;round_neck;knitted;ribbed_hem,eu56,eu176,,,WINTER;SPRING;AUTUMN,10
-clothing.baby_cardigan,clothing.knitwear,Baby cardigan (matinée jacket),Matinee jacket;baby jacket;knitted baby jacket,ill_baby_cardigan,long_sleeves;round_neck;knitted;full_button_front;short_body,eu50,eu68,,,YEAR_ROUND,20
-clothing.cardigan,clothing.knitwear,Cardigan,Knitted jacket;button-up knit,ill_cardigan,long_sleeves;v_neck;knitted;full_button_front;ribbed_hem,eu74,eu176,,,YEAR_ROUND,30
-clothing.sweatshirt,clothing.knitwear,Sweatshirt,Sweater;crew-neck sweat,ill_sweatshirt,long_sleeves;round_neck;sweat_fabric;neck_triangle;ribbed_hem,eu68,eu176,,,WINTER;SPRING;AUTUMN,40
-clothing.hoodie,clothing.knitwear,Hoodie,Hooded sweatshirt;hooded top,ill_hoodie,long_sleeves;hood;sweat_fabric;front_pouch_pocket;drawstring,eu68,eu176,,,WINTER;SPRING;AUTUMN,50
-clothing.zip_hoodie,clothing.knitwear,Zip-up hoodie,Zipped hoodie;sweat jacket,ill_zip_hoodie,long_sleeves;hood;sweat_fabric;front_zip;side_pockets,eu68,eu176,,,YEAR_ROUND,60
-clothing.fleece_top,clothing.knitwear,Fleece top,Half-zip fleece;fleece pullover,ill_fleece_top,long_sleeves;stand_collar;fleece;half_zip,eu68,eu176,,,WINTER,70
-clothing.knitted_vest,clothing.knitwear,Knitted vest,Slipover;tank top;sweater vest,ill_knitted_vest,sleeveless;v_neck;knitted;ribbed_hem,eu62,eu176,,,WINTER;SPRING;AUTUMN,80
-clothing.tracksuit,clothing.knitwear,Tracksuit,Jogging suit;sweatsuit,ill_tracksuit,two_piece;long_sleeves;long_legs;open_feet;front_zip;side_stripes,eu74,eu176,,,YEAR_ROUND,90
-clothing.trousers,clothing.bottoms,Trousers,Pants;chinos;cotton trousers,ill_trousers,long_legs;open_feet;straight_legs;waistband_button;side_pockets,eu62,eu176,,,YEAR_ROUND,10
-clothing.footed_trousers,clothing.bottoms,Footed trousers,Baby pants with feet;footed leggings;pull-ons with feet,ill_footed_trousers,long_legs;closed_feet;elastic_waist,eu50,eu68,,,YEAR_ROUND,20
-clothing.harem_trousers,clothing.bottoms,Harem trousers (baby pull-ons),Baggy baby pants;pull-on trousers;Pumphose,ill_harem_trousers,long_legs;open_feet;wide_waistband;loose_legs;wide_ankle_cuffs,eu50,eu92,,,YEAR_ROUND,30
-clothing.leggings,clothing.bottoms,Leggings,Stretch leggings;jeggings,ill_leggings,long_legs;open_feet;tight_legs;elastic_waist,eu56,eu176,,,YEAR_ROUND,40
-clothing.cropped_leggings,clothing.bottoms,Cropped leggings,Capri leggings;three-quarter leggings,ill_cropped_leggings,calf_legs;open_feet;tight_legs;elastic_waist,eu86,eu176,,,SUMMER,50
-clothing.joggers,clothing.bottoms,Joggers,Jogging bottoms;sweatpants;tracksuit bottoms,ill_joggers,long_legs;open_feet;drawstring;ankle_cuffs;sweat_fabric,eu68,eu176,,,YEAR_ROUND,60
-clothing.jeans,clothing.bottoms,Jeans,Denim trousers;denims,ill_jeans,long_legs;open_feet;straight_legs;denim;contrast_stitching;pockets,eu68,eu176,,,YEAR_ROUND,70
-clothing.shorts,clothing.bottoms,Shorts,Short trousers;bermuda shorts,ill_shorts,short_legs;open_feet;elastic_waist;side_pockets,eu62,eu176,,,SUMMER,80
-clothing.cycling_shorts,clothing.bottoms,Cycling shorts,Bike shorts;short leggings,ill_cycling_shorts,short_legs;open_feet;tight_legs;elastic_waist,eu86,eu176,,,SUMMER,90
-clothing.bloomers,clothing.bottoms,Bloomers,Nappy cover;diaper cover;baby knickers,ill_bloomers,no_legs;elastic_waist;gathered_leg_openings;wide_seat,eu50,eu92,,,SUMMER,100
-clothing.dungarees,clothing.bottoms,Dungarees,Overalls;bib and brace;salopettes,ill_dungarees,bib_front;shoulder_straps;long_legs;open_feet;buckles,eu62,eu176,,,YEAR_ROUND,110
-clothing.dungaree_shorts,clothing.bottoms,Dungaree shorts,Short overalls;shortalls,ill_dungaree_shorts,bib_front;shoulder_straps;short_legs;open_feet;buckles,eu62,eu176,,,SUMMER,120
-clothing.dress_short_sleeved,clothing.dresses,Dress (short-sleeved),Summer dress;T-shirt dress,ill_dress_short_sleeved,one_piece;short_sleeves;skirt;waist_seam,eu56,eu176,,,SUMMER,10
-clothing.dress_long_sleeved,clothing.dresses,Dress (long-sleeved),Winter dress;jersey dress,ill_dress_long_sleeved,one_piece;long_sleeves;skirt;waist_seam,eu56,eu176,,,WINTER,20
-clothing.sundress,clothing.dresses,Sundress,Strappy dress;sleeveless summer dress,ill_sundress,one_piece;sleeveless;thin_straps;skirt;tiered_skirt,eu56,eu176,,,SUMMER,30
-clothing.pinafore_dress,clothing.dresses,Pinafore dress,Pinafore;dungaree dress;jumper dress,ill_pinafore_dress,bib_front;shoulder_straps;skirt;buckles;worn_over_top,eu62,eu176,,,WINTER,40
-clothing.tunic,clothing.dresses,Tunic,Long top;tunic top,ill_tunic,long_sleeves;thigh_length;flared_hem;no_waist_seam,eu74,eu176,,,YEAR_ROUND,50
-clothing.skirt,clothing.dresses,Skirt,A-line skirt;denim skirt,ill_skirt,skirt;elastic_waist;knee_length,eu74,eu176,,,YEAR_ROUND,60
-clothing.tutu_skirt,clothing.dresses,Tutu,Tulle skirt;net skirt;ballet skirt,ill_tutu_skirt,skirt;elastic_waist;layered_tulle,eu74,eu176,,,YEAR_ROUND,70
-clothing.pyjamas_long,clothing.sleepwear,Pyjamas (long),Long PJs;winter pyjamas;long pajamas,ill_pyjamas_long,two_piece;long_sleeves;long_legs;open_feet;matching_pattern,eu74,eu176,,,YEAR_ROUND,10
-clothing.pyjamas_short,clothing.sleepwear,Pyjamas (short),Shortie pyjamas;summer pyjamas;short pajamas,ill_pyjamas_short,two_piece;short_sleeves;short_legs;open_feet;matching_pattern,eu74,eu176,,,SUMMER,20
-clothing.nightdress,clothing.sleepwear,Nightdress,Nightie;nightgown;nightshirt,ill_nightdress,one_piece;long_sleeves;knee_length;loose_cut;no_waist_seam,eu86,eu176,,,YEAR_ROUND,30
-clothing.baby_gown,clothing.sleepwear,Baby gown,Sleep gown;newborn nightie;knotted gown,ill_baby_gown,one_piece;long_sleeves;closed_gathered_bottom;fold_over_mitts,eu50,eu62,,,YEAR_ROUND,40
-clothing.onesie,clothing.sleepwear,Onesie (hooded all-in-one),All-in-one pyjamas;lounge suit;jumpsuit pyjamas,ill_onesie,one_piece;long_sleeves;long_legs;open_feet;hood;front_zip;ribbed_cuffs,eu86,eu176,,,WINTER,50
-clothing.light_jacket,clothing.outerwear,Light jacket,Windbreaker;spring jacket;bomber jacket;transitional jacket,ill_light_jacket,long_sleeves;front_zip;stand_collar;thin_fabric,eu68,eu176,,,SUMMER;SPRING;AUTUMN,10
-clothing.denim_jacket,clothing.outerwear,Denim jacket,Jean jacket,ill_denim_jacket,long_sleeves;collar;denim;full_button_front;chest_pockets,eu74,eu176,,,SUMMER;SPRING;AUTUMN,20
-clothing.softshell_jacket,clothing.outerwear,Softshell jacket,Wind- and water-resistant jacket;outdoor jacket,ill_softshell_jacket,long_sleeves;hood;front_zip;smooth_fabric;chest_pocket,eu74,eu176,,,WINTER;SPRING;AUTUMN,30
-clothing.fleece_jacket,clothing.outerwear,Fleece jacket,Zip-up fleece;teddy jacket,ill_fleece_jacket,long_sleeves;stand_collar;front_zip;fleece,eu62,eu176,,,WINTER;SPRING;AUTUMN,40
-clothing.gilet,clothing.outerwear,Gilet,Body warmer;padded vest;sleeveless jacket,ill_gilet,sleeveless;front_zip;stand_collar;quilted,eu68,eu176,,,WINTER;SPRING;AUTUMN,50
-clothing.winter_jacket,clothing.outerwear,Winter jacket / coat,Padded jacket;parka;ski jacket;puffer,ill_winter_jacket,long_sleeves;hood;front_zip;quilted;side_pockets,eu68,eu176,,,WINTER,60
-clothing.snowsuit,clothing.outerwear,Snowsuit,Padded overall;ski suit;snow overall,ill_snowsuit,one_piece;long_sleeves;long_legs;open_feet;hood;quilted;front_zip;belted_waist,eu74,eu128,,,WINTER,70
-clothing.snow_trousers,clothing.outerwear,Snow trousers,Salopettes;ski trousers;snow pants,ill_snow_trousers,long_legs;open_feet;quilted;bib_front;shoulder_straps,eu86,eu176,,,WINTER,80
-clothing.wool_overall,clothing.outerwear,Wool overall,Boiled wool overall;walk overall;wool pramsuit,ill_wool_overall,one_piece;long_sleeves;long_legs;open_feet;hood;boiled_wool;front_buttons;fold_over_cuffs,eu50,eu98,,,WINTER,90
-clothing.fleece_overall,clothing.outerwear,Fleece overall,Fleece all-in-one;teddy suit;bear suit,ill_fleece_overall,one_piece;long_sleeves;long_legs;open_feet;hood;fleece;ears_on_hood;front_zip,eu50,eu92,,,WINTER;SPRING;AUTUMN,100
-clothing.rain_jacket,clothing.outerwear,Rain jacket,Raincoat;waterproof jacket;anorak,ill_rain_jacket,long_sleeves;hood;front_poppers;smooth_waterproof_fabric;thigh_length,eu74,eu176,,,YEAR_ROUND,110
-clothing.rain_trousers,clothing.outerwear,Rain trousers,Waterproof trousers;mud trousers;rain dungarees,ill_rain_trousers,long_legs;open_feet;smooth_waterproof_fabric;bib_front;shoulder_straps;foot_loops,eu74,eu176,,,YEAR_ROUND,120
-clothing.rain_suit,clothing.outerwear,Rain suit (one-piece),Puddle suit;waterproof all-in-one;mud suit,ill_rain_suit,one_piece;long_sleeves;long_legs;open_feet;hood;smooth_waterproof_fabric;front_zip;foot_loops,eu74,eu116,,,YEAR_ROUND,130
-clothing.rain_poncho,clothing.outerwear,Rain poncho,Rain cape,ill_rain_poncho,sleeveless;hood;cape_shape;smooth_waterproof_fabric,eu92,eu176,,,YEAR_ROUND,140
-clothing.underpants,clothing.underwear,Underpants,Briefs;knickers;pants;slips,ill_underpants,no_legs;elastic_waist;brief_cut,eu92,eu176,,,YEAR_ROUND,10
-clothing.boxer_shorts,clothing.underwear,Boxer shorts,Boxers;trunks,ill_boxer_shorts,short_legs;open_feet;elastic_waist;front_seam,eu98,eu176,,,YEAR_ROUND,20
-clothing.undershirt,clothing.underwear,Undershirt,Vest;singlet;sleeveless undershirt,ill_undershirt,sleeveless;wide_straps;ribbed_fabric;scoop_neck,eu92,eu176,,,YEAR_ROUND,30
-clothing.camisole,clothing.underwear,Camisole,Cami;strappy vest,ill_camisole,sleeveless;thin_straps;small_bow;straight_hem,eu92,eu176,,,YEAR_ROUND,40
-clothing.training_pants,clothing.underwear,Training pants,Potty training pants;trainer pants;padded underpants,ill_training_pants,no_legs;elastic_waist;padded_crotch;thick_leg_bands,eu80,eu104,,,YEAR_ROUND,50
-clothing.thermal_set,clothing.underwear,Thermal underwear set,Base layer;ski underwear;long johns and top,ill_thermal_set,two_piece;long_sleeves;long_legs;open_feet;tight_fit;round_neck,eu86,eu176,,,WINTER,60
-clothing.first_bra,clothing.underwear,First bra / bralette,Crop top;soft bra;starter bra,ill_first_bra,sleeveless;thin_straps;cropped;elastic_underband,eu140,eu176,,,YEAR_ROUND,70
-clothing.socks,clothing.socks,Socks,Ankle socks;baby socks;crew socks,ill_socks,pair;foot_shape;ankle_height;ribbed_cuff,eu50,eu176,,,YEAR_ROUND,10
-clothing.non_slip_socks,clothing.socks,Non-slip socks,Grip socks;anti-slip socks;slipper socks,ill_non_slip_socks,pair;foot_shape;ankle_height;ribbed_cuff;grip_dots_on_sole,eu68,eu128,,,YEAR_ROUND,20
-clothing.knee_socks,clothing.socks,Knee socks,Long socks;knee-highs,ill_knee_socks,pair;foot_shape;knee_height;ribbed_cuff,eu74,eu176,,,WINTER;SPRING;AUTUMN,30
-clothing.tights,clothing.socks,Tights,Baby tights;stockings,ill_tights,long_legs;closed_feet;tight_legs;elastic_waist;one_garment,eu56,eu176,,,WINTER;SPRING;AUTUMN,40
-clothing.crawling_tights,clothing.socks,Crawling tights (non-slip),Grip tights;crawlers,ill_crawling_tights,long_legs;closed_feet;tight_legs;elastic_waist;grip_dots_on_knees;grip_dots_on_sole,eu68,eu92,,,WINTER;SPRING;AUTUMN,50
-clothing.booties,clothing.socks,Booties,Bootees;knitted baby shoes;pram shoes,ill_booties,pair;foot_shape;knitted;tie_at_ankle,eu50,eu74,,,YEAR_ROUND,60
-clothing.leg_warmers,clothing.socks,Leg warmers,Baby leggings without seat;leg cuffs,ill_leg_warmers,pair;tube_shape;knitted;no_foot,eu56,eu104,,,WINTER;SPRING;AUTUMN,70
-clothing.newborn_hat,clothing.accessories,Newborn hat,Baby beanie;thin cotton hat;hospital hat,ill_newborn_hat,close_fitting;thin_fabric;fold_up_brim,eu50,eu62,,,YEAR_ROUND,10
-clothing.bonnet,clothing.accessories,Bonnet,Baby bonnet;tie-under hat;pilot cap,ill_bonnet,covers_ears;chin_ties;thin_fabric,eu50,eu80,,,YEAR_ROUND,20
-clothing.sun_hat,clothing.accessories,Sun hat,Bucket hat;wide-brimmed hat;summer hat,ill_sun_hat,wide_brim;round_crown,eu50,eu176,,,SUMMER,30
-clothing.legionnaire_hat,clothing.accessories,Sun cap with neck flap,Legionnaire hat;flap cap;neck-protection cap,ill_legionnaire_hat,peak;neck_flap,eu62,eu128,,,SUMMER,40
-clothing.cap,clothing.accessories,Cap,Baseball cap;peaked cap;snapback,ill_cap,peak;round_crown;button_on_top,eu80,eu176,,,SUMMER,50
-clothing.beanie,clothing.accessories,Beanie,Knitted hat;woolly hat;bobble hat,ill_beanie,knitted;turned_up_cuff;bobble,eu56,eu176,,,WINTER,60
-clothing.winter_hat,clothing.accessories,Winter hat with ear flaps,Trapper hat;lined hat;ear-flap hat,ill_winter_hat,ear_flaps;fleece_lining;chin_ties,eu62,eu176,,,WINTER,70
-clothing.balaclava,clothing.accessories,Balaclava,Hood hat;pixie hood;tube hat,ill_balaclava,covers_head_and_neck;face_opening,eu62,eu176,,,WINTER,80
-clothing.headband,clothing.accessories,Headband,Ear warmer;hairband,ill_headband,band_shape;knitted;open_top,eu62,eu176,,,WINTER;SPRING;AUTUMN,90
-clothing.scratch_mittens,clothing.accessories,Scratch mittens,Newborn mitts;anti-scratch mitts,ill_scratch_mittens,pair;no_thumb;thin_fabric;elastic_wrist,eu50,eu62,,,YEAR_ROUND,100
-clothing.mittens,clothing.accessories,Mittens,Mitts;baby gloves;snow mittens,ill_mittens,pair;thumb;no_fingers;knitted;ribbed_cuff,eu56,eu128,,,WINTER,110
-clothing.gloves,clothing.accessories,Gloves,Finger gloves;ski gloves,ill_gloves,pair;thumb;separate_fingers;ribbed_cuff,eu98,eu176,,,WINTER,120
-clothing.scarf,clothing.accessories,Scarf,Knitted scarf;neck scarf,ill_scarf,long_strip;knitted;fringe,eu86,eu176,,,WINTER,130
-clothing.snood,clothing.accessories,Snood,Loop scarf;neck warmer;tube scarf,ill_snood,closed_loop;knitted,eu74,eu176,,,WINTER;SPRING;AUTUMN,140
-clothing.belt,clothing.accessories,Belt,Elastic belt;buckle belt,ill_belt,long_strip;buckle;holes,eu92,eu176,,,YEAR_ROUND,150
-clothing.swimsuit,clothing.swimwear,Swimsuit,Swimming costume;bathing suit;one-piece swimsuit,ill_swimsuit,one_piece;sleeveless;no_legs;scoop_neck,eu68,eu176,,,SUMMER,10
-clothing.two_piece_swimsuit,clothing.swimwear,Two-piece swimsuit,Bikini;tankini,ill_two_piece_swimsuit,two_piece;sleeveless;no_legs;cropped,eu86,eu176,,,SUMMER,20
-clothing.swim_shorts,clothing.swimwear,Swim shorts,Board shorts;swimming shorts,ill_swim_shorts,short_legs;open_feet;loose_legs;drawstring;wave_pattern,eu68,eu176,,,SUMMER,30
-clothing.swim_trunks,clothing.swimwear,Swim trunks,Swimming briefs;tight swim shorts,ill_swim_trunks,short_legs;open_feet;tight_legs;drawstring;wave_pattern,eu68,eu176,,,SUMMER,40
-clothing.swim_nappy,clothing.swimwear,Swim nappy,Aqua nappy;reusable swim diaper,ill_swim_nappy,no_legs;elastic_waist;gathered_leg_openings;wave_pattern,eu56,eu98,,,SUMMER,50
-clothing.sun_suit,clothing.swimwear,UV sun suit,Sun protection suit;UV swimsuit;all-in-one swimsuit,ill_sun_suit,one_piece;short_sleeves;short_legs;open_feet;front_zip;tight_fit,eu62,eu128,,,SUMMER,60
-clothing.rash_vest,clothing.swimwear,Rash vest (UV top),UV shirt;swim top;sun top,ill_rash_vest,long_sleeves;tight_fit;stand_collar;wave_pattern,eu68,eu176,,,SUMMER,70
-essential.towel,essential.bath,Towels,Bath towel;hand towel,ill_towel,,,,,,,10
-essential.hooded_towel,essential.bath,Hooded towels,Baby towel with hood;cuddle towel,ill_hooded_towel,,,,0,48,,20
-essential.poncho_towel,essential.bath,Poncho towel,Bath poncho;beach poncho,ill_poncho_towel,,,,18,,,30
-essential.washcloth,essential.bath,Washcloths,Flannel;face cloth;wash mitt,ill_washcloth,,,,,,,40
-essential.bathrobe,essential.bath,Bathrobe,Dressing gown;robe,ill_bathrobe,,,,12,,,50
-essential.baby_bath,essential.bath,Baby bath,Baby tub;bath bucket,ill_baby_bath,,,,0,12,,60
-essential.bath_support,essential.bath,Bath support,Bath seat for newborns;bath cradle,,,,,0,6,,70
-essential.bath_thermometer,essential.bath,Bath thermometer,Water thermometer,ill_bath_thermometer,,,,0,36,,80
-essential.bath_toys,essential.bath,Bath toys,Rubber duck;water toys,ill_bath_toys,,,,6,96,,90
-essential.bath_mat,essential.bath,Non-slip bath mat,Bath mat;anti-slip mat,,,,,6,96,,100
-essential.step_stool,essential.bath,Step stool,Bathroom step;toddler step,ill_step_stool,,,,18,96,,110
-essential.bath_accessories,essential.bath,Bathing accessories,Rinse jug;bath kneeler;toy net;sponge,,,,,,,,120
-essential.toiletries,essential.bath,Toiletries,Baby wash;shampoo;body lotion;baby oil,ill_toiletries,,,,,,,130
-essential.sleeping_bag,essential.sleep,Sleeping bags,Baby sleep sack;sleep bag,ill_sleeping_bag,,,,0,36,,10
-essential.swaddle,essential.sleep,Swaddles,Swaddling blanket;swaddle wrap,ill_swaddle,,,,0,3,,20
-essential.blanket,essential.sleep,Blankets,Cellular blanket;light blanket;shawl,ill_blanket,,,,,,,30
-essential.fitted_sheet,essential.sleep,Fitted sheets,Cot sheet;bottom sheet,ill_fitted_sheet,,,,,,,40
-essential.bedding,essential.sleep,Bedding sets,Duvet cover;pillowcase;bed linen,ill_bedding,,,,12,,,50
-essential.duvet,essential.sleep,Duvet,Quilt;comforter duvet,ill_duvet,,,,12,,,60
-essential.pillow,essential.sleep,Pillow,Toddler pillow,ill_pillow,,,,12,,,70
-essential.mattress_protector,essential.sleep,Mattress protectors,Waterproof mattress cover;molleton,,,,,,,,80
-essential.comforter,essential.sleep,Comforters,Comfort blanket;cuddle cloth;lovey;doudou,ill_comforter,,,,,,,90
-essential.cuddly_toy,essential.sleep,Cuddly toys,Soft toy;teddy bear;plush toy,ill_cuddly_toy,,,,,,,100
-essential.dummy,essential.sleep,Dummies,Pacifier;soother;Nuggi,ill_dummy,,,,0,48,,110
-essential.night_light,essential.sleep,Night light,Bedside light;sleep light,ill_night_light,,,,,,,120
-essential.baby_monitor,essential.sleep,Baby monitor,Babyphone;video monitor,ill_baby_monitor,,,,0,48,,130
-essential.moses_basket,essential.sleep,Crib or Moses basket,Bedside crib;cradle;bassinet,ill_moses_basket,,,,0,6,,140
-essential.cot,essential.sleep,Cot,Cot bed;baby bed;crib,ill_cot,,,,0,48,,150
-essential.bed,essential.sleep,Child's bed,Toddler bed;junior bed,ill_bed,,,,18,,,160
-essential.cot_mattress,essential.sleep,Mattress,Cot mattress,,,,,,,,170
-essential.mobile,essential.sleep,Mobile,Cot mobile;musical mobile,ill_mobile,,,,0,6,,180
-essential.room_thermometer,essential.sleep,Room thermometer,Nursery thermometer,,,,,0,36,,190
-essential.blackout_blind,essential.sleep,Blackout blind,Portable blackout blind;curtains,,,,,,,,200
-essential.toys,essential.play,Toys,Playthings;toy box,ill_toys,,,,,,,10
-essential.rattle,essential.play,Rattles and grasping toys,Grasping ring;sensory toy,ill_rattle,,,,0,18,,20
-essential.play_mat,essential.play,Play mat,Activity mat;crawling mat;playmat,ill_play_mat,,,,0,36,,30
-essential.play_gym,essential.play,Play gym,Baby gym;activity arch,ill_play_gym,,,,0,12,,40
-essential.books,essential.play,Books,Board books;picture books;story books,ill_books,,,,,,,50
-essential.building_blocks,essential.play,Building blocks,Bricks;construction toys;stacking toys,ill_building_blocks,,,,9,,,60
-essential.puzzle,essential.play,Puzzles,Jigsaw;peg puzzle,ill_puzzle,,,,18,,,70
-essential.dolls,essential.play,Dolls and figures,Doll;play figures,ill_dolls,,,,12,,,80
-essential.toy_vehicles,essential.play,Toy vehicles,Toy cars;train set,ill_toy_vehicles,,,,12,,,90
-essential.push_along_toy,essential.play,Push-along or pull-along toy,Push toy;pull toy;walker trolley,ill_push_along_toy,,,,9,36,,100
-essential.musical_toys,essential.play,Musical toys,Music box;xylophone;drum,ill_musical_toys,,,,6,,,110
-essential.craft_supplies,essential.play,Craft supplies,Crayons;paints;modelling clay,ill_craft_supplies,,,,18,,,120
-essential.board_games,essential.play,Games,Board games;card games,ill_board_games,,,,24,,,130
-essential.outdoor_toys,essential.play,Outdoor toys,Garden toys;bubbles;kite,ill_outdoor_toys,,,,12,,,140
-essential.ball,essential.play,Balls,Football;soft ball,ill_ball,,,,6,,,150
-essential.sand_toys,essential.play,Sand toys,Bucket and spade;beach toys,ill_sand_toys,,,,12,120,,160
-essential.ride_on,essential.play,Ride-on toys,Tricycle;ride-on car;scooter,ill_ride_on,,,,12,96,,170
-essential.balance_bike,essential.play,Bike,Balance bike;bicycle,ill_balance_bike,,,,24,,,180
-essential.play_equipment,essential.play,Play equipment,Slide;swing;climbing frame;play tent,ill_play_equipment,,,,,,,190
-essential.bouncer,essential.play,Baby bouncer,Baby rocker;bouncy chair,ill_bouncer,,,,0,6,,200
-essential.bottle,essential.feeding,Baby bottles,Feeding bottle;milk bottle,ill_bottle,,,,0,12,,10
-essential.teat,essential.feeding,Bottle teats,Nipple;slow-flow teat,ill_teat,,,,0,12,,20
-essential.bottle_brush,essential.feeding,Bottle brush,Teat brush,,,,,0,12,,30
-essential.steriliser,essential.feeding,Steriliser,Steam steriliser;sterilising unit,ill_steriliser,,,,0,12,,40
-essential.bottle_warmer,essential.feeding,Bottle warmer,Baby food warmer,,,,,0,12,,50
-essential.formula_dispenser,essential.feeding,Formula dispenser,Milk powder pots,,,,,0,12,,60
-essential.breast_pump,essential.feeding,Breast pump,Milk pump,,,,,0,12,,70
-essential.nursing_pillow,essential.feeding,Nursing pillow,Breastfeeding pillow,ill_nursing_pillow,,,,0,12,,80
-essential.muslin,essential.feeding,Muslin cloths,Burp cloth;muslin square;cloth nappy;Nuscheli,ill_muslin,,,,0,24,,90
-essential.bib,essential.feeding,Bibs,Dribble bib;cloth bib;bandana bib,ill_bib,,,,0,36,,100
-essential.weaning_bib,essential.feeding,Weaning bibs,Pelican bib;sleeved bib;plastic bib,ill_weaning_bib,,,,6,48,,110
-essential.plates_bowls,essential.feeding,Plates and bowls,Suction bowl;children's plate,ill_plates_bowls,,,,6,,,120
-essential.cutlery,essential.feeding,Cutlery,Weaning spoon;children's fork;children's knife,ill_cutlery,,,,6,,,130
-essential.cup,essential.feeding,Cups,Open cup;free-flow cup;beaker;sippy cup,ill_cup,,,,6,,,140
-essential.water_bottle,essential.feeding,Water bottle,Drinking bottle;straw bottle,ill_water_bottle,,,,12,,,150
-essential.high_chair,essential.feeding,High chair,Feeding chair;booster seat for the table,ill_high_chair,,,,6,48,,160
-essential.food_storage,essential.feeding,Food storage pots,Weaning pots;freezer trays;food flask,,,,,6,,,170
-essential.lunch_box,essential.feeding,Lunch box,Snack box;bento box,ill_lunch_box,,,,12,,,180
-essential.feeding_accessories,essential.feeding,Feeding accessories,Splash mat;food masher;placemat,,,,,,,,190
-essential.pram,essential.outings,Pram,Carrycot on wheels;baby carriage,ill_pram,,,,0,6,,10
-essential.stroller,essential.outings,Stroller,Pushchair;buggy,ill_stroller,,,,6,48,,20
-essential.baby_carrier,essential.outings,Baby carrier or sling,Baby wrap;carrying aid,ill_baby_carrier,,,,0,36,,30
-essential.infant_car_seat,essential.outings,Infant car seat,Baby car seat;rear-facing car seat;baby shell,ill_infant_car_seat,,,,0,18,,40
-essential.child_car_seat,essential.outings,Child car seat,Toddler car seat;harness car seat,ill_child_car_seat,,,,15,48,,50
-essential.booster_seat,essential.outings,Booster seat,High-backed booster;car booster,ill_booster_seat,,,,48,144,,60
-essential.car_accessories,essential.outings,Car accessories,Car sunshade;back-seat mirror;seat protector,ill_car_accessories,,,,,,,70
-essential.changing_bag,essential.outings,Changing bag,Nappy bag;diaper bag,ill_changing_bag,,,,0,36,,80
-essential.portable_changing_mat,essential.outings,Portable changing mat,Travel changing mat;changing clutch,ill_portable_changing_mat,,,,0,36,,90
-essential.travel_cot,essential.outings,Travel cot,Folding cot;travel crib,ill_travel_cot,,,,0,36,,100
-essential.rain_cover,essential.outings,Rain cover,Pushchair rain cover;pram cover,ill_rain_cover,,,,0,48,,110
-essential.footmuff,essential.outings,Footmuff,Cosytoes;pram sleeping bag;Fusssack,ill_footmuff,,,,0,48,,120
-essential.stroller_sunshade,essential.outings,Stroller sunshade,Parasol;sun canopy,,,,,0,48,,130
-essential.stroller_accessories,essential.outings,Stroller accessories,Cup holder;pram hook;buggy board,,,,,,,,140
-essential.backpack,essential.outings,Backpack,Rucksack;nursery bag;school bag,ill_backpack,,,,24,,,150
-essential.helmet,essential.outings,Helmet,Bike helmet;ski helmet,ill_helmet,,,,12,,,160
-essential.sunglasses,essential.outings,Sunglasses,Children's sunglasses,ill_sunglasses,,,,,,,170
-essential.reins,essential.outings,Walking reins,Toddler harness;wrist link,,,,,12,48,,180
-essential.suitcase,essential.outings,Children's suitcase,Trolley case;travel bag,ill_suitcase,,,,24,,,190
-essential.thermometer,essential.care,Thermometer,Fever thermometer;ear thermometer,ill_thermometer,,,,,,,10
-essential.grooming_kit,essential.care,Grooming kit,Baby care set;manicure set,ill_grooming_kit,,,,,,,20
-essential.nail_clippers,essential.care,Nail clippers,Nail scissors;nail file,ill_nail_clippers,,,,,,,30
-essential.nasal_aspirator,essential.care,Nasal aspirator,Nose cleaner;snot sucker,ill_nasal_aspirator,,,,0,48,,40
-essential.hairbrush,essential.care,Hairbrush,Baby brush;comb,ill_hairbrush,,,,,,,50
-essential.toothbrush,essential.care,Toothbrush,Baby toothbrush;children's toothbrush,ill_toothbrush,,,,6,,,60
-essential.toothpaste,essential.care,Toothpaste,Children's toothpaste,ill_toothpaste,,,,6,,,70
-essential.teething_ring,essential.care,Teething rings,Teether;cooling ring,ill_teething_ring,,,,3,30,,80
-essential.nappies,essential.care,Nappies,Diapers;disposable nappies,ill_nappies,,,,0,36,,90
-essential.reusable_nappies,essential.care,Reusable nappies,Cloth nappies;cloth diapers,ill_reusable_nappies,,,,0,36,,100
-essential.wipes,essential.care,Wipes and cotton wool,Baby wipes;cotton pads,ill_wipes,,,,,,,110
-essential.nappy_cream,essential.care,Nappy cream,Barrier cream;diaper cream,ill_nappy_cream,,,,0,36,,120
-essential.changing_mat,essential.care,Changing mat,Changing pad;changing table mat,ill_changing_mat,,,,0,36,,130
-essential.nappy_bin,essential.care,Nappy bin,Diaper pail,,,,,0,36,,140
-essential.potty,essential.care,Potty,Potty chair,ill_potty,,,,18,48,,150
-essential.toilet_seat,essential.care,Toilet training seat,Toilet reducer;child toilet seat,ill_toilet_seat,,,,18,72,,160
-essential.sun_cream,essential.care,Sun cream,Sunscreen;sun lotion,ill_sun_cream,,,,,,,170
-essential.first_aid_kit,essential.care,First aid kit,Plasters;bandages;home pharmacy,ill_first_aid_kit,,,,,,,180
-essential.medicine_syringe,essential.care,Medicine spoon or syringe,Oral syringe;dosing spoon,,,,,,,,190
-essential.saline_drops,essential.care,Saline nose drops,Saline solution;nose spray,,,,,,,,200
+key,category_key,illustration,features,size_from,size_to,age_from_months,age_to_months,seasons,sort_order
+clothing.bodysuit_short,clothing.bodysuits,ill_bodysuit_short,one_piece;short_sleeves;no_legs;envelope_neck;crotch_poppers,eu50,eu98,,,YEAR_ROUND,10
+clothing.bodysuit_long,clothing.bodysuits,ill_bodysuit_long,one_piece;long_sleeves;no_legs;envelope_neck;crotch_poppers,eu50,eu98,,,YEAR_ROUND,20
+clothing.bodysuit_sleeveless,clothing.bodysuits,ill_bodysuit_sleeveless,one_piece;sleeveless;no_legs;crotch_poppers,eu50,eu98,,,SUMMER,30
+clothing.bodysuit_wrap,clothing.bodysuits,ill_bodysuit_wrap,one_piece;long_sleeves;no_legs;wrap_front;side_poppers;crotch_poppers,eu50,eu62,,,YEAR_ROUND,40
+clothing.vest,clothing.bodysuits,ill_vest,sleeveless;wide_straps;straight_hem,eu50,eu92,,,YEAR_ROUND,50
+clothing.sleepsuit_footed,clothing.one_pieces,ill_sleepsuit_footed,one_piece;long_sleeves;long_legs;closed_feet;front_poppers,eu50,eu92,,,YEAR_ROUND,10
+clothing.sleepsuit_footless,clothing.one_pieces,ill_sleepsuit_footless,one_piece;long_sleeves;long_legs;open_feet;ankle_cuffs;front_poppers,eu50,eu104,,,YEAR_ROUND,20
+clothing.romper,clothing.one_pieces,ill_romper,one_piece;short_sleeves;short_legs;open_feet;crotch_poppers,eu50,eu98,,,SUMMER,30
+clothing.romper_footed,clothing.one_pieces,ill_romper_footed,one_piece;sleeveless;long_legs;closed_feet;shoulder_fastening,eu50,eu74,,,YEAR_ROUND,40
+clothing.jumpsuit,clothing.one_pieces,ill_jumpsuit,one_piece;long_sleeves;long_legs;open_feet;waist_seam;front_buttons;collar,eu62,eu176,,,YEAR_ROUND,50
+clothing.playsuit,clothing.one_pieces,ill_playsuit,one_piece;sleeveless;short_legs;open_feet;thin_straps;waist_seam,eu62,eu176,,,SUMMER,60
+clothing.pramsuit,clothing.one_pieces,ill_pramsuit,one_piece;long_sleeves;long_legs;closed_feet;hood;quilted;front_zip;fold_over_mitts,eu50,eu80,,,WINTER,70
+clothing.t_shirt,clothing.tops,ill_t_shirt,short_sleeves;round_neck;straight_hem,eu56,eu176,,,SUMMER,10
+clothing.long_sleeved_top,clothing.tops,ill_long_sleeved_top,long_sleeves;round_neck;straight_hem,eu56,eu176,,,WINTER;SPRING;AUTUMN,20
+clothing.wrap_top,clothing.tops,ill_wrap_top,long_sleeves;wrap_front;side_ties;straight_hem,eu50,eu62,,,YEAR_ROUND,30
+clothing.vest_top,clothing.tops,ill_vest_top,sleeveless;thin_straps;scoop_neck;straight_hem,eu74,eu176,,,SUMMER,40
+clothing.polo_shirt,clothing.tops,ill_polo_shirt,short_sleeves;collar;button_placket,eu74,eu176,,,SUMMER,50
+clothing.roll_neck_top,clothing.tops,ill_roll_neck_top,long_sleeves;roll_neck;straight_hem,eu74,eu176,,,WINTER,60
+clothing.shirt,clothing.tops,ill_shirt,long_sleeves;collar;full_button_front;chest_pocket,eu68,eu176,,,YEAR_ROUND,70
+clothing.blouse,clothing.tops,ill_blouse,long_sleeves;round_collar;full_button_front;gathered_cuffs,eu68,eu176,,,YEAR_ROUND,80
+clothing.jumper,clothing.knitwear,ill_jumper,long_sleeves;round_neck;knitted;ribbed_hem,eu56,eu176,,,WINTER;SPRING;AUTUMN,10
+clothing.baby_cardigan,clothing.knitwear,ill_baby_cardigan,long_sleeves;round_neck;knitted;full_button_front;short_body,eu50,eu68,,,YEAR_ROUND,20
+clothing.cardigan,clothing.knitwear,ill_cardigan,long_sleeves;v_neck;knitted;full_button_front;ribbed_hem,eu74,eu176,,,YEAR_ROUND,30
+clothing.sweatshirt,clothing.knitwear,ill_sweatshirt,long_sleeves;round_neck;sweat_fabric;neck_triangle;ribbed_hem,eu68,eu176,,,WINTER;SPRING;AUTUMN,40
+clothing.hoodie,clothing.knitwear,ill_hoodie,long_sleeves;hood;sweat_fabric;front_pouch_pocket;drawstring,eu68,eu176,,,WINTER;SPRING;AUTUMN,50
+clothing.zip_hoodie,clothing.knitwear,ill_zip_hoodie,long_sleeves;hood;sweat_fabric;front_zip;side_pockets,eu68,eu176,,,YEAR_ROUND,60
+clothing.fleece_top,clothing.knitwear,ill_fleece_top,long_sleeves;stand_collar;fleece;half_zip,eu68,eu176,,,WINTER,70
+clothing.knitted_vest,clothing.knitwear,ill_knitted_vest,sleeveless;v_neck;knitted;ribbed_hem,eu62,eu176,,,WINTER;SPRING;AUTUMN,80
+clothing.tracksuit,clothing.knitwear,ill_tracksuit,two_piece;long_sleeves;long_legs;open_feet;front_zip;side_stripes,eu74,eu176,,,YEAR_ROUND,90
+clothing.trousers,clothing.bottoms,ill_trousers,long_legs;open_feet;straight_legs;waistband_button;side_pockets,eu62,eu176,,,YEAR_ROUND,10
+clothing.footed_trousers,clothing.bottoms,ill_footed_trousers,long_legs;closed_feet;elastic_waist,eu50,eu68,,,YEAR_ROUND,20
+clothing.harem_trousers,clothing.bottoms,ill_harem_trousers,long_legs;open_feet;wide_waistband;loose_legs;wide_ankle_cuffs,eu50,eu92,,,YEAR_ROUND,30
+clothing.leggings,clothing.bottoms,ill_leggings,long_legs;open_feet;tight_legs;elastic_waist,eu56,eu176,,,YEAR_ROUND,40
+clothing.cropped_leggings,clothing.bottoms,ill_cropped_leggings,calf_legs;open_feet;tight_legs;elastic_waist,eu86,eu176,,,SUMMER,50
+clothing.joggers,clothing.bottoms,ill_joggers,long_legs;open_feet;drawstring;ankle_cuffs;sweat_fabric,eu68,eu176,,,YEAR_ROUND,60
+clothing.jeans,clothing.bottoms,ill_jeans,long_legs;open_feet;straight_legs;denim;contrast_stitching;pockets,eu68,eu176,,,YEAR_ROUND,70
+clothing.shorts,clothing.bottoms,ill_shorts,short_legs;open_feet;elastic_waist;side_pockets,eu62,eu176,,,SUMMER,80
+clothing.cycling_shorts,clothing.bottoms,ill_cycling_shorts,short_legs;open_feet;tight_legs;elastic_waist,eu86,eu176,,,SUMMER,90
+clothing.bloomers,clothing.bottoms,ill_bloomers,no_legs;elastic_waist;gathered_leg_openings;wide_seat,eu50,eu92,,,SUMMER,100
+clothing.dungarees,clothing.bottoms,ill_dungarees,bib_front;shoulder_straps;long_legs;open_feet;buckles,eu62,eu176,,,YEAR_ROUND,110
+clothing.dungaree_shorts,clothing.bottoms,ill_dungaree_shorts,bib_front;shoulder_straps;short_legs;open_feet;buckles,eu62,eu176,,,SUMMER,120
+clothing.dress_short_sleeved,clothing.dresses,ill_dress_short_sleeved,one_piece;short_sleeves;skirt;waist_seam,eu56,eu176,,,SUMMER,10
+clothing.dress_long_sleeved,clothing.dresses,ill_dress_long_sleeved,one_piece;long_sleeves;skirt;waist_seam,eu56,eu176,,,WINTER,20
+clothing.sundress,clothing.dresses,ill_sundress,one_piece;sleeveless;thin_straps;skirt;tiered_skirt,eu56,eu176,,,SUMMER,30
+clothing.pinafore_dress,clothing.dresses,ill_pinafore_dress,bib_front;shoulder_straps;skirt;buckles;worn_over_top,eu62,eu176,,,WINTER,40
+clothing.tunic,clothing.dresses,ill_tunic,long_sleeves;thigh_length;flared_hem;no_waist_seam,eu74,eu176,,,YEAR_ROUND,50
+clothing.skirt,clothing.dresses,ill_skirt,skirt;elastic_waist;knee_length,eu74,eu176,,,YEAR_ROUND,60
+clothing.tutu_skirt,clothing.dresses,ill_tutu_skirt,skirt;elastic_waist;layered_tulle,eu74,eu176,,,YEAR_ROUND,70
+clothing.pyjamas_long,clothing.sleepwear,ill_pyjamas_long,two_piece;long_sleeves;long_legs;open_feet;matching_pattern,eu74,eu176,,,YEAR_ROUND,10
+clothing.pyjamas_short,clothing.sleepwear,ill_pyjamas_short,two_piece;short_sleeves;short_legs;open_feet;matching_pattern,eu74,eu176,,,SUMMER,20
+clothing.nightdress,clothing.sleepwear,ill_nightdress,one_piece;long_sleeves;knee_length;loose_cut;no_waist_seam,eu86,eu176,,,YEAR_ROUND,30
+clothing.baby_gown,clothing.sleepwear,ill_baby_gown,one_piece;long_sleeves;closed_gathered_bottom;fold_over_mitts,eu50,eu62,,,YEAR_ROUND,40
+clothing.onesie,clothing.sleepwear,ill_onesie,one_piece;long_sleeves;long_legs;open_feet;hood;front_zip;ribbed_cuffs,eu86,eu176,,,WINTER,50
+clothing.light_jacket,clothing.outerwear,ill_light_jacket,long_sleeves;front_zip;stand_collar;thin_fabric,eu68,eu176,,,SUMMER;SPRING;AUTUMN,10
+clothing.denim_jacket,clothing.outerwear,ill_denim_jacket,long_sleeves;collar;denim;full_button_front;chest_pockets,eu74,eu176,,,SUMMER;SPRING;AUTUMN,20
+clothing.softshell_jacket,clothing.outerwear,ill_softshell_jacket,long_sleeves;hood;front_zip;smooth_fabric;chest_pocket,eu74,eu176,,,WINTER;SPRING;AUTUMN,30
+clothing.fleece_jacket,clothing.outerwear,ill_fleece_jacket,long_sleeves;stand_collar;front_zip;fleece,eu62,eu176,,,WINTER;SPRING;AUTUMN,40
+clothing.gilet,clothing.outerwear,ill_gilet,sleeveless;front_zip;stand_collar;quilted,eu68,eu176,,,WINTER;SPRING;AUTUMN,50
+clothing.winter_jacket,clothing.outerwear,ill_winter_jacket,long_sleeves;hood;front_zip;quilted;side_pockets,eu68,eu176,,,WINTER,60
+clothing.snowsuit,clothing.outerwear,ill_snowsuit,one_piece;long_sleeves;long_legs;open_feet;hood;quilted;front_zip;belted_waist,eu74,eu128,,,WINTER,70
+clothing.snow_trousers,clothing.outerwear,ill_snow_trousers,long_legs;open_feet;quilted;bib_front;shoulder_straps,eu86,eu176,,,WINTER,80
+clothing.wool_overall,clothing.outerwear,ill_wool_overall,one_piece;long_sleeves;long_legs;open_feet;hood;boiled_wool;front_buttons;fold_over_cuffs,eu50,eu98,,,WINTER,90
+clothing.fleece_overall,clothing.outerwear,ill_fleece_overall,one_piece;long_sleeves;long_legs;open_feet;hood;fleece;ears_on_hood;front_zip,eu50,eu92,,,WINTER;SPRING;AUTUMN,100
+clothing.rain_jacket,clothing.outerwear,ill_rain_jacket,long_sleeves;hood;front_poppers;smooth_waterproof_fabric;thigh_length,eu74,eu176,,,YEAR_ROUND,110
+clothing.rain_trousers,clothing.outerwear,ill_rain_trousers,long_legs;open_feet;smooth_waterproof_fabric;bib_front;shoulder_straps;foot_loops,eu74,eu176,,,YEAR_ROUND,120
+clothing.rain_suit,clothing.outerwear,ill_rain_suit,one_piece;long_sleeves;long_legs;open_feet;hood;smooth_waterproof_fabric;front_zip;foot_loops,eu74,eu116,,,YEAR_ROUND,130
+clothing.rain_poncho,clothing.outerwear,ill_rain_poncho,sleeveless;hood;cape_shape;smooth_waterproof_fabric,eu92,eu176,,,YEAR_ROUND,140
+clothing.underpants,clothing.underwear,ill_underpants,no_legs;elastic_waist;brief_cut,eu92,eu176,,,YEAR_ROUND,10
+clothing.boxer_shorts,clothing.underwear,ill_boxer_shorts,short_legs;open_feet;elastic_waist;front_seam,eu98,eu176,,,YEAR_ROUND,20
+clothing.undershirt,clothing.underwear,ill_undershirt,sleeveless;wide_straps;ribbed_fabric;scoop_neck,eu92,eu176,,,YEAR_ROUND,30
+clothing.camisole,clothing.underwear,ill_camisole,sleeveless;thin_straps;small_bow;straight_hem,eu92,eu176,,,YEAR_ROUND,40
+clothing.training_pants,clothing.underwear,ill_training_pants,no_legs;elastic_waist;padded_crotch;thick_leg_bands,eu80,eu104,,,YEAR_ROUND,50
+clothing.thermal_set,clothing.underwear,ill_thermal_set,two_piece;long_sleeves;long_legs;open_feet;tight_fit;round_neck,eu86,eu176,,,WINTER,60
+clothing.first_bra,clothing.underwear,ill_first_bra,sleeveless;thin_straps;cropped;elastic_underband,eu140,eu176,,,YEAR_ROUND,70
+clothing.socks,clothing.socks,ill_socks,pair;foot_shape;ankle_height;ribbed_cuff,eu50,eu176,,,YEAR_ROUND,10
+clothing.non_slip_socks,clothing.socks,ill_non_slip_socks,pair;foot_shape;ankle_height;ribbed_cuff;grip_dots_on_sole,eu68,eu128,,,YEAR_ROUND,20
+clothing.knee_socks,clothing.socks,ill_knee_socks,pair;foot_shape;knee_height;ribbed_cuff,eu74,eu176,,,WINTER;SPRING;AUTUMN,30
+clothing.tights,clothing.socks,ill_tights,long_legs;closed_feet;tight_legs;elastic_waist;one_garment,eu56,eu176,,,WINTER;SPRING;AUTUMN,40
+clothing.crawling_tights,clothing.socks,ill_crawling_tights,long_legs;closed_feet;tight_legs;elastic_waist;grip_dots_on_knees;grip_dots_on_sole,eu68,eu92,,,WINTER;SPRING;AUTUMN,50
+clothing.booties,clothing.socks,ill_booties,pair;foot_shape;knitted;tie_at_ankle,eu50,eu74,,,YEAR_ROUND,60
+clothing.leg_warmers,clothing.socks,ill_leg_warmers,pair;tube_shape;knitted;no_foot,eu56,eu104,,,WINTER;SPRING;AUTUMN,70
+clothing.newborn_hat,clothing.accessories,ill_newborn_hat,close_fitting;thin_fabric;fold_up_brim,eu50,eu62,,,YEAR_ROUND,10
+clothing.bonnet,clothing.accessories,ill_bonnet,covers_ears;chin_ties;thin_fabric,eu50,eu80,,,YEAR_ROUND,20
+clothing.sun_hat,clothing.accessories,ill_sun_hat,wide_brim;round_crown,eu50,eu176,,,SUMMER,30
+clothing.legionnaire_hat,clothing.accessories,ill_legionnaire_hat,peak;neck_flap,eu62,eu128,,,SUMMER,40
+clothing.cap,clothing.accessories,ill_cap,peak;round_crown;button_on_top,eu80,eu176,,,SUMMER,50
+clothing.beanie,clothing.accessories,ill_beanie,knitted;turned_up_cuff;bobble,eu56,eu176,,,WINTER,60
+clothing.winter_hat,clothing.accessories,ill_winter_hat,ear_flaps;fleece_lining;chin_ties,eu62,eu176,,,WINTER,70
+clothing.balaclava,clothing.accessories,ill_balaclava,covers_head_and_neck;face_opening,eu62,eu176,,,WINTER,80
+clothing.headband,clothing.accessories,ill_headband,band_shape;knitted;open_top,eu62,eu176,,,WINTER;SPRING;AUTUMN,90
+clothing.scratch_mittens,clothing.accessories,ill_scratch_mittens,pair;no_thumb;thin_fabric;elastic_wrist,eu50,eu62,,,YEAR_ROUND,100
+clothing.mittens,clothing.accessories,ill_mittens,pair;thumb;no_fingers;knitted;ribbed_cuff,eu56,eu128,,,WINTER,110
+clothing.gloves,clothing.accessories,ill_gloves,pair;thumb;separate_fingers;ribbed_cuff,eu98,eu176,,,WINTER,120
+clothing.scarf,clothing.accessories,ill_scarf,long_strip;knitted;fringe,eu86,eu176,,,WINTER,130
+clothing.snood,clothing.accessories,ill_snood,closed_loop;knitted,eu74,eu176,,,WINTER;SPRING;AUTUMN,140
+clothing.belt,clothing.accessories,ill_belt,long_strip;buckle;holes,eu92,eu176,,,YEAR_ROUND,150
+clothing.swimsuit,clothing.swimwear,ill_swimsuit,one_piece;sleeveless;no_legs;scoop_neck,eu68,eu176,,,SUMMER,10
+clothing.two_piece_swimsuit,clothing.swimwear,ill_two_piece_swimsuit,two_piece;sleeveless;no_legs;cropped,eu86,eu176,,,SUMMER,20
+clothing.swim_shorts,clothing.swimwear,ill_swim_shorts,short_legs;open_feet;loose_legs;drawstring;wave_pattern,eu68,eu176,,,SUMMER,30
+clothing.swim_trunks,clothing.swimwear,ill_swim_trunks,short_legs;open_feet;tight_legs;drawstring;wave_pattern,eu68,eu176,,,SUMMER,40
+clothing.swim_nappy,clothing.swimwear,ill_swim_nappy,no_legs;elastic_waist;gathered_leg_openings;wave_pattern,eu56,eu98,,,SUMMER,50
+clothing.sun_suit,clothing.swimwear,ill_sun_suit,one_piece;short_sleeves;short_legs;open_feet;front_zip;tight_fit,eu62,eu128,,,SUMMER,60
+clothing.rash_vest,clothing.swimwear,ill_rash_vest,long_sleeves;tight_fit;stand_collar;wave_pattern,eu68,eu176,,,SUMMER,70
+essential.towel,essential.bath,ill_towel,,,,,,,10
+essential.hooded_towel,essential.bath,ill_hooded_towel,,,,0,48,,20
+essential.poncho_towel,essential.bath,ill_poncho_towel,,,,18,,,30
+essential.washcloth,essential.bath,ill_washcloth,,,,,,,40
+essential.bathrobe,essential.bath,ill_bathrobe,,,,12,,,50
+essential.baby_bath,essential.bath,ill_baby_bath,,,,0,12,,60
+essential.bath_support,essential.bath,,,,,0,6,,70
+essential.bath_thermometer,essential.bath,ill_bath_thermometer,,,,0,36,,80
+essential.bath_toys,essential.bath,ill_bath_toys,,,,6,96,,90
+essential.bath_mat,essential.bath,,,,,6,96,,100
+essential.step_stool,essential.bath,ill_step_stool,,,,18,96,,110
+essential.bath_accessories,essential.bath,,,,,,,,120
+essential.toiletries,essential.bath,ill_toiletries,,,,,,,130
+essential.sleeping_bag,essential.sleep,ill_sleeping_bag,,,,0,36,,10
+essential.swaddle,essential.sleep,ill_swaddle,,,,0,3,,20
+essential.blanket,essential.sleep,ill_blanket,,,,,,,30
+essential.fitted_sheet,essential.sleep,ill_fitted_sheet,,,,,,,40
+essential.bedding,essential.sleep,ill_bedding,,,,12,,,50
+essential.duvet,essential.sleep,ill_duvet,,,,12,,,60
+essential.pillow,essential.sleep,ill_pillow,,,,12,,,70
+essential.mattress_protector,essential.sleep,,,,,,,,80
+essential.comforter,essential.sleep,ill_comforter,,,,,,,90
+essential.cuddly_toy,essential.sleep,ill_cuddly_toy,,,,,,,100
+essential.dummy,essential.sleep,ill_dummy,,,,0,48,,110
+essential.night_light,essential.sleep,ill_night_light,,,,,,,120
+essential.baby_monitor,essential.sleep,ill_baby_monitor,,,,0,48,,130
+essential.moses_basket,essential.sleep,ill_moses_basket,,,,0,6,,140
+essential.cot,essential.sleep,ill_cot,,,,0,48,,150
+essential.bed,essential.sleep,ill_bed,,,,18,,,160
+essential.cot_mattress,essential.sleep,,,,,,,,170
+essential.mobile,essential.sleep,ill_mobile,,,,0,6,,180
+essential.room_thermometer,essential.sleep,,,,,0,36,,190
+essential.blackout_blind,essential.sleep,,,,,,,,200
+essential.toys,essential.play,ill_toys,,,,,,,10
+essential.rattle,essential.play,ill_rattle,,,,0,18,,20
+essential.play_mat,essential.play,ill_play_mat,,,,0,36,,30
+essential.play_gym,essential.play,ill_play_gym,,,,0,12,,40
+essential.books,essential.play,ill_books,,,,,,,50
+essential.building_blocks,essential.play,ill_building_blocks,,,,9,,,60
+essential.puzzle,essential.play,ill_puzzle,,,,18,,,70
+essential.dolls,essential.play,ill_dolls,,,,12,,,80
+essential.toy_vehicles,essential.play,ill_toy_vehicles,,,,12,,,90
+essential.push_along_toy,essential.play,ill_push_along_toy,,,,9,36,,100
+essential.musical_toys,essential.play,ill_musical_toys,,,,6,,,110
+essential.craft_supplies,essential.play,ill_craft_supplies,,,,18,,,120
+essential.board_games,essential.play,ill_board_games,,,,24,,,130
+essential.outdoor_toys,essential.play,ill_outdoor_toys,,,,12,,,140
+essential.ball,essential.play,ill_ball,,,,6,,,150
+essential.sand_toys,essential.play,ill_sand_toys,,,,12,120,,160
+essential.ride_on,essential.play,ill_ride_on,,,,12,96,,170
+essential.balance_bike,essential.play,ill_balance_bike,,,,24,,,180
+essential.play_equipment,essential.play,ill_play_equipment,,,,,,,190
+essential.bouncer,essential.play,ill_bouncer,,,,0,6,,200
+essential.bottle,essential.feeding,ill_bottle,,,,0,12,,10
+essential.teat,essential.feeding,ill_teat,,,,0,12,,20
+essential.bottle_brush,essential.feeding,,,,,0,12,,30
+essential.steriliser,essential.feeding,ill_steriliser,,,,0,12,,40
+essential.bottle_warmer,essential.feeding,,,,,0,12,,50
+essential.formula_dispenser,essential.feeding,,,,,0,12,,60
+essential.breast_pump,essential.feeding,,,,,0,12,,70
+essential.nursing_pillow,essential.feeding,ill_nursing_pillow,,,,0,12,,80
+essential.muslin,essential.feeding,ill_muslin,,,,0,24,,90
+essential.bib,essential.feeding,ill_bib,,,,0,36,,100
+essential.weaning_bib,essential.feeding,ill_weaning_bib,,,,6,48,,110
+essential.plates_bowls,essential.feeding,ill_plates_bowls,,,,6,,,120
+essential.cutlery,essential.feeding,ill_cutlery,,,,6,,,130
+essential.cup,essential.feeding,ill_cup,,,,6,,,140
+essential.water_bottle,essential.feeding,ill_water_bottle,,,,12,,,150
+essential.high_chair,essential.feeding,ill_high_chair,,,,6,48,,160
+essential.food_storage,essential.feeding,,,,,6,,,170
+essential.lunch_box,essential.feeding,ill_lunch_box,,,,12,,,180
+essential.feeding_accessories,essential.feeding,,,,,,,,190
+essential.pram,essential.outings,ill_pram,,,,0,6,,10
+essential.stroller,essential.outings,ill_stroller,,,,6,48,,20
+essential.baby_carrier,essential.outings,ill_baby_carrier,,,,0,36,,30
+essential.infant_car_seat,essential.outings,ill_infant_car_seat,,,,0,18,,40
+essential.child_car_seat,essential.outings,ill_child_car_seat,,,,15,48,,50
+essential.booster_seat,essential.outings,ill_booster_seat,,,,48,144,,60
+essential.car_accessories,essential.outings,ill_car_accessories,,,,,,,70
+essential.changing_bag,essential.outings,ill_changing_bag,,,,0,36,,80
+essential.portable_changing_mat,essential.outings,ill_portable_changing_mat,,,,0,36,,90
+essential.travel_cot,essential.outings,ill_travel_cot,,,,0,36,,100
+essential.rain_cover,essential.outings,ill_rain_cover,,,,0,48,,110
+essential.footmuff,essential.outings,ill_footmuff,,,,0,48,,120
+essential.stroller_sunshade,essential.outings,,,,,0,48,,130
+essential.stroller_accessories,essential.outings,,,,,,,,140
+essential.backpack,essential.outings,ill_backpack,,,,24,,,150
+essential.helmet,essential.outings,ill_helmet,,,,12,,,160
+essential.sunglasses,essential.outings,ill_sunglasses,,,,,,,170
+essential.reins,essential.outings,,,,,12,48,,180
+essential.suitcase,essential.outings,ill_suitcase,,,,24,,,190
+essential.thermometer,essential.care,ill_thermometer,,,,,,,10
+essential.grooming_kit,essential.care,ill_grooming_kit,,,,,,,20
+essential.nail_clippers,essential.care,ill_nail_clippers,,,,,,,30
+essential.nasal_aspirator,essential.care,ill_nasal_aspirator,,,,0,48,,40
+essential.hairbrush,essential.care,ill_hairbrush,,,,,,,50
+essential.toothbrush,essential.care,ill_toothbrush,,,,6,,,60
+essential.toothpaste,essential.care,ill_toothpaste,,,,6,,,70
+essential.teething_ring,essential.care,ill_teething_ring,,,,3,30,,80
+essential.nappies,essential.care,ill_nappies,,,,0,36,,90
+essential.reusable_nappies,essential.care,ill_reusable_nappies,,,,0,36,,100
+essential.wipes,essential.care,ill_wipes,,,,,,,110
+essential.nappy_cream,essential.care,ill_nappy_cream,,,,0,36,,120
+essential.changing_mat,essential.care,ill_changing_mat,,,,0,36,,130
+essential.nappy_bin,essential.care,,,,,0,36,,140
+essential.potty,essential.care,ill_potty,,,,18,48,,150
+essential.toilet_seat,essential.care,ill_toilet_seat,,,,18,72,,160
+essential.sun_cream,essential.care,ill_sun_cream,,,,,,,170
+essential.first_aid_kit,essential.care,ill_first_aid_kit,,,,,,,180
+essential.medicine_syringe,essential.care,,,,,,,,190
+essential.saline_drops,essential.care,,,,,,,,200

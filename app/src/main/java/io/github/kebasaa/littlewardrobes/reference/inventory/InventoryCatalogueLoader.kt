@@ -14,9 +14,9 @@ object InventoryCatalogueLoader {
     private const val CATALOGUE = "inventory/catalogue.csv"
     private const val SUGGESTED = "inventory/suggested.csv"
 
-    private val CATEGORY_COLUMNS = listOf("key", "kind", "name", "illustration", "sort_order")
+    private val CATEGORY_COLUMNS = listOf("key", "kind", "illustration", "sort_order")
     private val CATALOGUE_COLUMNS = listOf(
-        "key", "category_key", "name", "also_known_as", "illustration", "features",
+        "key", "category_key", "illustration", "features",
         "size_from", "size_to", "age_from_months", "age_to_months", "seasons", "sort_order",
     )
     private val SUGGESTED_COLUMNS = listOf("key", "size_from", "size_to", "season", "count")
@@ -64,7 +64,6 @@ object InventoryCatalogueLoader {
             val category = CatalogueCategory(
                 key = row.text("key"),
                 kind = row.enumOf<InventoryKind>("kind", row.text("kind")),
-                name = row.text("name"),
                 illustration = row.text("illustration"),
                 sortOrder = row.int("sort_order"),
             )
@@ -95,8 +94,6 @@ object InventoryCatalogueLoader {
             val item = CatalogueItem(
                 key = row.text("key"),
                 category = category,
-                name = row.text("name"),
-                alsoKnownAs = row.list("also_known_as"),
                 illustration = ownIllustration ?: category.illustration,
                 features = row.list("features").toSet(),
                 sizeFrom = row.textOrNull("size_from"),

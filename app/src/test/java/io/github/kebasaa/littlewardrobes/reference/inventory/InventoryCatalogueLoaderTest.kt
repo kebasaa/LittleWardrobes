@@ -10,27 +10,27 @@ import org.junit.Test
 class InventoryCatalogueLoaderTest {
     private val slots = SizeSlots.parse(
         """
-        key,eu_size,height_from_cm,height_to_cm,age_label,age_from_months,age_to_months
-        eu50,50,45,50,Small newborn,0,0
-        eu56,56,51,56,Newborn,0,1
-        eu62,62,57,62,1–3 months,1,3
-        eu68,68,63,68,3–6 months,3,6
+        key,eu_size,height_from_cm,height_to_cm,age_from_months,age_to_months
+        eu50,50,45,50,0,0
+        eu56,56,51,56,0,1
+        eu62,62,57,62,1,3
+        eu68,68,63,68,3,6
         """.trimIndent(),
     )
 
     private val categories = """
-        key,kind,name,illustration,sort_order
-        essential.feeding,ESSENTIAL,Feeding,ill_category_feeding,20
-        clothing.tops,CLOTHING,Tops,ill_category_tops,10
+        key,kind,illustration,sort_order
+        essential.feeding,ESSENTIAL,ill_category_feeding,20
+        clothing.tops,CLOTHING,ill_category_tops,10
     """.trimIndent()
 
-    private val catalogueHeader = "key,category_key,name,also_known_as,illustration,features," +
+    private val catalogueHeader = "key,category_key,illustration,features," +
         "size_from,size_to,age_from_months,age_to_months,seasons,sort_order\n"
     private val shirt =
-        "clothing.t_shirt,clothing.tops,T-shirt,Tee;top,ill_t_shirt,short_sleeves;round_neck,eu56,eu68,,,SUMMER;SPRING,20\n"
+        "clothing.t_shirt,clothing.tops,ill_t_shirt,short_sleeves;round_neck,eu56,eu68,,,SUMMER;SPRING,20\n"
     private val vest =
-        "clothing.vest,clothing.tops,Vest,,ill_vest,sleeveless,eu50,eu62,,,YEAR_ROUND,10\n"
-    private val bottle = "essential.bottle,essential.feeding,Bottles,,,,,,0,12,,10\n"
+        "clothing.vest,clothing.tops,ill_vest,sleeveless,eu50,eu62,,,YEAR_ROUND,10\n"
+    private val bottle = "essential.bottle,essential.feeding,,,,,0,12,,10\n"
 
     private val suggestedHeader = "key,size_from,size_to,season,count\n"
     private val shirtCount = "clothing.t_shirt,eu56,eu62,SUMMER,5\n"
@@ -68,7 +68,6 @@ class InventoryCatalogueLoaderTest {
             catalogue.items.map { it.key },
         )
         val shirt = requireNotNull(catalogue.item("clothing.t_shirt"))
-        assertEquals(listOf("Tee", "top"), shirt.alsoKnownAs)
         assertEquals(setOf(Season.SUMMER, Season.SPRING), shirt.seasons)
         assertEquals(setOf("short_sleeves", "round_neck"), shirt.features)
         // The bottle has no drawing of its own.
@@ -81,7 +80,7 @@ class InventoryCatalogueLoaderTest {
         assertRejected("not a valid key") { load(categories = categories.replace("clothing.tops", "essential.tops")) }
         assertRejected("is used twice") { load(categories = categories.replace("ill_category_tops", "ill_category_feeding")) }
         assertRejected("sort_order 20 is used twice") { load(categories = categories.replace("tops,10", "tops,20")) }
-        val again = "\nclothing.tops,CLOTHING,More tops,ill_category_more,30"
+        val again = "\nclothing.tops,CLOTHING,ill_category_more,30"
         assertRejected("the key clothing.tops is used twice") { load(categories = categories + again) }
     }
 

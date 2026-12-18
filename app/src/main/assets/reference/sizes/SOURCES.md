@@ -11,8 +11,10 @@ layout; no retailer's table is reproduced.
 | `key` | Identity stored in the database: `eu` + the EU/Swiss size. Never changes. |
 | `eu_size` | EU/Swiss length-based size. |
 | `height_from_cm`, `height_to_cm` | Body heights the size is for, in whole cm. Size *N* goes up to *N* cm; a child of 56.5 cm takes size 62. |
-| `age_label` | The age-based size shown for this slot (English). |
-| `age_from_months`, `age_to_months` | Ages behind the label, from (included) to (not included). `eu50` has no months of its own (0 to 0), so an age of 0 months leads to `eu56`. |
+| `age_from_months`, `age_to_months` | Ages the size is for, from (included) to (not included). `eu50` has no months of its own (0 to 0), so an age of 0 months leads to `eu56`. |
+
+The age-based sizes shown to parents ("3–6 months") are the strings `catalogue_size_<key>` in
+`res/values/strings_catalogue.xml`.
 
 ## What the sources say
 

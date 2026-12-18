@@ -11,25 +11,22 @@ enum class Season { YEAR_ROUND, SUMMER, WINTER, SPRING, AUTUMN }
 /** The drawing for the parents' own items, a neutral tag. */
 const val NEUTRAL_ILLUSTRATION = "ill_custom"
 
-/** A built-in category, e.g. `clothing.one_pieces`. */
+/** A built-in category, e.g. `clothing.one_pieces`. Its name is CatalogueNames.category. */
 data class CatalogueCategory(
     val key: String,
     val kind: InventoryKind,
-    /** English name. */
-    val name: String,
     /** Drawable name. */
     val illustration: String,
     val sortOrder: Int,
 )
 
-/** A built-in item, e.g. `clothing.sleepsuit_footed` or `essential.bottle`. */
+/**
+ * A built-in item, e.g. `clothing.sleepsuit_footed` or `essential.bottle`. Its names are
+ * CatalogueNames.item and CatalogueNames.alsoKnownAs.
+ */
 data class CatalogueItem(
     val key: String,
     val category: CatalogueCategory,
-    /** English name. */
-    val name: String,
-    /** Other English names, for the search. */
-    val alsoKnownAs: List<String>,
     /** Drawable name. An essential without a drawing of its own has its category's. */
     val illustration: String,
     /** What the drawing must show (ILLUSTRATIONS.md). Empty for essentials. */
