@@ -1,7 +1,8 @@
 # Milestones: sources
 
-Everything here was read on 2026-12-18. The app is published under the GPL-3.0, so only values that may
-be passed on under it are in the files. The rest is listed below with the reason.
+Everything here was read on 2026-12-18. The app is published under the GPL-3.0, so values are in the files
+only if they may be passed on under it or, for the WHO, by a decision of the publisher given below. The
+rest is listed with the reason.
 
 ## Files
 
@@ -18,7 +19,7 @@ be passed on under it are in the files. The rest is listed below with the reason
 | ID | Source | Terms | Decision |
 |---|---|---|---|
 | `cdc_ltsae_2022` | CDC, "Learn the Signs. Act Early." milestone checklists | US Government work, free to use with attribution and a notice | **Bundled** as `MOST_BY` |
-| `who_mgrs_2006` | WHO Motor Development Study (MGRS), 2006 | © Taylor & Francis; WHO pages: non-commercial use only | **Not bundled**, decision open |
+| `who_mgrs_2006` | WHO Motor Development Study (MGRS), 2006 | © Taylor & Francis; WHO pages: non-commercial use only | **Bundled** as `WINDOW`: the bare numbers, by decision of the publisher |
 | `who_gsed_2023` | WHO Global Scales for Early Development, v1.0 | CC BY-NC-SA 3.0 IGO | **Not bundled**: not compatible with the GPL |
 | `wordbank` | Wordbank (MacArthur-Bates CDI data) | CC BY 4.0, some datasets CC BY-NC 4.0 | **Not bundled**: no published value that fits |
 
@@ -150,9 +151,8 @@ is on two lists in similar words (eating with the fingers), the earlier one is u
 | `cognitive.buttons` | 60 | Buttons some buttons |
 | `cognitive.count_to_ten` | 60 | Counts to 10 |
 
-**Without a value:**
-`gross.roll_back_to_tummy`, `gross.belly_crawl`, `gross.crawl`, `gross.stand_holding`,
-`gross.stand_alone`, `gross.pedal`, `fine.use_scissors`, `language.first_sentence`,
+**Without a value from any source:**
+`gross.roll_back_to_tummy`, `gross.belly_crawl`, `gross.pedal`, `fine.use_scissors`, `language.first_sentence`,
 `cognitive.use_potty`, `cognitive.brush_teeth`.
 
 ## WHO Motor Development Study: `who_mgrs_2006`
@@ -171,12 +171,35 @@ allow use "for public health purposes" only, forbid most changes and can be with
 selling included, so none of these terms fits. The WHO's R packages `anthro` and `anthroplus`, which are under
 the GPL and from which `../growth/` is taken, do not contain the milestones.
 
-**Options:** ask WHO for permission to pass the six rows on under the GPL
-([form](https://www.who.int/about/policies/publishing/permissions)); bundle the bare numbers with their
-source, on the view that single measured facts are not protected by copyright (a legal judgement for the
-publisher of the app to make); or leave them out. The six milestones are in the catalogue either way:
-`gross.sit_alone`, `gross.stand_holding`, `gross.crawl`, `gross.walk_holding`, `gross.stand_alone`,
-`gross.walk_alone`.
+**Decision (2026-12-18).** No permission was asked for or given. The publisher of the app decided to bundle
+the bare numbers with their source, on the view that single measured facts are not protected by
+copyright. Only 54 ages were taken (nine percentiles of six milestones): no text, table layout, figure or
+confidence interval. To take the values out again, delete the `who_mgrs_2006` rows of `reference.csv` and
+the two strings of the source; the app works without them. Permission can still be requested with the WHO's
+[form](https://www.who.int/about/policies/publishing/permissions).
+
+**What the values mean.** 816 healthy children in Ghana, India, Norway, Oman and the USA. The window from
+the 1st to the 99th percentile is normal variation. The values are for boys and girls together, in months as
+printed in Table II, unchanged. The table also has the 5th and 95th percentile, for which `reference.csv`
+has no column. WHO's separate table of the windows rounds the 1st percentile of walking with assistance to
+6.0; Table II has 5.9.
+
+**The credit** is the string `milestone_source_note_who_mgrs_2006`.
+
+**Milestones.** What the study asked for, in our words, from Wijnhoven et al. (2004), Assessment of gross
+motor development in the WHO Multicentre Growth Reference Study, on the same WHO page:
+
+| Key | The study's milestone |
+|---|---|
+| `gross.sit_alone` | Sitting without support: upright, head erect, for some seconds, arms not used for balance |
+| `gross.stand_holding` | Standing with assistance: on both feet, holding a stable object with both hands, body not touching it, for some seconds |
+| `gross.crawl` | Hands-and-knees crawling: stomach off the floor, at least three movements in a row, forward or backward |
+| `gross.walk_holding` | Walking with assistance: at least five steps sideways or forward, holding a stable object |
+| `gross.stand_alone` | Standing alone: on both feet, touching nobody and nothing, for some seconds |
+| `gross.walk_alone` | Walking alone: at least five steps, touching nobody and nothing. The first three or four uncertain steps do not count; they are `gross.first_steps`. |
+
+35 of the 816 children (4.3 %) were never seen crawling on hands and knees. Not crawling is
+part of normal variation too.
 
 ## WHO Global Scales for Early Development: `who_gsed_2023`
 

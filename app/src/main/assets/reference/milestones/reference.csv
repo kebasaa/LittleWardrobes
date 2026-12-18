@@ -1,4 +1,10 @@
 key,source,type,sex,p1,p3,p10,p25,p50,p75,p90,p97,p99,most_by_months,most_by_share
+gross.sit_alone,who_mgrs_2006,WINDOW,ALL,3.8,4.1,4.6,5.2,5.9,6.7,7.5,8.4,9.2,,
+gross.stand_holding,who_mgrs_2006,WINDOW,ALL,4.8,5.2,5.9,6.6,7.4,8.4,9.4,10.5,11.4,,
+gross.crawl,who_mgrs_2006,WINDOW,ALL,5.2,5.8,6.6,7.4,8.3,9.3,10.5,12.0,13.5,,
+gross.walk_holding,who_mgrs_2006,WINDOW,ALL,5.9,6.6,7.4,8.2,9.0,10.0,11.0,12.4,13.7,,
+gross.stand_alone,who_mgrs_2006,WINDOW,ALL,6.9,7.7,8.8,9.7,10.8,12.0,13.4,15.2,16.9,,
+gross.walk_alone,who_mgrs_2006,WINDOW,ALL,8.2,9.0,10.0,11.0,12.0,13.1,14.4,16.0,17.6,,
 gross.head_lift,cdc_ltsae_2022,MOST_BY,ALL,,,,,,,,,,2,0.75
 gross.head_steady,cdc_ltsae_2022,MOST_BY,ALL,,,,,,,,,,4,0.75
 gross.push_up_forearms,cdc_ltsae_2022,MOST_BY,ALL,,,,,,,,,,4,0.75

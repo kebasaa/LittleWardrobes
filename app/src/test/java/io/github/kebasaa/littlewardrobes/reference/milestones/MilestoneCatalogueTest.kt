@@ -120,6 +120,39 @@ class MilestoneCatalogueTest {
         )
     }
 
+    /** The six windows of the WHO study, from the 1st to the 99th percentile. */
+    @Test
+    fun whoValuesAreWindows() {
+        val who = catalogue.references.filter { it.sourceId == "who_mgrs_2006" }
+        val windows = who.associate { reference ->
+            reference as MilestoneReference.Window
+            assertEquals(MilestoneSex.ALL, reference.sex)
+            assertEquals(1 to 99, reference.lowestPercentile to reference.highestPercentile)
+            reference.milestoneKey to listOf(reference.fromMonths, reference.medianMonths, reference.toMonths)
+        }
+
+        assertEquals(
+            mapOf(
+                "gross.sit_alone" to listOf(3.8, 5.9, 9.2),
+                "gross.stand_holding" to listOf(4.8, 7.4, 11.4),
+                "gross.crawl" to listOf(5.2, 8.3, 13.5),
+                "gross.walk_holding" to listOf(5.9, 9.0, 13.7),
+                "gross.stand_alone" to listOf(6.9, 10.8, 16.9),
+                "gross.walk_alone" to listOf(8.2, 12.0, 17.6),
+            ),
+            windows,
+        )
+    }
+
+    /** Two sources about the same milestone stay two references of different kinds. */
+    @Test
+    fun walkingAloneHasAWindowAndAMostByAge() {
+        val (first, second) = catalogue.references("gross.walk_alone", ReferenceSex.BOTH)
+
+        assertTrue(first is MilestoneReference.Window)
+        assertTrue(second is MilestoneReference.MostBy)
+    }
+
     private fun usedTwice(texts: List<String>): Set<String> =
         texts.groupBy { it }.filterValues { it.size > 1 }.keys
 }

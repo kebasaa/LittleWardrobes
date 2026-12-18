@@ -8,6 +8,8 @@
      A description says what a child does. It names no expected age and judges nothing (REF-03, REF-05). -->
 <resources>
     <!-- Sources -->
+    <string name="milestone_source_who_mgrs_2006">WHO Motor Development Study</string>
+    <string name="milestone_source_note_who_mgrs_2006">Ages from: WHO Multicentre Growth Reference Study Group. WHO Motor Development Study: Windows of achievement for six gross motor development milestones. Acta Paediatrica Supplement 2006;450:86–95. Names and descriptions are our own. The World Health Organization does not endorse this app.</string>
     <string name="milestone_source_cdc_ltsae_2022">CDC “Learn the Signs. Act Early.”</string>
     <string name="milestone_source_note_cdc_ltsae_2022">Ages from the milestone checklists of “Learn the Signs. Act Early.”, developed by the US Centers for Disease Control and Prevention (CDC) and available free of charge at cdc.gov/act-early. Names and descriptions are our own. Using this material does not mean that the CDC, the US Department of Health and Human Services or the US Government endorses this app.</string>
 
@@ -33,15 +35,15 @@
     <string name="milestone_gross_sit_up">Getting into a sitting position</string>
     <string name="milestone_desc_gross_sit_up">Moves into a sitting position without help.</string>
     <string name="milestone_gross_crawl">Crawling on hands and knees</string>
-    <string name="milestone_desc_gross_crawl">Moves forwards on hands and knees with their tummy off the floor.</string>
+    <string name="milestone_desc_gross_crawl">Moves along on hands and knees, several movements in a row, with their tummy off the floor.</string>
     <string name="milestone_gross_stand_holding">Standing with support</string>
-    <string name="milestone_desc_gross_stand_holding">Stands on both feet while holding on to something steady, such as a table.</string>
+    <string name="milestone_desc_gross_stand_holding">Stands on both feet while holding on to something steady with their hands, without leaning against it.</string>
     <string name="milestone_gross_pull_to_stand">Pulling up to stand</string>
     <string name="milestone_desc_gross_pull_to_stand">Pulls themselves up to their feet by holding on to something.</string>
     <string name="milestone_gross_walk_holding">Walking with support</string>
     <string name="milestone_desc_gross_walk_holding">Takes steps while holding on to furniture or something else that is steady.</string>
     <string name="milestone_gross_stand_alone">Standing alone</string>
-    <string name="milestone_desc_gross_stand_alone">Stands on both feet without holding on to anyone or anything.</string>
+    <string name="milestone_desc_gross_stand_alone">Stands on both feet for several seconds without holding on to anyone or anything.</string>
     <string name="milestone_gross_first_steps">First steps</string>
     <string name="milestone_desc_gross_first_steps">Manages a few steps without holding on.</string>
     <string name="milestone_gross_walk_alone">Walking alone</string>
