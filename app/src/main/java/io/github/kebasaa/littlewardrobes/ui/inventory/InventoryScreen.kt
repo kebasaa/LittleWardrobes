@@ -2,7 +2,6 @@ package io.github.kebasaa.littlewardrobes.ui.inventory
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,12 +32,16 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.repo.InventoryRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
-import io.github.kebasaa.littlewardrobes.ui.common.PlaceholderScreen
+import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.CustomiseHost
+import io.github.kebasaa.littlewardrobes.ui.inventory.essentials.EssentialsView
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
@@ -54,6 +57,30 @@ class WardrobeViewModel(profiles: ProfileRepository) : ViewModel() {
             initializer {
                 val app = this[APPLICATION_KEY] as LittleWardrobesApp
                 WardrobeViewModel(app.container.profiles)
+            }
+        }
+    }
+}
+
+/** What the two views of a child's inventory have in common. */
+class InventoryViewModel(
+    childId: String,
+    inventory: InventoryRepository,
+    slots: Deferred<SizeSlots>,
+) : ViewModel() {
+    /** How many pieces the "still needed" view lists: clothing in all sizes and essentials. */
+    val neededCount: StateFlow<Int> = combine(
+        inventory.stillNeeded(childId, InventoryKind.CLOTHING),
+        inventory.stillNeeded(childId, InventoryKind.ESSENTIAL),
+    ) { clothing, essentials ->
+        stillNeededCount(slots.await(), clothing, essentials)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = 0)
+
+    companion object {
+        fun factory(childId: String): ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val container = (this[APPLICATION_KEY] as LittleWardrobesApp).container
+                InventoryViewModel(childId, container.inventory, container.sizeSlots)
             }
         }
     }
@@ -78,35 +105,27 @@ fun InventoryScreen(childId: String, links: InventoryLinks, modifier: Modifier =
     // Stays when the parents switch to another child, unlike everything below.
     var kind by rememberSaveable { mutableStateOf(InventoryKind.CLOTHING) }
     key(childId) {
+        val viewModel: InventoryViewModel =
+            viewModel(key = "inventory-$childId", factory = InventoryViewModel.factory(childId))
+        val neededCount by viewModel.neededCount.collectAsStateWithLifecycle()
         CustomiseHost(
             childId = childId,
             modifier = modifier.fillMaxSize(),
             messagePadding = if (links.onAddItems == null) 0.dp else ADD_BUTTON_SPACE,
         ) { customise ->
             val ownLinks = remember(links, customise) { links.customisedBy(customise) }
-            when (kind) {
-                InventoryKind.CLOTHING -> ClothingView(
-                    childId = childId,
-                    links = ownLinks,
-                    header = { missingCount ->
-                        InventoryHeader(
-                            kind = InventoryKind.CLOTHING,
-                            onKindChange = { kind = it },
-                            missingCount = missingCount,
-                            onStillNeeded = { links.onStillNeeded(StillNeededRoute(childId)) },
-                        )
-                    },
+            val header: @Composable () -> Unit = {
+                InventoryHeader(
+                    kind = kind,
+                    onKindChange = { kind = it },
+                    neededCount = neededCount,
+                    onStillNeeded = { links.onStillNeeded(StillNeededRoute(childId)) },
                 )
-                // WP-2.5: the essentials view in place of the placeholder, with the same header.
-                InventoryKind.ESSENTIAL -> Column(Modifier.fillMaxSize()) {
-                    InventoryHeader(
-                        kind = InventoryKind.ESSENTIAL,
-                        onKindChange = { kind = it },
-                        missingCount = 0,
-                        onStillNeeded = {},
-                    )
-                    PlaceholderScreen(title = stringResource(R.string.inventory_essentials))
-                }
+            }
+            when (kind) {
+                // The number that the clothing view gives its header is without the essentials.
+                InventoryKind.CLOTHING -> ClothingView(childId, ownLinks, header = { _ -> header() })
+                InventoryKind.ESSENTIAL -> EssentialsView(childId, ownLinks, header)
             }
         }
     }
@@ -117,14 +136,14 @@ private val ADD_BUTTON_SPACE = 80.dp
 
 /**
  * The Clothing | Essentials switch, and the way to the "still needed" view with the number of
- * pieces. If nothing is missing, there is only the switch. It is the first item of each view's
- * list, so that it scrolls away with it.
+ * pieces it lists, the same in both views. If nothing is missing, there is only the switch. It is
+ * the first item of each view's list, so that it scrolls away with it.
  */
 @Composable
 internal fun InventoryHeader(
     kind: InventoryKind,
     onKindChange: (InventoryKind) -> Unit,
-    missingCount: Int,
+    neededCount: Int,
     onStillNeeded: () -> Unit,
 ) {
     // With large text the button goes to a second row.
@@ -146,10 +165,10 @@ internal fun InventoryHeader(
                 }
             }
         }
-        if (missingCount > 0) {
+        if (neededCount > 0) {
             SuggestionChip(
                 onClick = onStillNeeded,
-                label = { Text(stringResource(R.string.inventory_needed_button, missingCount)) },
+                label = { Text(stringResource(R.string.inventory_needed_button, neededCount)) },
             )
         }
     }

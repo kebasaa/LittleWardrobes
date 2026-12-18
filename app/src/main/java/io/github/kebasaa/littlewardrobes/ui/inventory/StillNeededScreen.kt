@@ -39,7 +39,6 @@ import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.InventoryLineDetails
-import io.github.kebasaa.littlewardrobes.data.db.SizeSystem
 import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryRepository
 import io.github.kebasaa.littlewardrobes.data.repo.missingCount
@@ -64,7 +63,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 
-/** What is still needed in one size and season. */
+/** The clothing still needed in one size and season. */
 data class StillNeededGroup(val size: SizeSlot, val season: Season, val lines: List<InventoryLineDetails>) {
     val missingCount: Int get() = lines.sumOf { it.line.missingCount }
 }
@@ -73,8 +72,11 @@ data class StillNeededState(
     val child: ChildEntity,
     /** Tells children without a name apart, for the label; null if that is not needed. */
     val childNumber: Int?,
-    val groups: List<StillNeededGroup>,
-)
+    val clothing: List<StillNeededGroup>,
+    val essentials: List<InventoryLineDetails>,
+) {
+    val isEmpty: Boolean get() = clothing.isEmpty() && essentials.isEmpty()
+}
 
 /** The lines with one of [ids], by size and season, smallest size first. */
 internal fun stillNeededGroups(
@@ -92,6 +94,17 @@ internal fun stillNeededGroups(
     }
     .sortedWith(compareBy<StillNeededGroup>({ slots.indexOf(it.size.key) }, { it.season }))
 
+/**
+ * How many pieces this screen lists when it opens, for the button that leads to it. [clothing] and
+ * [essentials] are the lines with fewer than wanted.
+ */
+internal fun stillNeededCount(
+    slots: SizeSlots,
+    clothing: List<InventoryLineDetails>,
+    essentials: List<InventoryLineDetails>,
+): Int = stillNeededGroups(slots, clothing, ids = clothing.map { it.line.id }.toSet()).sumOf { it.missingCount } +
+    essentials.sumOf { it.line.missingCount }
+
 class StillNeededViewModel(
     childId: String,
     private val inventory: InventoryRepository,
@@ -108,14 +121,19 @@ class StillNeededViewModel(
         children.child(childId).filterNotNull(),
         children.numbers,
         inventory.lines(childId, InventoryKind.CLOTHING),
-        inventory.stillNeeded(childId, InventoryKind.CLOTHING)
+        inventory.lines(childId, InventoryKind.ESSENTIAL),
+        combine(
+            inventory.stillNeeded(childId, InventoryKind.CLOTHING),
+            inventory.stillNeeded(childId, InventoryKind.ESSENTIAL),
+        ) { clothing, essentials -> clothing + essentials }
             .runningFold(emptySet<String>()) { shown, needed -> shown + needed.map { it.line.id } }
             .drop(1), // The empty start, before the database has answered.
-    ) { child, numbers, lines, shown ->
+    ) { child, numbers, clothing, essentials, shown ->
         StillNeededState(
             child = child,
             childNumber = numbers[child.id],
-            groups = stillNeededGroups(slots.await(), lines, shown),
+            clothing = stillNeededGroups(slots.await(), clothing, shown),
+            essentials = essentials.filter { it.line.id in shown },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = null)
 
@@ -133,7 +151,10 @@ class StillNeededViewModel(
     }
 }
 
-/** Everything the parents still have to get for a child, by size and season (INV-06). */
+/**
+ * Everything the parents still have to get for a child (INV-06): the clothing by size and season,
+ * then the essentials.
+ */
 @Composable
 fun StillNeededScreen(
     childId: String,
@@ -152,7 +173,7 @@ fun StillNeededScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) { customise ->
-            if (current.groups.isEmpty()) {
+            if (current.isEmpty) {
                 NothingNeeded()
                 return@CustomiseHost
             }
@@ -174,11 +195,21 @@ fun StillNeededScreen(
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
-                current.groups.forEach { group ->
+                current.clothing.forEach { group ->
                     item(key = "${group.size.key}-${group.season}", contentType = "group") {
-                        GroupHeader(group, current.child.sizeSystem)
+                        val label = sizeLabel(group.size, current.child.sizeSystem)
+                        GroupHeader(
+                            title = stringResource(R.string.inventory_size_heading, label.primary, label.secondary),
+                            detail = stringResource(group.season.labelRes),
+                        )
                     }
                     inventoryLines(group.lines, handler)
+                }
+                if (current.essentials.isNotEmpty()) {
+                    item(key = "essentials", contentType = "group") {
+                        GroupHeader(title = stringResource(R.string.inventory_essentials))
+                    }
+                    inventoryLines(current.essentials, handler)
                 }
             }
         }
@@ -186,23 +217,21 @@ fun StillNeededScreen(
 }
 
 @Composable
-private fun GroupHeader(group: StillNeededGroup, system: SizeSystem) {
-    val label = sizeLabel(group.size, system)
+private fun GroupHeader(title: String, detail: String? = null) {
     Column(
         Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)
             .semantics(mergeDescendants = true) { heading() },
     ) {
-        Text(
-            text = stringResource(R.string.inventory_size_heading, label.primary, label.secondary),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        Text(
-            text = stringResource(group.season.labelRes),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-        )
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        if (detail != null) {
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
     }
 }
 
@@ -223,7 +252,7 @@ private fun NothingNeeded() {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = stringResource(R.string.inventory_needed_none_text),
+            text = stringResource(R.string.essentials_needed_none_text),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

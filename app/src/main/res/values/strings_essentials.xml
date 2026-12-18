@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The everyday essentials (WP-2.5). What they share with the clothing is in
+     strings_inventory.xml. -->
+<resources>
+    <!-- Below inventory_empty_title -->
+    <string name="essentials_empty_text">The everyday things you keep track of, such as towels, bottles and bedding, appear here, with how many you have and how many you want.</string>
+
+    <!-- The "still needed" view, which covers clothing and essentials; below inventory_needed_none_title -->
+    <string name="essentials_needed_none_text">You have all the clothes and essentials you want.</string>
+</resources>

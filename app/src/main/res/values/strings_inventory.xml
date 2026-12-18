@@ -42,7 +42,6 @@
     <string name="inventory_needed_button">%1$d needed</string>
     <string name="inventory_needed_title">Still needed</string>
     <string name="inventory_needed_none_title">Nothing is missing</string>
-    <string name="inventory_needed_none_text">You have as many clothes as you want in every size.</string>
 
     <!-- Actions -->
     <string name="inventory_add_items">Add items</string>

@@ -197,7 +197,7 @@ class InventoryScreenTest {
         addAnna()
         start {
             compose.waitFor(hasText(text(R.string.inventory_essentials)) and hasClickAction()).performClick()
-            compose.waitFor(hasText(text(R.string.placeholder_coming))).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.essentials_empty_text))).assertIsDisplayed()
 
             compose.onNode(hasText(text(R.string.inventory_clothing)) and hasClickAction()).performClick()
             compose.waitFor(hasText(text(R.string.inventory_empty_title)))
