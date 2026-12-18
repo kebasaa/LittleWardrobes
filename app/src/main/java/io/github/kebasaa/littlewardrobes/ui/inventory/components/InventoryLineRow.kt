@@ -59,10 +59,12 @@ fun InventoryLineRow(
     val have = line.line.haveCount
     val want = line.line.wantCount
     val note = line.line.note?.takeIf { it.isNotBlank() }
+    val isNeutral = line.line.isNeutral
     val description = listOfNotNull(
         name,
         stringResource(R.string.inventory_have_want_description, have, want),
         lineStatus(have, want),
+        if (isNeutral) stringResource(R.string.suggestion_neutral) else null,
         if (note == null) null else stringResource(R.string.inventory_note_description),
     ).joinToString(", ")
 
@@ -90,12 +92,12 @@ fun InventoryLineRow(
             .padding(start = 8.dp, top = 4.dp, bottom = 4.dp)
         if (LocalDensity.current.fontScale < LARGE_TEXT) {
             Row(summary, verticalAlignment = Alignment.CenterVertically) {
-                NameAndStatus(line.illustrationKey, name, have, want, note != null, Modifier.weight(1f))
+                NameAndStatus(line.illustrationKey, name, have, want, isNeutral, note != null, Modifier.weight(1f))
                 HaveStepper(name, have, want, onChangeHave)
             }
         } else {
             Column(summary) {
-                NameAndStatus(line.illustrationKey, name, have, want, note != null, Modifier.fillMaxWidth())
+                NameAndStatus(line.illustrationKey, name, have, want, isNeutral, note != null, Modifier.fillMaxWidth())
                 HaveStepper(name, have, want, onChangeHave, Modifier.align(Alignment.End))
             }
         }
@@ -109,6 +111,7 @@ private fun NameAndStatus(
     name: String,
     have: Int,
     want: Int,
+    isNeutral: Boolean,
     hasNote: Boolean,
     modifier: Modifier,
 ) {
@@ -137,6 +140,13 @@ private fun NameAndStatus(
                     fontWeight = if (complete) FontWeight.Normal else FontWeight.Medium,
                     modifier = Modifier.weight(1f, fill = false),
                 )
+                if (isNeutral) {
+                    Text(
+                        text = "· " + stringResource(R.string.suggestion_neutral),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (hasNote) SmallIcon(R.drawable.ic_note, MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

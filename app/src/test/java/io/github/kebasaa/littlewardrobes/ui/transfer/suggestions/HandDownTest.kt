@@ -16,6 +16,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyDetails
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
@@ -170,6 +171,24 @@ class HandDownTest {
         start {
             compose.waitFor(wardrobe)
             assertNotShown(title)
+        }
+    }
+
+    /** XFER-08: the others stay unticked, and the parents can still tick them. */
+    @Test
+    fun aBoyIsShownOnlyTheNeutralClothesOfHisSister() {
+        val anna = app.addSibling("Anna", ageMonths = 40, sizeKey = "eu104", gender = Gender.GIRL)
+        val ben = app.addSibling("Ben", ageMonths = 5, sizeKey = "eu68", gender = Gender.BOY)
+        app.addClothes(anna, SLEEPSUIT, have = 4, want = 6)
+        val neutral = app.addClothes(anna, "clothing.bodysuit_short", have = 3, want = 3)
+        runBlocking { app.container.catalogue.setNeutral(neutral.id, true) }
+        app.select(ben)
+        start {
+            val question = "Anna has 3 pieces of clothing in size 68. Would you like to copy or move them to Ben?"
+            compose.waitFor(hasText(question)).assertIsDisplayed()
+            compose.onNode(button(R.string.suggestion_yes)).performClick()
+            compose.waitFor(hasText(app.resources.getQuantityString(R.plurals.transfer_selected, 1, 1)))
+                .assertIsDisplayed()
         }
     }
 

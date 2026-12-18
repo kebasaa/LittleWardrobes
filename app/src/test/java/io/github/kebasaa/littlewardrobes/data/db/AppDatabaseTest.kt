@@ -131,7 +131,7 @@ class AppDatabaseTest {
         )
         check(
             tables.inventoryLines,
-            InventoryLineEntity("line", "child", "item", "eu68", Season.AUTUMN, 4, wantCount = 6, note = "note"),
+            InventoryLineEntity("line", "child", "item", "eu68", Season.AUTUMN, 4, 6, note = "note", isNeutral = true),
         )
         check(
             tables.inventoryTransfers,

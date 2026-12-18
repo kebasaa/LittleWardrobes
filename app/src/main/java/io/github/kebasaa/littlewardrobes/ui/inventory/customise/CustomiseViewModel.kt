@@ -111,6 +111,11 @@ class CustomiseViewModel(private val catalogue: CatalogueRepository) : ViewModel
         }
     }
 
+    /** Marks the clothes of one line as neutral, or removes the mark. The same action takes it back. */
+    fun setNeutral(lineId: String, isNeutral: Boolean) {
+        launchChange { catalogue.setNeutral(lineId, isNeutral) }
+    }
+
     /**
      * Removes [subject] from [place]. If it is in other sizes or seasons too, the parents are asked
      * whether to remove it there as well.

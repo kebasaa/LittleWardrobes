@@ -219,6 +219,15 @@ class CatalogueRepository(
     suspend fun setLineNote(lineId: String, note: String?): InventoryLineEntity? =
         writer.update(tables.inventoryLines, lineId) { it.copy(note = note.trimmedOrNull()) }
 
+    /**
+     * Marks the clothes of one line as neutral, or removes the mark: they are then suggested for younger
+     * siblings whatever their gender (XFER-08). Essentials have no mark.
+     */
+    suspend fun setNeutral(lineId: String, isNeutral: Boolean): InventoryLineEntity? =
+        writer.update(tables.inventoryLines, lineId) {
+            it.copy(isNeutral = isNeutral && it.place.kind == InventoryKind.CLOTHING)
+        }
+
     /** The note on a category, the same in all sizes. Null or blank removes it. */
     suspend fun setCategoryNote(categoryId: String, note: String?): InventoryCategoryEntity? =
         writer.update(tables.inventoryCategories, categoryId) { it.copy(note = note.trimmedOrNull()) }

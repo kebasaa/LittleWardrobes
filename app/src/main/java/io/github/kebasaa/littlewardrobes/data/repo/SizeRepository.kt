@@ -206,8 +206,9 @@ class SizeRepository(
 
     /**
      * Moves what is still wanted in the size [from] to the size [to], in the same seasons. If an item is
-     * there already, the larger number wanted counts and the notes are joined, as between two children
-     * (work_plan.md B10). What the family has stays in [from], which then wants nothing more.
+     * there already, the larger number wanted counts, the notes are joined and it is neutral only if both
+     * were, as between two children (work_plan.md B10). What the family has stays in [from], which then wants
+     * nothing more.
      */
     suspend fun moveStillNeeded(childId: String, from: String, to: String): OutgrownChange {
         require(from != to) { "Nothing to move from $from to $to" }
@@ -240,11 +241,16 @@ class SizeRepository(
                             haveCount = 0,
                             wantCount = wanted,
                             note = line.note,
+                            isNeutral = line.isNeutral,
                         ),
                     ).id
                 } else {
                     edit(existing) {
-                        it.copy(wantCount = maxOf(it.wantCount, wanted), note = joinedNotes(it.note, line.note))
+                        it.copy(
+                            wantCount = maxOf(it.wantCount, wanted),
+                            note = joinedNotes(it.note, line.note),
+                            isNeutral = it.isNeutral && line.isNeutral,
+                        )
                     }
                 }
                 if (line.haveCount > 0) {
@@ -264,7 +270,7 @@ class SizeRepository(
         return OutgrownChange(addedIds = emptyList(), removedIds = removed, edits = emptyList())
     }
 
-    /** Brings back what [change] changed, but no number or note that was changed again since. */
+    /** Brings back what [change] changed, but no number, note or mark that was changed again since. */
     suspend fun undo(change: OutgrownChange) {
         writer.transaction {
             change.addedIds.forEach { writer.remove(tables.inventoryLines, it) }
@@ -274,6 +280,12 @@ class SizeRepository(
                     now.copy(
                         wantCount = if (now.wantCount == edit.after.wantCount) edit.before.wantCount else now.wantCount,
                         note = if (now.note == edit.after.note) edit.before.note else now.note,
+                        // Only a merge takes the mark away, and then it comes back.
+                        isNeutral = if (edit.before.isNeutral == edit.after.isNeutral) {
+                            now.isNeutral
+                        } else {
+                            edit.before.isNeutral
+                        },
                     )
                 }
             }

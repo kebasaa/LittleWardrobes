@@ -59,7 +59,7 @@ private fun copyKey(originalId: String): String = "copy:$originalId"
  * - **What the receiving child uses stays as it is**, its names and category notes included. An item or
  *   category left over from before, without a line, takes over what has no value yet.
  * - **A line that is there already** is merged: what they have is added up, the larger wanted number
- *   counts, and the notes are joined.
+ *   counts, and the notes are joined. The result is neutral only if both were (XFER-08).
  */
 fun planTransfer(source: Wardrobe, selected: Set<String>, target: Wardrobe): TransferPlan {
     require(source.childId != target.childId) { "Nothing can be copied to the same child" }
@@ -161,6 +161,7 @@ private class TransferPlanner(private val source: Wardrobe, private val target: 
                 have = before.have + line.have,
                 want = maxOf(before.want, line.want),
                 note = joinNotes(before.note, line.note),
+                isNeutral = before.isNeutral && line.isNeutral,
             )
         }
         targetLines[id] = after

@@ -18,6 +18,13 @@
     <!-- Opens the selection. Nothing has changed by then. -->
     <string name="suggestion_yes">Yes, show them</string>
 
+    <!-- A mark on a line of clothing that the parents set: the clothes can then be suggested for any younger
+         sibling. Shown after "Complete" or "2 still needed". -->
+    <string name="suggestion_neutral">Neutral</string>
+    <!-- The two buttons of an open line -->
+    <string name="suggestion_neutral_mark">Mark as neutral</string>
+    <string name="suggestion_neutral_remove">Remove the neutral mark</string>
+
     <!-- At the end of a closed pregnancy record. The parents may have lost this baby (PREG-11): the text names
          what the button does and nothing else. It asks nothing and suggests nothing, and speaks of no other
          child. -->

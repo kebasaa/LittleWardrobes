@@ -259,6 +259,19 @@ class CatalogueRepositoryTest {
     }
 
     @Test
+    fun oneLineOfClothingIsMarkedAsNeutral() = runTest {
+        val summer = repository.addBuiltIn(ANNA, tShirt, summer68)
+        repository.addBuiltIn(ANNA, tShirt, winter74)
+        suspend fun neutral() = clothing().filter { it.line.isNeutral }.map { it.line.id }
+
+        assertEquals(emptyList<String>(), neutral())
+        repository.setNeutral(summer.id, true)
+        assertEquals(listOf(summer.id), neutral())
+        repository.setNeutral(summer.id, false)
+        assertEquals(emptyList<String>(), neutral())
+    }
+
+    @Test
     fun aRemovedLineLeavesTheItemAndItsName() = runTest {
         val line = repository.addBuiltIn(ANNA, tShirt, summer68, want = 5)
         val other = repository.addBuiltIn(ANNA, tShirt, winter74)

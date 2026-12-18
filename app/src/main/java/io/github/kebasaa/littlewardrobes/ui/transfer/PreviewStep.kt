@@ -246,6 +246,7 @@ private fun ChangeRow(change: LineChange, source: InventoryLineDetails?, receive
             if (nameThere != name) SmallText(stringResource(R.string.transfer_other_name, nameThere, receiver))
             if (place != null) SmallText(place)
             if (change.before != null) MergedCounts(change, receiver)
+            if (change.after.isNeutral) SmallText(stringResource(R.string.suggestion_neutral))
             change.after.note?.takeIf { it.isNotBlank() }?.let { NoteText(it) }
         }
         if (change.before == null) {

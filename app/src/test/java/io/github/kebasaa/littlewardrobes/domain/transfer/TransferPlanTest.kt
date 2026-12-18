@@ -165,6 +165,27 @@ class TransferPlanTest {
         assertEquals("Small print", after.note)
     }
 
+    /** XFER-08: the mark goes along, and a merged line is neutral only if both were. */
+    @Test
+    fun theNeutralMarkGoesAlong() {
+        val bensTops = category(BEN, "tops")
+        val bensShirt = item(BEN, bensTops, "shirt")
+        val bensLine = line(bensShirt, 1, 1)
+
+        fun isNeutralAfter(annas: Boolean, bens: Boolean?): Boolean {
+            val source = anna.copy(lines = listOf(shirt68.copy(isNeutral = annas)))
+            val lines = if (bens == null) emptyList() else listOf(bensLine.copy(isNeutral = bens))
+            val target = Wardrobe(BEN, listOf(bensTops), listOf(bensShirt), lines)
+            return planTransfer(source, setOf(shirt68.id), target).lines.single().after.isNeutral
+        }
+
+        assertTrue(isNeutralAfter(annas = true, bens = null))
+        assertFalse(isNeutralAfter(annas = false, bens = null))
+        assertTrue(isNeutralAfter(annas = true, bens = true))
+        assertFalse(isNeutralAfter(annas = true, bens = false))
+        assertFalse(isNeutralAfter(annas = false, bens = true))
+    }
+
     @Test
     fun notesAreJoinedWithoutRepeating() {
         assertEquals(null, joinNotes(null, null))

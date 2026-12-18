@@ -35,6 +35,8 @@ data class HandDownOffer(
     val size: SizeSlot,
     /** How many pieces the family has. */
     val pieces: Int,
+    /** The lines they are in. */
+    val lineIds: List<String>,
 )
 
 /**
@@ -81,13 +83,14 @@ class HandDownRepository(
                 transfers = sources.flatMap { it.transfers },
                 answers = answers,
                 today = today,
-            ).map { (handDown, pieces) ->
+            ).map { (handDown, pieces, lineIds) ->
                 HandDownOffer(
                     handDown = handDown,
                     from = older.first { it.id == handDown.fromChildId },
                     to = child,
                     size = checkNotNull(slots[handDown.sizeKey]),
                     pieces = pieces,
+                    lineIds = lineIds,
                 )
             }
         }
@@ -122,6 +125,7 @@ private fun ChildEntity.asSibling(
     id = id,
     birthDate = birthDate,
     pregnancyId = pregnancyId,
+    gender = gender,
     size = status?.let { SiblingSize(it.current.key, it.next?.key, it.prediction?.basis == SizeBasis.Age) },
     clothes = lines.mapNotNull { details ->
         val sizeKey = details.line.sizeKey
@@ -129,7 +133,15 @@ private fun ChildEntity.asSibling(
         if (sizeKey == null || season == null) {
             null
         } else {
-            SiblingClothes(sizeKey, season, details.itemBuiltInKey, details.itemCustomName, details.line.haveCount)
+            SiblingClothes(
+                lineId = details.line.id,
+                sizeKey = sizeKey,
+                season = season,
+                itemKey = details.itemBuiltInKey,
+                itemName = details.itemCustomName,
+                have = details.line.haveCount,
+                isNeutral = details.line.isNeutral,
+            )
         }
     },
 )

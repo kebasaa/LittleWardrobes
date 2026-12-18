@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.data.db.AppDatabaseRule
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.ClothingSizeRecordEntity
+import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntity
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.db.TransferMode
@@ -109,6 +110,19 @@ class HandDownRepositoryTest {
         assertEquals(slots["eu74"] to 4, offer.size to offer.pieces)
         assertEquals(emptyList<Pair<String, Int>>(), offers(ANNA))
         assertEquals(emptyList<Pair<String, Int>>(), offers("nobody"))
+    }
+
+    /** XFER-08. The rule for every pair is in `HandDownSuggestionsTest`. */
+    @Test
+    fun aBoyGetsOnlyWhatIsNeutralFromAGirl() = runBlocking {
+        val line = addShirts(ANNA, "eu74", 4)
+        phone.writer.update(phone.tables.children, ANNA) { it.copy(gender = Gender.GIRL) }
+        phone.writer.update(phone.tables.children, BEN) { it.copy(gender = Gender.BOY) }
+        assertEquals(emptyList<Pair<String, Int>>(), offers())
+
+        catalogue.setNeutral(line, true)
+        assertEquals(listOf("eu74" to 4), offers())
+        assertEquals(listOf(line), handDowns.offers(BEN, today).first().single().lineIds)
     }
 
     /** "Remove the outgrown size?" in Anna's wardrobe (PRED-07). */

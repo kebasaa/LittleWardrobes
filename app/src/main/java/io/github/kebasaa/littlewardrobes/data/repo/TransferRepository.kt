@@ -293,10 +293,11 @@ class TransferRepository(
                 haveCount = line.have,
                 wantCount = line.want,
                 note = line.note,
+                isNeutral = line.isNeutral,
             ),
         )
         writer.update(tables.inventoryLines, line.id) {
-            it.copy(haveCount = line.have, wantCount = line.want, note = line.note)
+            it.copy(haveCount = line.have, wantCount = line.want, note = line.note, isNeutral = line.isNeutral)
         }
     }
 }
@@ -308,4 +309,4 @@ private fun InventoryItemEntity.toWardrobe() =
     WardrobeItem(id, categoryId, builtInKey, customName, illustrationKey, sortOrder)
 
 private fun InventoryLineEntity.toWardrobe() =
-    WardrobeLine(id, itemId, sizeKey, season, haveCount, wantCount, note)
+    WardrobeLine(id, itemId, sizeKey, season, haveCount, wantCount, note, isNeutral)

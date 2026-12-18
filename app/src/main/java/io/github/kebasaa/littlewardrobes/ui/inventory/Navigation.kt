@@ -33,6 +33,7 @@ data class AddItemsRoute(val childId: String, val sizeKey: String? = null, val s
  *
  * @param season the name of a `Season`.
  * @param toChildId the child or expected baby to suggest as the receiver, if there is one to suggest.
+ * @param lineIds if there are any, only these of the lines that match are selected at the start.
  */
 @Serializable
 data class TransferRoute(
@@ -42,6 +43,7 @@ data class TransferRoute(
     val categoryId: String? = null,
     val lineId: String? = null,
     val toChildId: String? = null,
+    val lineIds: List<String> = emptyList(),
 )
 
 /**

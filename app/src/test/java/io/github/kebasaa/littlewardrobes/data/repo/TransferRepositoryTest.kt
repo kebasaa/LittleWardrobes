@@ -288,6 +288,25 @@ class TransferRepositoryTest {
     }
 
     @Test
+    fun theNeutralMarkGoesAlongAndComesBackWithUndo() = runTest {
+        val shirt = add(ANNA, tShirt, 2, 6)
+        val cardigans = add(ANNA, cardigan, 1, 1)
+        val bensCardigans = add(BEN, cardigan, 3, 3)
+        catalogue.setNeutral(shirt, true)
+        catalogue.setNeutral(bensCardigans, true)
+        suspend fun marks(childId: String) = wardrobe(childId).lines.map { it.have to it.isNeutral }.toSet()
+        val annasBefore = marks(ANNA)
+
+        val done = move(shirt, cardigans)
+        // Anna's cardigan was not neutral, so the four together are not either.
+        assertEquals(setOf(2 to true, 4 to false), marks(BEN))
+
+        assertEquals(0, transfers.undo(done))
+        assertEquals(setOf(3 to true), marks(BEN))
+        assertEquals(annasBefore, marks(ANNA))
+    }
+
+    @Test
     fun undoingLeavesALineAloneThatWasChangedSince() = runTest {
         val shirt = add(ANNA, tShirt, 2, 6)
         val cardigans = add(ANNA, cardigan, 1, 1)

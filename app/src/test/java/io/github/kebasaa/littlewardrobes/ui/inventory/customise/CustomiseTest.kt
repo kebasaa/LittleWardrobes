@@ -93,6 +93,24 @@ class CustomiseTest {
         }
     }
 
+    /** XFER-08: so that the clothes are suggested for every younger sibling. */
+    @Test
+    fun clothesAreMarkedAsNeutralAndTheMarkIsRemovedAgain() {
+        app.addClothes(addAnna(), SLEEPSUIT_KEY, have = 4, want = 6)
+        val marked = hasContentDescription(", " + text(R.string.suggestion_neutral), substring = true)
+        start {
+            compose.waitFor(hasText("4/6")).performClick()
+            assertNotShown(marked)
+            tap(R.string.suggestion_neutral_mark)
+            compose.waitFor(marked).assertIsDisplayed()
+            assertNotShown(hasText(text(R.string.suggestion_neutral_mark)))
+
+            tap(R.string.suggestion_neutral_remove)
+            compose.waitFor(hasText(text(R.string.suggestion_neutral_mark)))
+            assertNotShown(marked)
+        }
+    }
+
     /** "Cape" in the category "Dressing up". */
     private fun addCape(childId: String) = runBlocking {
         app.container.catalogue.createItem(

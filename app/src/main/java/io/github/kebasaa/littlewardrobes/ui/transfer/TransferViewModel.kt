@@ -149,6 +149,7 @@ internal class TransferViewModel(
         val atStart = lines
             .filter { filter.matches(it.line.id, it.line.sizeKey, it.line.season, it.categoryId) }
             .map { it.line.id }
+            .filter { route.lineIds.isEmpty() || it in route.lineIds }
             .toSet()
         val ids = lines.map { it.line.id }.toSet()
         val selected = choices.selected?.filter { it in ids }?.toSet() ?: atStart

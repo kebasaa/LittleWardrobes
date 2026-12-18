@@ -60,7 +60,15 @@ internal fun HandDownSection(
             onYes = {
                 viewModel.accept(offer)
                 val (fromChildId, toChildId, sizeKey) = offer.handDown
-                onTransfer(TransferRoute(fromChildId = fromChildId, sizeKey = sizeKey, toChildId = toChildId))
+                onTransfer(
+                    TransferRoute(
+                        fromChildId = fromChildId,
+                        sizeKey = sizeKey,
+                        toChildId = toChildId,
+                        // Not the others of that size, for example those for another gender (XFER-08).
+                        lineIds = offer.lineIds,
+                    ),
+                )
             },
         )
     }

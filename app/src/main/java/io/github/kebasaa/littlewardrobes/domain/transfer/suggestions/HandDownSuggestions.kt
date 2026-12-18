@@ -1,5 +1,6 @@
 package io.github.kebasaa.littlewardrobes.domain.transfer.suggestions
 
+import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.domain.transfer.TransferScope
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
@@ -15,8 +16,11 @@ private const val LARGEST_SIZE_BEFORE_BIRTH = "eu62"
 /** The clothes of one size from an older child for a younger one: what the parents answer about. */
 data class HandDown(val fromChildId: String, val toChildId: String, val sizeKey: String)
 
-/** @property pieces how many pieces the family has, at least 1. */
-data class HandDownSuggestion(val handDown: HandDown, val pieces: Int)
+/**
+ * @property pieces how many pieces the family has, at least 1.
+ * @property lineIds the lines of the older child's wardrobe that they are in.
+ */
+data class HandDownSuggestion(val handDown: HandDown, val pieces: Int, val lineIds: List<String>)
 
 /** A child or an expected baby, as far as the suggestions depend on it. */
 data class Sibling(
@@ -24,6 +28,8 @@ data class Sibling(
     /** Null for an expected baby, which is younger than every child that is born. */
     val birthDate: LocalDate?,
     val pregnancyId: String? = null,
+    /** Neutral also if it is not known, as for many expected babies. */
+    val gender: Gender = Gender.NEUTRAL,
     /** Null for an expected baby. */
     val size: SiblingSize? = null,
     val clothes: List<SiblingClothes> = emptyList(),
@@ -39,11 +45,14 @@ data class SiblingSize(
 
 /** One line of the wardrobe. An item of the parents' own has no [itemKey]; its name tells which one it is. */
 data class SiblingClothes(
+    val lineId: String,
     val sizeKey: String,
     val season: Season,
     val itemKey: String?,
     val itemName: String?,
     val have: Int,
+    /** Marked by the parents. */
+    val isNeutral: Boolean = false,
 )
 
 /** A copy or move from the history (XFER-07). */
@@ -72,8 +81,9 @@ data class HandDownAnswers(
  * - **Sizes:** the current and the next one; for an expected baby all up to `eu62`.
  * - **From whom:** children born earlier ([isOlderThan]) who have outgrown the size, so that nothing is
  *   suggested that may be in use ([hasOutgrown]). Expected babies never give anything.
- * - **Which clothes:** those that the family has. Clothes that were copied on to someone in the family are
- *   no longer suggested from the child they came from: they are in the other wardrobe now, perhaps in use.
+ * - **Which clothes:** those that the family has and that are neutral or for the same gender ([isFor]). Clothes that
+ *   were copied on to someone in the family are no longer suggested from the child they came from: they are in
+ *   the other wardrobe now, perhaps in use.
  * - **Not now:** for [LATER_DAYS] after "later", and after a transfer of clothes of that size between the two.
  *
  * @param family everybody who counts now: the children and the expected babies, without archived children and
@@ -97,10 +107,11 @@ fun handDownSuggestions(
         val handDown = HandDown(sibling.id, child.id, sizeKey)
         if (!sibling.hasOutgrown(sizeKey, slots) || isQuiet(handDown, counting, answers, today)) return null
         val passedOn = counting.filter { it.fromChildId == sibling.id }.map { it.scope }
-        val pieces = sibling.clothes
-            .filter { clothes -> clothes.sizeKey == sizeKey && passedOn.none { it.includes(clothes) } }
-            .sumOf { it.have }
-        return if (pieces > 0) HandDownSuggestion(handDown, pieces) else null
+        val clothes = sibling.clothes
+            .filter { it.sizeKey == sizeKey && it.have > 0 && it.isFor(child.gender, owner = sibling.gender) }
+            .filter { line -> passedOn.none { it.includes(line) } }
+        if (clothes.isEmpty()) return null
+        return HandDownSuggestion(handDown, pieces = clothes.sumOf { it.have }, lineIds = clothes.map { it.lineId })
     }
     return sizesFor(child, slots).flatMap { sizeKey -> older.mapNotNull { suggestionFrom(it, sizeKey) } }
 }
@@ -114,6 +125,15 @@ fun Sibling.isOlderThan(other: Sibling): Boolean {
     if (pregnancyId != null && pregnancyId == other.pregnancyId) return false
     return other.birthDate == null || birthDate.plusDays(1).isBefore(other.birthDate)
 }
+
+/**
+ * Whether clothes of the [owner]'s wardrobe are suggested for a child of this [gender]. The app knows nothing about
+ * the clothes themselves: they count as those of the child whose wardrobe they are in, unless the parents marked
+ * them as neutral. Neutral ones are for everybody, the others only for the same gender, so a child whose gender is
+ * not known gets neutral ones only. This is the only place with the rule (work_plan.md B10).
+ */
+internal fun SiblingClothes.isFor(gender: Gender, owner: Gender): Boolean =
+    isNeutral || owner == Gender.NEUTRAL || owner == gender
 
 private fun sizesFor(child: Sibling, slots: SizeSlots): List<String> =
     if (child.birthDate == null) {

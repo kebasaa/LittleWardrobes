@@ -35,9 +35,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The suggestion to hand clothes down, and the end of a closed pregnancy record with the way to its wardrobe,
- * in both themes and with the largest text, in app/build/outputs/screenshots/ (the CI's "screenshots"
- * artifact), as in ui/theme/ThemeScreenshotTest.
+ * The suggestion to hand clothes down above a line marked as neutral, and the end of a closed pregnancy
+ * record with the way to its wardrobe, in both themes and with the largest text, in
+ * app/build/outputs/screenshots/ (the CI's "screenshots" artifact), as in ui/theme/ThemeScreenshotTest.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -67,7 +67,8 @@ class HandDownScreenshotTest {
         app.addClothes(anna, "clothing.sleepsuit_footed", have = 4, want = 6)
         app.addClothes(anna, "clothing.bodysuit_short", have = 8, want = 8)
         app.addClothes(ben, "clothing.sleepsuit_footed", have = 2, want = 6)
-        app.addClothes(ben, "clothing.bodysuit_short", have = 3, want = 7)
+        val neutral = app.addClothes(ben, "clothing.bodysuit_short", have = 3, want = 7)
+        runBlocking { app.container.catalogue.setNeutral(neutral.id, true) }
         app.select(ben)
         val closed = app.addPregnancy()
         app.addPregnancyEntry(

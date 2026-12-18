@@ -88,6 +88,8 @@ data class InventoryLineEntity(
     val haveCount: Int = 0,
     val wantCount: Int = 0,
     val note: String? = null,
+    /** The parents marked these clothes as neutral, so they are suggested for girls and boys (XFER-08). */
+    val isNeutral: Boolean = false,
     @Embedded override val sync: SyncMeta = SyncMeta.Unsaved,
 ) : SyncedRow<InventoryLineEntity> {
     override fun withSync(sync: SyncMeta): InventoryLineEntity = copy(sync = sync)

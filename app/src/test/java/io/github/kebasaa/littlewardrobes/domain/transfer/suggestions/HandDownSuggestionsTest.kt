@@ -2,6 +2,7 @@ package io.github.kebasaa.littlewardrobes.domain.transfer.suggestions
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.domain.transfer.TransferScope
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
@@ -29,7 +30,8 @@ class HandDownSuggestionsTest {
         itemKey: String? = SLEEPSUIT,
         name: String? = null,
         season: Season = Season.YEAR_ROUND,
-    ) = SiblingClothes(sizeKey, season, itemKey, name, have)
+        isNeutral: Boolean = false,
+    ) = SiblingClothes("$sizeKey-$itemKey-$name-$season", sizeKey, season, itemKey, name, have, isNeutral)
 
     /** Five years old, the middle one three, and the youngest eight months. */
     private val anna = Sibling(
@@ -52,6 +54,7 @@ class HandDownSuggestionsTest {
     )
     private val baby = Sibling(id = "baby", birthDate = null, pregnancyId = "p")
 
+    /** Without the IDs of the lines. */
     private fun suggestions(
         child: Sibling,
         family: List<Sibling> = listOf(anna, ben, clara),
@@ -59,9 +62,10 @@ class HandDownSuggestionsTest {
         answers: HandDownAnswers = HandDownAnswers(),
         on: LocalDate = today,
     ): List<HandDownSuggestion> = handDownSuggestions(child.id, family, slots, transfers, answers, on)
+        .map { it.copy(lineIds = emptyList()) }
 
     private fun suggestion(from: Sibling, to: Sibling, sizeKey: String, pieces: Int) =
-        HandDownSuggestion(HandDown(from.id, to.id, sizeKey), pieces)
+        HandDownSuggestion(HandDown(from.id, to.id, sizeKey), pieces, lineIds = emptyList())
 
     private fun transfer(
         from: Sibling,
@@ -130,6 +134,53 @@ class HandDownSuggestionsTest {
         assertEquals(listOf("eu74", "eu80"), from(SiblingSize("eu176", next = null)))
         // Nothing is known.
         assertEquals(emptyList<String>(), from(null))
+    }
+
+    // Girls, boys and neutral clothes
+
+    private val genders = Gender.entries
+
+    /** The pairs of the older and the younger child between whom these clothes are suggested. */
+    private fun pairs(isNeutral: Boolean, youngerBirthDate: LocalDate?): Set<Pair<Gender, Gender>> =
+        genders.flatMap { older -> genders.map { younger -> older to younger } }.filter { (older, younger) ->
+            val from = anna.copy(gender = older, clothes = listOf(clothes("eu56", 2, isNeutral = isNeutral)))
+            val to = clara.copy(gender = younger, birthDate = youngerBirthDate, size = SiblingSize("eu56", "eu62"))
+            suggestions(to, listOf(from, to)).isNotEmpty()
+        }.toSet()
+
+    @Test
+    fun clothesAreSuggestedForTheSameGenderAndNeutralOnesForEverybody() {
+        // An expected baby is told from a child by its date of birth only.
+        listOf(clara.birthDate, null).forEach { birthDate ->
+            assertEquals(
+                setOf(
+                    Gender.GIRL to Gender.GIRL,
+                    Gender.BOY to Gender.BOY,
+                    // The clothes of a neutral child count as neutral.
+                    Gender.NEUTRAL to Gender.GIRL,
+                    Gender.NEUTRAL to Gender.BOY,
+                    Gender.NEUTRAL to Gender.NEUTRAL,
+                ),
+                pairs(isNeutral = false, birthDate),
+            )
+            val everyPair = genders.flatMap { older -> genders.map { older to it } }.toSet()
+            assertEquals(everyPair, pairs(isNeutral = true, birthDate))
+        }
+    }
+
+    @Test
+    fun onlyTheLinesThatFitAreCountedAndNamed() {
+        val sleepsuits = clothes("eu74", 4)
+        val bodysuits = clothes("eu74", 3, BODYSUIT, isNeutral = true)
+        val girl = anna.copy(gender = Gender.GIRL, clothes = listOf(sleepsuits, bodysuits, clothes("eu74", 0, "other")))
+
+        fun from(child: Sibling) =
+            handDownSuggestions(child.id, listOf(girl, child), slots, emptyList(), HandDownAnswers(), today).single()
+
+        val forBoy = from(clara.copy(gender = Gender.BOY))
+        assertEquals(3 to listOf(bodysuits.lineId), forBoy.pieces to forBoy.lineIds)
+        val forGirl = from(clara.copy(gender = Gender.GIRL))
+        assertEquals(7 to listOf(sleepsuits.lineId, bodysuits.lineId), forGirl.pieces to forGirl.lineIds)
     }
 
     // Twins and expected babies

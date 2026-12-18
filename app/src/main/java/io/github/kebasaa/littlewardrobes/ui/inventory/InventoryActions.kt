@@ -55,6 +55,7 @@ internal fun InventoryLinks.lineActions(line: InventoryLineDetails): List<Invent
     listOfNotNull(
         editAction(line) ?: customise?.let { InventoryAction(R.string.customise_rename) { it.askName(line.item) } },
         customise?.let { InventoryAction(noteLabel(line.line.note)) { it.askLineNote(line) } },
+        neutralAction(line),
         onTransfer?.let { open ->
             InventoryAction(R.string.inventory_transfer) {
                 open(TransferRoute(fromChildId = line.line.childId, lineId = line.line.id))
@@ -70,6 +71,16 @@ private fun InventoryLinks.editAction(line: InventoryLineDetails): InventoryActi
     val (sizeKey, season) = line.line.place
     return InventoryAction(R.string.customise_edit) {
         open(OwnItemRoute(line.line.childId, sizeKey, season?.name, itemId = line.line.itemId))
+    }
+}
+
+/** Only for clothes. They can then be suggested for a younger sibling of any gender (XFER-08). */
+private fun InventoryLinks.neutralAction(line: InventoryLineDetails): InventoryAction? {
+    val customise = customise ?: return null
+    if (line.line.sizeKey == null) return null
+    val isNeutral = line.line.isNeutral
+    return InventoryAction(if (isNeutral) R.string.suggestion_neutral_remove else R.string.suggestion_neutral_mark) {
+        customise.setNeutral(line.line.id, !isNeutral)
     }
 }
 

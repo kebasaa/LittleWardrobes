@@ -10,10 +10,15 @@ import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 
 /** Adds a child of this age whose size in use is [sizeKey]. Returns its ID. */
-fun LittleWardrobesApp.addSibling(name: String, ageMonths: Long, sizeKey: String): String {
+fun LittleWardrobesApp.addSibling(
+    name: String,
+    ageMonths: Long,
+    sizeKey: String,
+    gender: Gender = Gender.NEUTRAL,
+): String {
     val child = runBlocking {
         container.children.create(
-            ChildDetails(birthDate = LocalDate.now().minusMonths(ageMonths), gender = Gender.NEUTRAL, name = name),
+            ChildDetails(birthDate = LocalDate.now().minusMonths(ageMonths), gender = gender, name = name),
         )
     }
     recordSize(child.id, sizeKey)
