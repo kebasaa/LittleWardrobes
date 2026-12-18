@@ -8,12 +8,17 @@ import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryAction
 // What the menus of the inventory offer. While a list is empty, its menu is not shown at all.
 // WP-2.4 adds renaming, notes and removing to lineActions and categoryActions.
 
-/** The menu beside the season tabs. */
-internal fun InventoryLinks.sectionActions(childId: String, sizeKey: String, season: Season): List<InventoryAction> =
+/** A long press on a size. */
+internal fun InventoryLinks.sizeActions(childId: String, sizeKey: String): List<InventoryAction> =
     listOfNotNull(
         onTransfer?.let { open ->
             InventoryAction(R.string.inventory_transfer_size) { open(TransferRoute(childId, sizeKey)) }
         },
+    )
+
+/** The menu beside the season tabs. */
+internal fun InventoryLinks.seasonActions(childId: String, sizeKey: String, season: Season): List<InventoryAction> =
+    listOfNotNull(
         onTransfer?.let { open ->
             InventoryAction(R.string.inventory_transfer_season) {
                 open(TransferRoute(childId, sizeKey, season.name))

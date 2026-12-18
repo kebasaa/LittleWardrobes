@@ -50,6 +50,8 @@
     <string name="inventory_transfer_season">Copy or move this season…</string>
     <string name="inventory_transfer">Copy or move…</string>
     <!-- Buttons with three dots, read out by TalkBack; %1$s is a category -->
-    <string name="inventory_section_actions">Actions for this size and season</string>
+    <string name="inventory_season_actions">Actions for this season</string>
     <string name="inventory_category_actions">Actions for %1$s</string>
+    <!-- TalkBack: "Double-tap and hold to …" on a size -->
+    <string name="inventory_size_actions">show the actions for this size</string>
 </resources>

@@ -42,8 +42,8 @@ private const val LARGE_TEXT = 1.4f
  * drawing, the name and "have/want" with a stepper for what the parents have. A tap on the line
  * opens it ([expanded]) with a stepper for what they want, the note and the [actions].
  *
- * A complete line has a tick, any other says how many are still needed. With no wanted number it
- * says neither.
+ * A complete line has a tick, any other says how many are still needed. With no wanted number the
+ * line is complete (INV-06: have ≥ want).
  */
 @Composable
 fun InventoryLineRow(
@@ -119,29 +119,25 @@ private fun NameAndStatus(
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.bodyLarge)
-            if (status != null || hasNote) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    if (status != null) {
-                        // The tick and the words tell the two apart, not only the colour.
-                        val color = if (complete) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            MaterialTheme.colorScheme.tertiary
-                        }
-                        if (complete) SmallIcon(R.drawable.ic_check, color)
-                        Text(
-                            text = status,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = color,
-                            fontWeight = if (complete) FontWeight.Normal else FontWeight.Medium,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                    }
-                    if (hasNote) SmallIcon(R.drawable.ic_note, MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                // The tick and the words tell the two apart, not only the colour.
+                val color = if (complete) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.tertiary
                 }
+                if (complete) SmallIcon(R.drawable.ic_check, color)
+                Text(
+                    text = status,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = color,
+                    fontWeight = if (complete) FontWeight.Normal else FontWeight.Medium,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (hasNote) SmallIcon(R.drawable.ic_note, MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -226,10 +222,11 @@ internal fun NoteText(note: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** "2 still needed" or "Complete"; null with no wanted number, where neither says anything. */
+/** "2 still needed" or "Complete". */
 @Composable
-private fun lineStatus(have: Int, want: Int): String? = when {
-    want == 0 -> null
-    have >= want -> stringResource(R.string.inventory_complete)
-    else -> stringResource(R.string.inventory_still_needed, want - have)
-}
+private fun lineStatus(have: Int, want: Int): String =
+    if (have >= want) {
+        stringResource(R.string.inventory_complete)
+    } else {
+        stringResource(R.string.inventory_still_needed, want - have)
+    }

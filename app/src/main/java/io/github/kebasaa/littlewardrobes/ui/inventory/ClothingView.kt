@@ -98,6 +98,7 @@ internal fun ClothingView(
                     system = overview.sizeSystem,
                     onSelect = viewModel::selectSize,
                     modifier = Modifier.padding(vertical = 4.dp),
+                    actions = { links.sizeActions(childId, it.key) },
                 )
             }
             stickyHeader(key = "seasons") { _ ->
@@ -120,8 +121,8 @@ internal fun ClothingView(
                         modifier = Modifier.weight(1f),
                     )
                     InventoryMenu(
-                        actions = links.sectionActions(childId, size.key, season),
-                        contentDescription = stringResource(R.string.inventory_section_actions),
+                        actions = links.seasonActions(childId, size.key, season),
+                        contentDescription = stringResource(R.string.inventory_season_actions),
                     )
                 }
             }

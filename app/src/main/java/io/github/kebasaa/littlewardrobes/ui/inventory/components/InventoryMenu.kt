@@ -28,16 +28,22 @@ fun InventoryMenu(actions: List<InventoryAction>, contentDescription: String) {
         IconButton(onClick = { open = true }) {
             Icon(painterResource(R.drawable.ic_more_vert), contentDescription = contentDescription)
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            actions.forEach { action ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(action.label)) },
-                    onClick = {
-                        open = false
-                        action.onClick()
-                    },
-                )
-            }
+        ActionsDropdown(actions, expanded = open, onDismiss = { open = false })
+    }
+}
+
+/** The open menu with [actions], beside whatever it is placed in. */
+@Composable
+internal fun ActionsDropdown(actions: List<InventoryAction>, expanded: Boolean, onDismiss: () -> Unit) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        actions.forEach { action ->
+            DropdownMenuItem(
+                text = { Text(stringResource(action.label)) },
+                onClick = {
+                    onDismiss()
+                    action.onClick()
+                },
+            )
         }
     }
 }

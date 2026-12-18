@@ -2,6 +2,7 @@ package io.github.kebasaa.littlewardrobes.ui.inventory
 
 import androidx.activity.compose.setContent
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -11,7 +12,9 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
@@ -109,8 +112,8 @@ class InventoryScreenTest {
         start {
             compose.waitFor(hasText("0/0")).assertIsDisplayed()
             compose.onNode(described(R.string.inventory_have_less, "Night suit", 0)).assertIsNotEnabled()
-            // Neither complete nor still needed, as long as no number is wanted.
-            assertNotShown(hasText(text(R.string.inventory_complete)))
+            // With no number wanted there is nothing to get.
+            compose.onNode(hasText(text(R.string.inventory_complete))).assertIsDisplayed()
             assertNotShown(hasText(text(R.string.inventory_needed_button, 0)))
         }
     }
@@ -180,7 +183,8 @@ class InventoryScreenTest {
             compose.waitFor(hasText(text(R.string.inventory_empty_title))).assertIsDisplayed()
             listOf(
                 hasText(text(R.string.inventory_add_items)),
-                described(R.string.inventory_section_actions),
+                described(R.string.inventory_season_actions),
+                isSelectable() and SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick),
                 hasText("needed", substring = true),
             ).forEach(::assertNotShown)
         }
@@ -241,13 +245,19 @@ class InventoryScreenTest {
 
             compose.onNode(hasText(text(R.string.inventory_add_items))).performClick()
             compose.waitFor(hasText(text(R.string.inventory_transfer))).performClick()
-            compose.onNode(described(R.string.inventory_section_actions)).performClick()
+            compose.onNode(described(R.string.inventory_season_actions)).performClick()
             compose.waitFor(hasText(text(R.string.inventory_transfer_season))).performClick()
+            compose.onNode(hasText("56") and isSelectable()).performTouchInput { longClick() }
+            compose.waitFor(hasText(text(R.string.inventory_transfer_size))).performClick()
 
             compose.waitForIdle()
             assertEquals(listOf(AddItemsRoute("baby", "eu56", "YEAR_ROUND")), added)
             assertEquals(
-                listOf(TransferRoute("baby", lineId = line.id), TransferRoute("baby", "eu56", "YEAR_ROUND")),
+                listOf(
+                    TransferRoute("baby", lineId = line.id),
+                    TransferRoute("baby", "eu56", "YEAR_ROUND"),
+                    TransferRoute("baby", "eu56"),
+                ),
                 transferred,
             )
         }
