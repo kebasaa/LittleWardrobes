@@ -16,7 +16,7 @@ class ChildLabelTest {
     private val resources get() = RuntimeEnvironment.getApplication().resources
     private val today = LocalDate.of(2026, 12, 18)
 
-    private fun label(child: ChildEntity, babyCount: Int = 1): String = childLabel(resources, child, babyCount, today)
+    private fun label(child: ChildEntity, number: Int? = null): String = childLabel(resources, child, number, today)
 
     private fun born(date: LocalDate, gender: Gender = Gender.GIRL) =
         ChildEntity("child", birthDate = date, gender = gender)
@@ -51,18 +51,14 @@ class ChildLabelTest {
 
         val addedLater = born(LocalDate.of(2025, 10, 18)).copy(pregnancyId = "p", babyIndex = 1)
         assertEquals("Girl, 14 months", label(addedLater))
-        assertEquals("Girl, 14 months", label(addedLater, babyCount = 2))
     }
 
     @Test
-    fun twinsWithoutANameAreNumbered() {
-        val first = ChildEntity(FixedIds.expectedBaby("p", 1), pregnancyId = "p", babyIndex = 1)
-        val second = ChildEntity(FixedIds.expectedBaby("p", 2), pregnancyId = "p", babyIndex = 2)
-        assertEquals("Baby", label(first))
-        assertEquals("Baby 1", label(first, babyCount = 2))
-        assertEquals("Baby 2", label(second, babyCount = 2))
-        assertEquals("Anna", label(first.copy(name = "Anna"), babyCount = 2))
-        // The pregnancy has not been synced yet.
-        assertEquals("Baby 2", label(second))
+    fun severalWithoutANameAreNumbered() {
+        val baby = ChildEntity(FixedIds.expectedBaby("p", 2), pregnancyId = "p", babyIndex = 2)
+        assertEquals("Baby 2", label(baby, number = 2))
+        assertEquals("Girl 1, 14 months", label(born(LocalDate.of(2025, 10, 18)), number = 1))
+        assertEquals("Girl 1", label(born(today.plusDays(1)), number = 1))
+        assertEquals("Anna", label(baby.copy(name = "Anna"), number = 2))
     }
 }

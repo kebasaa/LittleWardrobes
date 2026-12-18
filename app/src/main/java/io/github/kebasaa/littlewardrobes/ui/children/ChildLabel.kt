@@ -13,38 +13,31 @@ import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.repo.ChildProfile
 import io.github.kebasaa.littlewardrobes.data.repo.Profile
+import io.github.kebasaa.littlewardrobes.data.repo.beganAsPregnancy
 import io.github.kebasaa.littlewardrobes.domain.children.Age
 import io.github.kebasaa.littlewardrobes.domain.children.ageOn
-import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
 import java.time.LocalDate
 
 /**
  * What a child is called (CHD-06, PREG-14): the name; without one "Baby" if the profile began as a
  * pregnancy, else gender and age ("Girl, 14 months"). Only for display, never stored.
  *
- * With several babies in the pregnancy ([babyCount]) it is "Baby 1", "Baby 2", by `babyIndex`. So
- * "Baby" becomes "Baby 1" when a second one is added, and giving one of them a name does not
- * renumber the others.
+ * Several without a name have a [number]: "Baby 2", "Girl 2, 14 months". It comes from
+ * `ChildProfile.number` or `ChildRepository.numbers`.
  */
-fun childLabel(resources: Resources, child: ChildEntity, babyCount: Int, today: LocalDate): String {
+fun childLabel(resources: Resources, child: ChildEntity, number: Int?, today: LocalDate): String {
     if (!child.name.isNullOrBlank()) return child.name
-    if (child.beganAsPregnancy()) {
-        val number = child.babyIndex ?: 1
-        return if (babyCount > 1 || number > 1) {
-            resources.getString(R.string.child_label_baby_number, number)
-        } else {
-            resources.getString(R.string.child_label_baby)
-        }
-    }
-    val gender = resources.getString(
-        when (child.gender) {
-            Gender.GIRL -> R.string.child_label_girl
-            Gender.BOY -> R.string.child_label_boy
-            Gender.NEUTRAL -> R.string.child_label_neutral
+    val word = resources.getString(
+        when {
+            child.beganAsPregnancy() -> R.string.child_label_baby
+            child.gender == Gender.GIRL -> R.string.child_label_girl
+            child.gender == Gender.BOY -> R.string.child_label_boy
+            else -> R.string.child_label_neutral
         },
     )
-    val age = childAge(resources, child, today) ?: return gender
-    return resources.getString(R.string.child_label_gender_age, gender, age)
+    val numbered = if (number == null) word else resources.getString(R.string.child_label_number, word, number)
+    val age = if (child.beganAsPregnancy()) null else childAge(resources, child, today)
+    return if (age == null) numbered else resources.getString(R.string.child_label_gender_age, numbered, age)
 }
 
 /** The child's age ("14 months"); null for an expected baby or a date of birth after [today]. */
@@ -63,19 +56,9 @@ fun ageText(resources: Resources, age: Age): String = when (age) {
     is Age.Years -> resources.getQuantityString(R.plurals.child_age_years, age.years, age.years)
 }
 
-/**
- * Whether the profile was created by a pregnancy (work_plan.md B11). `pregnancyId` alone does not
- * tell: it is also set when a pregnancy is added later for a child that already has a profile.
- */
-fun ChildEntity.beganAsPregnancy(): Boolean {
-    val pregnancy = pregnancyId ?: return false
-    val index = babyIndex ?: return false
-    return id == FixedIds.expectedBaby(pregnancy, index)
-}
-
 @Composable
 fun childLabel(profile: ChildProfile): String =
-    childLabel(LocalResources.current, profile.child, profile.babyCount, rememberToday())
+    childLabel(LocalResources.current, profile.child, profile.number, rememberToday())
 
 /** What a profile is called in the selection, the switcher and the top bar. */
 @Composable

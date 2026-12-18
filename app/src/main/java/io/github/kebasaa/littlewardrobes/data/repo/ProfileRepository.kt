@@ -25,8 +25,8 @@ sealed interface Profile {
 data class ChildProfile(
     val child: ChildEntity,
     override val picture: MediaAssetEntity?,
-    /** How many babies the linked pregnancy has; 1 without a pregnancy. */
-    val babyCount: Int = 1,
+    /** Tells children without a name apart, null if that is not needed ([childNumbers]). */
+    val number: Int? = null,
 ) : Profile {
     override val key: ProfileKey get() = ProfileKey(ProfileKind.CHILD, child.id)
 }
@@ -67,8 +67,8 @@ class ProfileRepository(
     suspend fun select(key: ProfileKey) = store.set(key)
 
     private fun profilesOf(list: Flow<List<ChildEntity>>): Flow<List<ChildProfile>> =
-        combine(withPictures(list), repository.babyCounts) { profiles, babyCounts ->
-            profiles.map { it.copy(babyCount = babyCounts[it.child.pregnancyId] ?: 1) }
+        combine(withPictures(list), repository.numbers) { profiles, numbers ->
+            profiles.map { it.copy(number = numbers[it.child.id]) }
         }.distinctUntilChanged()
 
     @OptIn(ExperimentalCoroutinesApi::class)

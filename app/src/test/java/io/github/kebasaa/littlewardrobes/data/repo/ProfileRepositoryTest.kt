@@ -109,18 +109,42 @@ class ProfileRepositoryTest {
 
     /** "Baby" becomes "Baby 1" when a second baby is added to the pregnancy. */
     @Test
-    fun aChildKnowsHowManyBabiesThePregnancyHas() = runBlocking {
-        suspend fun babyCounts() = profiles.children.first().map { it.babyCount }
+    fun aBabyIsNumberedWhenThePregnancyHasSeveral() = runBlocking {
         phone.writer.add(phone.tables.pregnancies, PregnancyEntity("p"))
         phone.writer.add(
             phone.tables.children,
             ChildEntity(FixedIds.expectedBaby("p", 1), birthDate = details.birthDate, pregnancyId = "p", babyIndex = 1),
         )
-        children.create(details)
-        assertEquals(listOf(1, 1), babyCounts())
+        assertEquals(listOf(null), profiles.children.first().map { it.number })
 
         phone.writer.update(phone.tables.pregnancies, "p") { it.copy(babyCount = 2) }
-        assertEquals(listOf(2, 1), babyCounts())
+        assertEquals(listOf(1), profiles.children.first().map { it.number })
+    }
+
+    /** "Boy" becomes "Boy 1" when a second unnamed boy is added; archiving changes no number. */
+    @Test
+    fun childrenWithoutANameAreNumbered() = runBlocking {
+        val a = children.create(details).id
+        assertEquals(listOf(null), profiles.children.first().map { it.number })
+
+        val b = children.create(details).id
+        children.reorder(listOf(b, a))
+        assertEquals(listOf(2, 1), profiles.children.first().map { it.number })
+
+        children.archive(a)
+        assertEquals(listOf(2), profiles.children.first().map { it.number })
+        assertEquals(listOf(1), profiles.archivedChildren.first().map { it.number })
+    }
+
+    /** The "still needed" list of a baby that is not born yet. */
+    @Test
+    fun expectedBabiesAreNumberedToo() = runBlocking {
+        phone.writer.add(phone.tables.pregnancies, PregnancyEntity("p", babyCount = 2))
+        val ids = listOf(1, 2).map { index ->
+            val id = FixedIds.expectedBaby("p", index)
+            phone.writer.add(phone.tables.children, ChildEntity(id, pregnancyId = "p", babyIndex = index)).id
+        }
+        assertEquals(mapOf(ids[0] to 1, ids[1] to 2), children.numbers.first())
     }
 
     @Test

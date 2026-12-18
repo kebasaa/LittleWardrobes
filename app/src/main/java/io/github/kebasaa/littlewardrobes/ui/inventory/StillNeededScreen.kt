@@ -69,8 +69,8 @@ data class StillNeededGroup(val size: SizeSlot, val season: Season, val lines: L
 
 data class StillNeededState(
     val child: ChildEntity,
-    /** How many babies the child's pregnancy has, for the name of an unnamed twin. */
-    val babyCount: Int,
+    /** Tells children without a name apart, for the label; null if that is not needed. */
+    val childNumber: Int?,
     val groups: List<StillNeededGroup>,
 )
 
@@ -104,15 +104,15 @@ class StillNeededViewModel(
      */
     val state: StateFlow<StillNeededState?> = combine(
         children.child(childId).filterNotNull(),
-        children.babyCounts,
+        children.numbers,
         inventory.lines(childId, InventoryKind.CLOTHING),
         inventory.stillNeeded(childId, InventoryKind.CLOTHING)
             .runningFold(emptySet<String>()) { shown, needed -> shown + needed.map { it.line.id } }
             .drop(1), // The empty start, before the database has answered.
-    ) { child, babyCounts, lines, shown ->
+    ) { child, numbers, lines, shown ->
         StillNeededState(
             child = child,
-            babyCount = babyCounts[child.pregnancyId] ?: 1,
+            childNumber = numbers[child.id],
             groups = stillNeededGroups(slots.await(), lines, shown),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = null)
@@ -163,7 +163,7 @@ fun StillNeededScreen(
             item(key = "child") {
                 // The top bar of this screen does not show whose wardrobe it is.
                 Text(
-                    text = childLabel(LocalResources.current, current.child, current.babyCount, rememberToday()),
+                    text = childLabel(LocalResources.current, current.child, current.childNumber, rememberToday()),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp),

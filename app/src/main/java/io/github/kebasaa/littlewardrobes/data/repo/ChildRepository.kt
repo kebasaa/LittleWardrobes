@@ -13,8 +13,9 @@ import io.github.kebasaa.littlewardrobes.domain.ids.uuidV7
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 
 /** What the parents enter about a child (CHD-02…CHD-05). */
@@ -48,9 +49,15 @@ class ChildRepository(
     /** The child's fixed photo, else the newest picture, else null (CHD-08). */
     fun picture(childId: String): Flow<MediaAssetEntity?> = database.pictureDao().observeByChild(childId)
 
-    /** The number of babies of every pregnancy, by its ID: twins without a name are numbered. */
-    val babyCounts: Flow<Map<String, Int>> = database.pregnancyDao().observeAll()
-        .map { pregnancies -> pregnancies.associate { it.id to it.babyCount } }
+    /** The numbers of the children and expected babies without a name, by ID ([childNumbers]). */
+    val numbers: Flow<Map<String, Int>> = combine(
+        children,
+        archivedChildren,
+        database.childDao().observeExpectedBabies(),
+        database.pregnancyDao().observeAll(),
+    ) { children, archived, expected, pregnancies ->
+        childNumbers(children + archived + expected, pregnancies.associate { it.id to it.babyCount })
+    }.distinctUntilChanged()
 
     /** A photo chosen in the form but not saved yet. */
     fun photo(assetId: String): Flow<MediaAssetEntity?> = database.mediaAssetDao().observeById(assetId)
