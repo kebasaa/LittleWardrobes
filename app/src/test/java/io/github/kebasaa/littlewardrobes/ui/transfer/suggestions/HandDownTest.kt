@@ -60,8 +60,12 @@ class HandDownTest {
         assertEquals(0, compose.onAllNodes(matcher).fetchSemanticsNodes().size)
     }
 
-    private fun start(test: (ActivityScenario<MainActivity>) -> Unit) {
-        ActivityScenario.launch(MainActivity::class.java).use(test)
+    /** With several children the app always starts with the question which one; [child] is the answer. */
+    private fun start(child: String? = "Ben", test: (ActivityScenario<MainActivity>) -> Unit) {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            if (child != null) compose.waitFor(hasText(child) and hasClickAction()).performClick()
+            test(scenario)
+        }
     }
 
     /** Leaves the app and comes back. */
@@ -71,12 +75,11 @@ class HandDownTest {
         compose.waitForIdle()
     }
 
-    /** Anna has four sleepsuits in the size that Ben wears now, and the app opens with Ben. */
+    /** Anna has four sleepsuits in the size that Ben wears now. */
     private fun addAnnaAndBen(): Pair<String, String> {
         val anna = app.addSibling("Anna", ageMonths = 40, sizeKey = "eu104")
         val ben = app.addSibling("Ben", ageMonths = 5, sizeKey = "eu68")
         app.addClothes(anna, SLEEPSUIT, have = 4, want = 6, sizeKey = "eu68")
-        app.select(ben)
         return anna to ben
     }
 
@@ -178,11 +181,10 @@ class HandDownTest {
     @Test
     fun aBoyIsShownOnlyTheNeutralClothesOfHisSister() {
         val anna = app.addSibling("Anna", ageMonths = 40, sizeKey = "eu104", gender = Gender.GIRL)
-        val ben = app.addSibling("Ben", ageMonths = 5, sizeKey = "eu68", gender = Gender.BOY)
+        app.addSibling("Ben", ageMonths = 5, sizeKey = "eu68", gender = Gender.BOY)
         app.addClothes(anna, SLEEPSUIT, have = 4, want = 6)
         val neutral = app.addClothes(anna, "clothing.bodysuit_short", have = 3, want = 3)
         runBlocking { app.container.catalogue.setNeutral(listOf(neutral.id), true) }
-        app.select(ben)
         start {
             val question = "Anna has 3 pieces of clothing in size 68. Would you like to copy or move them to Ben?"
             compose.waitFor(hasText(question)).assertIsDisplayed()
@@ -229,8 +231,7 @@ class HandDownTest {
         app.addClothes(ben, SLEEPSUIT, have = 3, want = 3, sizeKey = "eu104")
         // Without the question about her own outgrown size.
         runBlocking { app.container.sizeStatus.setAnswered(anna, "eu68", true) }
-        app.select(anna)
-        start {
+        start("Anna") {
             compose.waitFor(wardrobe)
             assertNotShown(button(R.string.suggestion_yes))
         }
@@ -242,7 +243,7 @@ class HandDownTest {
         app.addClothes(anna, SLEEPSUIT, have = 4, want = 6, sizeKey = "eu62")
         app.addClothes(anna, SLEEPSUIT, have = 4, want = 6, sizeKey = "eu68")
         app.addPregnancy(PregnancyDetails(names = listOf("Mia")))
-        start {
+        start(child = null) {
             compose.waitFor(hasText("Mia") and hasClickAction()).performClick()
             compose.waitFor(button(R.string.pregnancy_wardrobe_prepare))
             assertNotShown(button(R.string.suggestion_yes))

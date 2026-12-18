@@ -213,7 +213,8 @@ class ChildFormScreenTest {
             type(R.string.child_form_birth_length, "51")
             save()
 
-            compose.waitFor(hasText("Anna") and hasClickAction()).assertIsDisplayed()
+            // In the list, not in the field of the form: only then it is saved.
+            compose.waitFor(hasText("Anna") and hasClickAction() and !hasSetTextAction()).assertIsDisplayed()
             val child = children().single()
             assertEquals(3400, child.birthWeightG)
             assertEquals(51.0, child.birthLengthCm)

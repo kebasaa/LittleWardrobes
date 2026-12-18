@@ -71,7 +71,6 @@ class HandDownScreenshotTest {
         app.addClothes(ben, "clothing.sleepsuit_footed", have = 2, want = 6)
         val neutral = app.addClothes(ben, "clothing.bodysuit_short", have = 3, want = 7)
         runBlocking { app.container.catalogue.setNeutral(listOf(neutral.id), true) }
-        app.select(ben)
         val closed = app.addPregnancy()
         app.addPregnancyEntry(
             closed,
@@ -81,11 +80,13 @@ class HandDownScreenshotTest {
         runBlocking { app.container.pregnancies.close(closed) }
 
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            // With several children the app starts with the question which one.
+            compose.waitFor(hasText("Ben") and hasClickAction()).performClick()
             compose.waitFor(hasText(app.getString(R.string.suggestion_title, "68")))
             scenario.save("hand-down-$name")
 
             compose.scrollToAndClick(hasText("2/6"))
-            compose.scrollTo(hasText(app.getString(R.string.suggestion_neutral_mark))).performClick()
+            compose.scrollToAndClick(hasText(app.getString(R.string.suggestion_neutral_mark)))
             compose.waitFor(hasText(app.getString(R.string.suggestion_neutral_marked)))
             scenario.save("neutral-mark-$name")
 

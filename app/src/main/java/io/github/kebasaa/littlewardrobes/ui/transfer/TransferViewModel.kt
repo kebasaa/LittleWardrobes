@@ -246,8 +246,10 @@ internal class TransferViewModel(
         if (done.isUndone || isUndoing) return
         isUndoing = true
         launchChange {
-            finished = done.copy(isUndone = true, leftAlone = transfers.undo(done.transfer))
+            val leftAlone = transfers.undo(done.transfer)
+            // Before "Undone" is shown: back in the wardrobe, the clothes can be suggested again at once.
             handDowns.onUndone(done.transfer)
+            finished = done.copy(isUndone = true, leftAlone = leftAlone)
         }
     }
 
