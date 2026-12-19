@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -147,6 +149,24 @@ class AppHomeTest {
             compose.waitFor(button(R.string.child_form_save))
             scenario.pressBack()
             compose.waitFor(hasText("Anna") and hasClickAction()).assertIsDisplayed()
+        }
+    }
+
+    /** NAV-02: one below the other over the whole width, and then the buttons. */
+    @Test
+    fun theButtonsAreBelowTheListOfTheChildren() {
+        app.addChild("Anna")
+        app.addChild("Ben")
+        start {
+            val ben = compose.waitFor(hasText("Ben") and hasClickAction()).getUnclippedBoundsInRoot()
+            val anna = compose.onNode(hasText("Anna") and hasClickAction()).getUnclippedBoundsInRoot()
+            val child = compose.onNode(button(R.string.children_add)).getUnclippedBoundsInRoot()
+            val pregnancy = compose.onNode(button(R.string.pregnancy_add)).getUnclippedBoundsInRoot()
+            listOf(anna to ben, ben to child, child to pregnancy).forEach { (above, below) ->
+                assertTrue("$above, $below", above.bottom <= below.top)
+                assertEquals(above.left, below.left)
+                assertEquals(above.right, below.right)
+            }
         }
     }
 

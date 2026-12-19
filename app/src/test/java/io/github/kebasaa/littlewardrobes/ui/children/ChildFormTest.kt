@@ -74,12 +74,19 @@ class ChildFormTest {
     }
 
     @Test
-    fun aPregnancyGetsTheDueDateAndTheName() {
+    fun aPregnancyGetsTheDueDateTheNameAndTheGender() {
         val due = today.plusDays(60)
         assertEquals(
-            PregnancyDetails(dueDate = due, names = listOf("Mia")),
-            complete.copy(birthDate = due, name = " Mia ").toPregnancyDetails(),
+            PregnancyDetails(dueDate = due, names = listOf("Mia"), genders = mapOf(1 to Gender.GIRL)),
+            complete.copy(birthDate = due, name = " Mia ", gender = Gender.GIRL).toPregnancyDetails(),
         )
+        // Not known, whether the parents said so or left it out.
+        listOf(Gender.NEUTRAL, null).forEach { gender ->
+            assertEquals(
+                emptyMap<Int, Gender>(),
+                complete.copy(birthDate = due, gender = gender).toPregnancyDetails().genders,
+            )
+        }
         assertEquals(listOf<String?>(null), complete.copy(birthDate = due).toPregnancyDetails().names)
     }
 

@@ -114,14 +114,48 @@ class PregnancyRepositoryTest {
         assertEquals(listOf(null, "Mia"), babies(id).map { it.name })
     }
 
-    /** For the child form, where a date in the future is the due date (CHD-09). */
     @Test
     fun theGenderCanBeKnownFromTheStart() = runTest {
-        val one = pregnancies.create(PregnancyDetails(dueDate, names = listOf("Mia")), listOf(Gender.GIRL)).id
+        val girl = PregnancyDetails(dueDate, names = listOf("Mia"), genders = mapOf(1 to Gender.GIRL))
+        val one = pregnancies.create(girl).id
         assertEquals(listOf("Mia" to Gender.GIRL), babies(one).map { it.name to it.gender })
+        assertEquals(girl, profile(one).details)
 
-        val twins = pregnancies.create(PregnancyDetails(babyCount = 2), listOf(Gender.BOY)).id
-        assertEquals(listOf(Gender.BOY, Gender.NEUTRAL), babies(twins).map { it.gender })
+        val twins = pregnancies.create(PregnancyDetails(babyCount = 2, genders = mapOf(2 to Gender.BOY))).id
+        assertEquals(listOf(Gender.NEUTRAL, Gender.BOY), babies(twins).map { it.gender })
+    }
+
+    @Test
+    fun theGenderCanBeChangedAtAnyTime() = runTest {
+        val unknown = PregnancyDetails(names = listOf(null))
+        val girl = unknown.copy(genders = mapOf(1 to Gender.GIRL))
+        val boy = unknown.copy(genders = mapOf(1 to Gender.BOY))
+        val id = pregnancies.create(unknown).id
+        pregnancies.update(id, unknown, girl)
+        assertEquals(Gender.GIRL, profile(id).gender)
+        pregnancies.update(id, girl, boy)
+        assertEquals(Gender.BOY, profile(id).gender)
+
+        // What another phone changed since the form was opened stays, if it was not changed here.
+        pregnancies.update(id, girl, girl.copy(names = listOf("Mia")))
+        assertEquals("Mia" to Gender.BOY, profile(id).babies.single().let { it.name to it.gender })
+
+        pregnancies.update(id, boy, unknown)
+        assertEquals(Gender.NEUTRAL, profile(id).gender)
+    }
+
+    /** A baby that is added later, and one that comes back with everything that was known. */
+    @Test
+    fun anotherBabyHasAGenderOfItsOwn() = runTest {
+        val one = PregnancyDetails(names = listOf(null), genders = mapOf(1 to Gender.GIRL))
+        val two = PregnancyDetails(babyCount = 2, names = listOf(null, null), genders = one.genders + (2 to Gender.BOY))
+        val id = pregnancies.create(one).id
+        pregnancies.update(id, one, two)
+        assertEquals(listOf(Gender.GIRL, Gender.BOY), profile(id).babies.map { it.gender })
+
+        pregnancies.update(id, two, one)
+        pregnancies.update(id, one, two.copy(genders = one.genders))
+        assertEquals(listOf(Gender.GIRL, Gender.BOY), profile(id).babies.map { it.gender })
     }
 
     @Test
@@ -239,7 +273,9 @@ class PregnancyRepositoryTest {
         phone.writer.update(phone.tables.pregnancies, id) { it.copy(status = PregnancyStatus.BORN) }
         phone.writer.update(phone.tables.children, FixedIds.expectedBaby(id, 1)) { it.copy(birthDate = dueDate) }
 
-        pregnancies.update(id, before, PregnancyDetails(babyCount = 2, names = listOf("Mia", null), note = "n"))
+        val boy = mapOf(1 to Gender.BOY)
+        val after = PregnancyDetails(babyCount = 2, names = listOf("Mia", null), note = "n", genders = boy)
+        pregnancies.update(id, before, after)
 
         assertEquals(PregnancyDetails(names = listOf(null), note = "n"), profile(id).details)
         assertEquals(1, babies(id).size)
@@ -921,8 +957,12 @@ class PregnancyRepositoryTest {
     /** Where only one picture fits: the first baby that is counted and has a photo. */
     @Test
     fun twinsHaveTheirOwnPhotoAndGender() = runTest {
-        val two = PregnancyDetails(babyCount = 2, names = listOf(null, null))
-        val id = pregnancies.create(two, listOf(Gender.GIRL, Gender.BOY)).id
+        val two = PregnancyDetails(
+            babyCount = 2,
+            names = listOf(null, null),
+            genders = mapOf(1 to Gender.GIRL, 2 to Gender.BOY),
+        )
+        val id = pregnancies.create(two).id
         val (a, b) = listOf(addAsset("aa"), addAsset("bb"))
         assertEquals(Gender.NEUTRAL, profile(id).gender)
 
@@ -932,7 +972,7 @@ class PregnancyRepositoryTest {
         pregnancies.choosePhoto(id, 1, a)
         assertEquals(a, profile(id).picture?.id)
 
-        pregnancies.update(id, two, PregnancyDetails(names = listOf(null), setAside = setOf(1)))
+        pregnancies.update(id, two, two.copy(babyCount = 1, names = listOf(null), setAside = setOf(1)))
         assertEquals(b, profile(id).picture?.id)
         assertEquals(Gender.BOY, profile(id).gender)
     }

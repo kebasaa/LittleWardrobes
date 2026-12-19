@@ -74,7 +74,7 @@ internal fun BabyOptionsScreen(
                 options = listOf(
                     Gender.GIRL to R.string.child_label_girl,
                     Gender.BOY to R.string.child_label_boy,
-                    Gender.NEUTRAL to R.string.child_form_gender_neutral,
+                    Gender.NEUTRAL to R.string.pregnancy_gender_unknown,
                 ),
                 selected = baby.gender,
                 onSelect = { viewModel.setGender(it) },

@@ -78,8 +78,11 @@ data class ChildForm(
         get() = this != ChildForm(name = name, birthDate = birthDate, gender = gender)
 
     /** The pregnancy to save if the date is the due date. Its baby has the [gender], if it is known. */
-    fun toPregnancyDetails(): PregnancyDetails =
-        PregnancyDetails(dueDate = birthDate, names = listOf(name.trim().ifEmpty { null }))
+    fun toPregnancyDetails(): PregnancyDetails = PregnancyDetails(
+        dueDate = birthDate,
+        names = listOf(name.trim().ifEmpty { null }),
+        genders = if (gender == null || gender == Gender.NEUTRAL) emptyMap() else mapOf(1 to gender),
+    )
 
     /** The child to save; null as long as something is missing or wrong. */
     fun toDetails(today: LocalDate): ChildDetails? {
@@ -206,8 +209,7 @@ class ChildFormViewModel(
         val form = current.form
         if (childId == null && form.isInFuture(today)) {
             finish {
-                val genders = listOfNotNull(form.gender)
-                val pregnancy = pregnancies.create(form.toPregnancyDetails(), genders)
+                val pregnancy = pregnancies.create(form.toPregnancyDetails())
                 Result.Created(ProfileKey(ProfileKind.PREGNANCY, pregnancy.id))
             }
             return

@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.Profile
@@ -152,6 +153,7 @@ private fun SwitcherSheet(
 fun ProfileRow(
     profile: Profile,
     modifier: Modifier = Modifier,
+    avatarSize: Dp = 48.dp,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -160,7 +162,7 @@ fun ProfileRow(
             .fillMaxWidth()
             .heightIn(min = 56.dp),
     ) {
-        ChildAvatar(profile.picture, profile.gender, size = 48.dp)
+        ChildAvatar(profile.picture, profile.gender, size = avatarSize)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(profileLabel(profile), style = MaterialTheme.typography.bodyLarge)

@@ -182,7 +182,8 @@ private fun ChildFormFields(
         options = listOf(
             Gender.GIRL to R.string.child_label_girl,
             Gender.BOY to R.string.child_label_boy,
-            Gender.NEUTRAL to R.string.child_form_gender_neutral,
+            Gender.NEUTRAL to
+                if (isDueDate) R.string.pregnancy_gender_unknown else R.string.child_form_gender_neutral,
         ),
         selected = form.gender,
         onSelect = { gender -> onEdit { it.copy(gender = gender) } },

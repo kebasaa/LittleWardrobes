@@ -228,7 +228,7 @@ class BabyWardrobeTest {
             assertNotShown(hasText(text(R.string.inventory_season_spring)))
             compose.onNode(hasContentDescription(text(R.string.pregnancy_wardrobe_options))).performClick()
 
-            compose.waitFor(button(R.string.child_form_gender_neutral)).assertIsSelected()
+            compose.waitFor(button(R.string.pregnancy_gender_unknown)).assertIsSelected()
             compose.onNode(button(R.string.child_label_girl)).performClick()
             compose.waitFor(button(R.string.child_label_girl) and isSelected())
             compose.onNode(button(R.string.child_form_sizes_age)).performScrollTo().performClick()

@@ -1,6 +1,7 @@
 package io.github.kebasaa.littlewardrobes.ui.pregnancy.form
 
 import io.github.kebasaa.littlewardrobes.data.db.DueDateBasis
+import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyDetails
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
 import java.time.LocalDate
@@ -19,7 +20,9 @@ class PregnancyFormTest {
 
     @Test
     fun anUntouchedFormGivesBackWhatItWasFilledWith() {
-        val details = PregnancyDetails(dueDate, DueDateBasis.OTHER, 2, listOf(null, "Mia"), "a note")
+        val genders = mapOf(2 to Gender.GIRL)
+        val details =
+            PregnancyDetails(dueDate, DueDateBasis.OTHER, 2, listOf(null, "Mia"), "a note", genders = genders)
         assertEquals(details, details.toForm().details)
         val oneSetAside = PregnancyDetails(babyCount = 2, names = listOf(null, "Mia"), setAside = setOf(2))
         assertEquals(listOf(1, 3), oneSetAside.babyNumbers)
@@ -67,8 +70,21 @@ class PregnancyFormTest {
     }
 
     @Test
+    fun aGenderCanBeChosenAndTakenBack() {
+        val twins = PregnancyForm().withOneMore().withGender(2, Gender.BOY)
+        assertEquals(listOf(Gender.NEUTRAL, Gender.BOY), listOf(twins.genderOf(1), twins.genderOf(2)))
+        assertEquals(mapOf(2 to Gender.BOY), twins.details.genders)
+
+        // As the names: not for a baby that is not counted, but it comes back with it.
+        assertEquals(emptyMap<Int, Gender>(), twins.without(2).details.genders)
+        assertEquals(twins, twins.without(2).withOneMore())
+        assertEquals(emptyMap<Int, Gender>(), twins.withGender(2, Gender.NEUTRAL).details.genders)
+    }
+
+    @Test
     fun theFormSurvivesAsJson() {
-        val form = PregnancyForm(dueDate, DueDateBasis.OTHER, listOf(1, 3), mapOf(3 to "Mia"), "a")
+        val genders = mapOf(1 to Gender.GIRL)
+        val form = PregnancyForm(dueDate, DueDateBasis.OTHER, listOf(1, 3), mapOf(3 to "Mia"), "a", genders)
         assertEquals(form, Json.decodeFromString<PregnancyForm>(Json.encodeToString(form)))
         assertEquals(PregnancyForm(), Json.decodeFromString<PregnancyForm>(Json.encodeToString(PregnancyForm())))
     }

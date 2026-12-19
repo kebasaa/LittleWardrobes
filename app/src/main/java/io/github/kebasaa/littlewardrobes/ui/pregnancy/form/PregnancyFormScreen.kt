@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -38,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.DueDateBasis
+import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.domain.pregnancy.PREGNANCY_DAYS
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
@@ -94,7 +96,7 @@ internal fun PregnancyFormScreen(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
-            // After a birth the babies are children: their names are in their own profiles.
+            // After a birth the babies are children: their names and genders are in their own profiles.
             if (viewModel.status != PregnancyStatus.BORN) {
                 Babies(form, viewModel.isNew, viewModel.hasSetAside, onEdit = viewModel::edit)
             }
@@ -141,7 +143,7 @@ internal fun PregnancyFormScreen(
     }
 }
 
-/** The names and the number of babies. With fewer babies, the parents choose which one is set aside. */
+/** The names, the genders and the number of babies. With fewer babies, the parents choose which one is set aside. */
 @Composable
 private fun Babies(
     form: PregnancyForm,
@@ -178,6 +180,15 @@ private fun Babies(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+        GenderChoice(
+            title = if (form.babies.size == 1) {
+                stringResource(R.string.child_form_gender)
+            } else {
+                stringResource(R.string.pregnancy_gender_of, index)
+            },
+            selected = form.genderOf(index),
+            onSelect = { gender -> onEdit { it.withGender(index, gender) } },
         )
     }
     FlowRow(
@@ -218,6 +229,27 @@ private fun Babies(
                 .padding(horizontal = 16.dp, vertical = 4.dp)
                 .semantics { liveRegion = LiveRegionMode.Polite },
         )
+    }
+}
+
+/** Whether a girl or a boy is expected, if the parents know and want to say so. Can be changed at any time. */
+@Composable
+private fun GenderChoice(title: String, selected: Gender, onSelect: (Gender) -> Unit) {
+    Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+        Text(title, style = MaterialTheme.typography.bodyLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
+            listOf(
+                Gender.GIRL to R.string.child_label_girl,
+                Gender.BOY to R.string.child_label_boy,
+                Gender.NEUTRAL to R.string.pregnancy_gender_unknown,
+            ).forEach { (gender, text) ->
+                FilterChip(
+                    selected = gender == selected,
+                    onClick = { onSelect(gender) },
+                    label = { Text(stringResource(text)) },
+                )
+            }
+        }
     }
 }
 

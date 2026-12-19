@@ -53,6 +53,9 @@
     <string name="pregnancy_name">Name (optional)</string>
     <!-- %1$d is the number of the baby -->
     <string name="pregnancy_name_of">Name of baby %1$d (optional)</string>
+    <!-- With several babies; the choices are Girl, Boy and Unknown. %1$d is the number of the baby -->
+    <string name="pregnancy_gender_of">Gender of baby %1$d</string>
+    <string name="pregnancy_gender_unknown">Unknown</string>
     <string name="pregnancy_due_title">Due date (optional)</string>
     <string name="pregnancy_due_date">Due date</string>
     <string name="pregnancy_last_period">First day of the last period</string>

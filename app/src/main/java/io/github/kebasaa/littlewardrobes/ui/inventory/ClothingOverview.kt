@@ -18,8 +18,8 @@ data class ClothingOverview(
     /** The seasons shown for [size]. */
     val seasons: List<SeasonOption>,
     val season: Season,
-    /** Whether the neutral mark is offered (XFER-08). The clothes of a neutral child count as neutral anyway. */
-    val canBeNeutral: Boolean,
+    /** Of the child: whose clothes these are without the neutral mark (XFER-08). */
+    val gender: Gender,
 )
 
 /** Shown only with the four-season view or if they hold lines (SEA-02). */
@@ -51,6 +51,6 @@ internal fun clothingOverview(
         size = size,
         seasons = seasons,
         season = if (seasons.any { it.season == chosenSeason }) chosenSeason else Season.YEAR_ROUND,
-        canBeNeutral = child.gender != Gender.NEUTRAL,
+        gender = child.gender,
     )
 }

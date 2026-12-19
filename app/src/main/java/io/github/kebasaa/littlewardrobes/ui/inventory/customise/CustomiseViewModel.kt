@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
+import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.InventoryLineDetails
 import io.github.kebasaa.littlewardrobes.data.repo.CatalogueRepository
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryPlace
@@ -56,6 +57,8 @@ sealed interface CustomiseDialog {
         val lineId: String,
         val have: Int,
         val neutral: Int,
+        /** Of the child, and so of the pieces that are not neutral. */
+        val gender: Gender,
     ) : CustomiseDialog
 
     /** Only here or everywhere? Asked if [subject] is in other sizes or seasons too. */
@@ -69,8 +72,9 @@ class Removed(val subject: Subject, val removal: InventoryRemoval)
  * Lines that were just marked as neutral, or whose mark was just removed. No data class, as [Removed].
  *
  * @property before the marks they had, by the ID of the line.
+ * @property gender of the child: whose clothes they are without the mark.
  */
-class Marked(val before: Map<String, NeutralMark>, val isNeutral: Boolean)
+class Marked(val before: Map<String, NeutralMark>, val isNeutral: Boolean, val gender: Gender)
 
 /**
  * Renaming, notes, the neutral mark and removing with undo (INV-08, INV-10, INV-11, XFER-08). [CustomiseHost] shows the
@@ -132,24 +136,26 @@ class CustomiseViewModel(private val catalogue: CatalogueRepository) : ViewModel
         }
     }
 
-    fun askNeutral(line: InventoryLineDetails) {
+    /** @param gender of the child, here and below. */
+    fun askNeutral(line: InventoryLineDetails, gender: Gender) {
         val have = line.line.haveCount
-        dialog = CustomiseDialog.Neutral(line.item, line.line.id, have, line.line.neutralMark.piecesOf(have))
+        val neutral = line.line.neutralMark.piecesOf(have)
+        dialog = CustomiseDialog.Neutral(line.item, line.line.id, have, neutral, gender)
     }
 
     /** Marks the clothes of these lines as neutral, or removes the mark (XFER-08). */
-    fun setNeutral(lineIds: List<String>, isNeutral: Boolean) {
-        launchChange { onMarked(catalogue.setNeutral(lineIds, isNeutral), isNeutral) }
+    fun setNeutral(lineIds: List<String>, isNeutral: Boolean, gender: Gender) {
+        launchChange { onMarked(catalogue.setNeutral(lineIds, isNeutral), isNeutral, gender) }
     }
 
     /** @param pieces how many of them are neutral; 0 removes the mark. */
     fun saveNeutral(about: CustomiseDialog.Neutral, pieces: Int) {
         closeDialog()
-        launchChange { onMarked(catalogue.setNeutralPieces(about.lineId, pieces), isNeutral = pieces > 0) }
+        launchChange { onMarked(catalogue.setNeutralPieces(about.lineId, pieces), pieces > 0, about.gender) }
     }
 
-    private fun onMarked(before: Map<String, NeutralMark>, isNeutral: Boolean) {
-        if (before.isNotEmpty()) marked = Marked(before, isNeutral)
+    private fun onMarked(before: Map<String, NeutralMark>, isNeutral: Boolean, gender: Gender) {
+        if (before.isNotEmpty()) marked = Marked(before, isNeutral, gender)
     }
 
     fun undo(what: Marked) {

@@ -4,7 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,11 +12,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -25,7 +24,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,7 +44,7 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.data.repo.Profile
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
-import io.github.kebasaa.littlewardrobes.ui.common.ChildAvatar
+import io.github.kebasaa.littlewardrobes.ui.common.ProfileRow
 import io.github.kebasaa.littlewardrobes.ui.navigation.OverflowDestination
 import io.github.kebasaa.littlewardrobes.ui.navigation.OverflowMenu
 
@@ -110,7 +108,10 @@ fun WelcomeScreen(
     }
 }
 
-/** The start, also with a single profile (NAV-02): the children and ongoing pregnancies, and adding one. */
+/**
+ * The start, also with a single profile (NAV-01, NAV-02): the children and ongoing pregnancies in a list, and
+ * below them the buttons to add one.
+ */
 @Composable
 fun ProfileSelectionScreen(
     profiles: List<Profile>,
@@ -128,68 +129,50 @@ fun ProfileSelectionScreen(
         },
     )
     StartScaffold(title = title, onOverflowItem = onOverflowItem) { modifier ->
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 144.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
-        ) {
-            items(profiles, key = { it.key.id }) { profile ->
-                Card(onClick = { onSelect(profile.key) }) {
-                    TileContent(label = profileLabel(profile), detail = profileDetail(profile)) {
-                        ChildAvatar(profile.picture, profile.gender, size = 96.dp)
+        Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .widthIn(max = 600.dp)
+                    .fillMaxSize(),
+            ) {
+                items(profiles, key = { it.key.id }) { profile ->
+                    Card(onClick = { onSelect(profile.key) }, modifier = Modifier.fillMaxWidth()) {
+                        ProfileRow(profile, Modifier.padding(12.dp), avatarSize = 64.dp)
+                    }
+                }
+                item(key = "add") {
+                    Column(Modifier.padding(top = 8.dp)) {
+                        AddProfileButton(stringResource(R.string.children_add), onAddChild)
+                        AddProfileButton(stringResource(R.string.pregnancy_add), onAddPregnancy)
+                        TextButton(
+                            onClick = onManageChildren,
+                            modifier = Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .heightIn(min = 48.dp),
+                        ) {
+                            Text(stringResource(R.string.children_manage))
+                        }
                     }
                 }
             }
-            item { AddTile(stringResource(R.string.children_add), onAddChild) }
-            item { AddTile(stringResource(R.string.pregnancy_add), onAddPregnancy) }
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Box(Modifier.padding(bottom = 16.dp), contentAlignment = Alignment.Center) {
-                    TextButton(onClick = onManageChildren) { Text(stringResource(R.string.children_manage)) }
-                }
-            }
         }
     }
 }
 
 @Composable
-private fun AddTile(label: String, onClick: () -> Unit) {
-    OutlinedCard(onClick = onClick) {
-        TileContent(label = label, detail = null) {
-            Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_add),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(40.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TileContent(label: String, detail: String?, picture: @Composable ColumnScope.() -> Unit) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
+private fun AddProfileButton(label: String, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 184.dp)
-            .padding(16.dp),
+            .padding(bottom = 8.dp)
+            .heightIn(min = 48.dp),
     ) {
-        picture()
-        Spacer(Modifier.height(12.dp))
-        Text(label, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        if (detail != null) {
-            Text(
-                text = detail,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-        }
+        Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(label)
     }
 }
 

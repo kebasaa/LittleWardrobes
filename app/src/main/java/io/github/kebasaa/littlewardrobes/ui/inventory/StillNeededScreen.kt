@@ -38,7 +38,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
-import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.InventoryLineDetails
 import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryRepository
@@ -184,7 +183,7 @@ fun StillNeededScreen(
                 onToggle = { id -> expandedId = if (expandedId == id) null else id },
                 onChangeHave = viewModel::changeHave,
                 onChangeWant = viewModel::changeWant,
-                actions = { line -> ownLinks.lineActions(line, current.child.gender != Gender.NEUTRAL) },
+                actions = { line -> ownLinks.lineActions(line, current.child.gender) },
             )
             LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.fillMaxSize()) {
                 item(key = "child") {

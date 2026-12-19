@@ -27,6 +27,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.MediaRole
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntryKind
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
@@ -312,6 +313,28 @@ class PregnancyScreenTest {
             // The form has the name too, in a text field.
             compose.waitFor(hasText("Mia") and !hasSetTextAction()).assertIsDisplayed()
             assertEquals(listOf(2), profile().babyNumbers)
+        }
+    }
+
+    /** PREG-01: girl, boy or unknown, when the pregnancy is added and whenever it is edited. */
+    @Test
+    fun theGenderIsChosenAndChangedLater() {
+        start {
+            compose.waitFor(button(R.string.pregnancy_add)).performScrollTo().performClick()
+            compose.waitFor(button(R.string.pregnancy_gender_unknown)).performScrollTo().assertIsSelected()
+            compose.onNode(button(R.string.child_label_girl)).performScrollTo().performClick()
+            compose.waitFor(button(R.string.child_label_girl) and isSelected())
+            compose.onNode(button(R.string.pregnancy_gender_unknown)).assertIsNotSelected()
+            save()
+            compose.waitFor(hasText(text(R.string.pregnancy_empty_title)))
+            assertEquals(Gender.GIRL, profile().gender)
+
+            compose.waitFor(hasContentDescription(text(R.string.pregnancy_edit))).performClick()
+            compose.waitFor(button(R.string.child_label_girl) and isSelected())
+            compose.onNode(button(R.string.child_label_boy)).performScrollTo().performClick()
+            save()
+            compose.waitFor(hasText(text(R.string.pregnancy_empty_title)))
+            compose.waitUntil(timeoutMillis = 10_000) { profile().gender == Gender.BOY }
         }
     }
 

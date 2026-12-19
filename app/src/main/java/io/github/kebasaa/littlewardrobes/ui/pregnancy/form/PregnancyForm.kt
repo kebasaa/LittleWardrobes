@@ -1,6 +1,7 @@
 package io.github.kebasaa.littlewardrobes.ui.pregnancy.form
 
 import io.github.kebasaa.littlewardrobes.data.db.DueDateBasis
+import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.LocalDateSerializer
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyDetails
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
@@ -19,6 +20,8 @@ internal data class PregnancyForm(
     /** By the number of the baby. Those not in [babies] are kept, in case they come back. */
     val names: Map<Int, String> = emptyMap(),
     val note: String = "",
+    /** As [names]. */
+    val genders: Map<Int, Gender> = emptyMap(),
 ) {
     val details: PregnancyDetails
         get() = PregnancyDetails(
@@ -29,6 +32,7 @@ internal data class PregnancyForm(
             names = babies.map { nameOf(it).trim().ifEmpty { null } },
             note = note.trim().ifEmpty { null },
             setAside = (1..babies.max()).toSet() - babies.toSet(),
+            genders = genders.filter { (number, gender) -> number in babies && gender != Gender.NEUTRAL },
         )
 
     /** Only the due date is kept; the first day of the last period follows from it. */
@@ -37,6 +41,11 @@ internal data class PregnancyForm(
     fun nameOf(index: Int): String = names[index].orEmpty()
 
     fun withName(index: Int, name: String): PregnancyForm = copy(names = names + (index to name))
+
+    /** Neutral stands for "not known". */
+    fun genderOf(index: Int): Gender = genders[index] ?: Gender.NEUTRAL
+
+    fun withGender(index: Int, gender: Gender): PregnancyForm = copy(genders = genders + (index to gender))
 
     fun withLastPeriod(date: LocalDate?): PregnancyForm = copy(dueDate = date?.let { dueDateFrom(it) })
 
@@ -56,4 +65,5 @@ internal fun PregnancyDetails.toForm(): PregnancyForm = PregnancyForm(
     babies = babyNumbers,
     names = babyNumbers.associateWith { nameOf(it).orEmpty() },
     note = note.orEmpty(),
+    genders = genders,
 )

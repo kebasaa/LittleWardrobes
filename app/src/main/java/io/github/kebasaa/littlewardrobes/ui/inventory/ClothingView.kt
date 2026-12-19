@@ -97,7 +97,7 @@ internal fun ClothingView(
         onToggle = { id -> expandedId = if (expandedId == id) null else id },
         onChangeHave = viewModel::changeHave,
         onChangeWant = viewModel::changeWant,
-        actions = { line -> links.lineActions(line, overview.canBeNeutral) },
+        actions = { line -> links.lineActions(line, overview.gender) },
     )
 
     Box(modifier.fillMaxSize()) {
@@ -181,7 +181,7 @@ internal fun ClothingView(
                     handler = handler,
                     categoryActions = { line ->
                         val inCategory = lines.filter { it.categoryId == line.categoryId }
-                        links.categoryActions(line, if (overview.canBeNeutral) inCategory else emptyList())
+                        links.categoryActions(line, inCategory, overview.gender)
                     },
                 )
             }

@@ -60,7 +60,7 @@ internal fun CustomiseHost(
             messages = messages,
             change = marked,
             text = stringResource(
-                if (marked.isNeutral) R.string.suggestion_neutral_marked else R.string.suggestion_neutral_removed,
+                if (marked.isNeutral) R.string.suggestion_neutral_marked else isOfGenderText(marked.gender),
             ),
             onUndo = { viewModel.undo(marked) },
             onGone = { viewModel.forget(marked) },

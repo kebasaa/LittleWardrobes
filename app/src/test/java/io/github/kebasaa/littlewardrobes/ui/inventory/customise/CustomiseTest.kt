@@ -113,11 +113,32 @@ class CustomiseTest {
             compose.waitFor(hasText(text(R.string.suggestion_neutral_mark)))
             assertNotShown(marked)
 
+            // The same button then makes them girls' clothes again, as Anna's are.
             tap(R.string.suggestion_neutral_mark)
-            tap(R.string.suggestion_neutral_remove)
-            compose.waitFor(hasText(text(R.string.suggestion_neutral_removed))).assertIsDisplayed()
+            tap(R.string.suggestion_neutral_to_girl)
+            compose.waitFor(hasText(text(R.string.suggestion_neutral_now_girl))).assertIsDisplayed()
             compose.waitFor(hasText(text(R.string.suggestion_neutral_mark)))
             assertNotShown(marked)
+
+            tap(R.string.customise_undo)
+            compose.waitFor(marked).assertIsDisplayed()
+        }
+    }
+
+    /** In the menu of a category too, for all its clothes in this size. */
+    @Test
+    fun neutralClothesOfABoyAreChangedToBoysClothes() {
+        val ben = app.addSibling("Ben", ageMonths = 5, sizeKey = "eu68", gender = Gender.BOY)
+        val sleepsuits = app.addClothes(ben, SLEEPSUIT_KEY, have = 4, want = 6)
+        val rompers = app.addClothes(ben, "clothing.romper_footed", have = 1, want = 2)
+        runBlocking { app.container.catalogue.setNeutral(listOf(sleepsuits.id, rompers.id), true) }
+        start {
+            openCategoryMenu("One-pieces")
+            tap(R.string.suggestion_neutral_to_boy)
+            compose.waitFor(hasText(text(R.string.suggestion_neutral_now_boy))).assertIsDisplayed()
+            compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodes(marked).fetchSemanticsNodes().isEmpty() }
+            val lines = runBlocking { app.container.inventory.lines(ben, InventoryKind.CLOTHING).first() }
+            assertEquals(listOf(false, false), lines.map { it.line.isNeutral })
         }
     }
 
@@ -138,16 +159,16 @@ class CustomiseTest {
             compose.waitFor(hasText(text(R.string.suggestion_neutral_marked))).assertIsDisplayed()
             compose.waitFor(twoMarked).assertIsDisplayed()
 
-            tap(R.string.suggestion_neutral_change)
+            tap(R.string.suggestion_neutral_or_girl)
             compose.waitFor(hasContentDescription(text(R.string.suggestion_neutral_more, 2))).performClick()
             compose.waitFor(hasContentDescription(text(R.string.suggestion_neutral_more, 3))).performClick()
             tap(R.string.customise_save)
             compose.waitFor(marked).assertIsDisplayed()
             assertNotShown(twoMarked)
 
-            tap(R.string.suggestion_neutral_change)
-            tap(R.string.suggestion_neutral_remove)
-            compose.waitFor(hasText(text(R.string.suggestion_neutral_removed))).assertIsDisplayed()
+            tap(R.string.suggestion_neutral_or_girl)
+            tap(R.string.suggestion_neutral_to_girl)
+            compose.waitFor(hasText(text(R.string.suggestion_neutral_now_girl))).assertIsDisplayed()
             compose.waitFor(hasText(text(R.string.suggestion_neutral_mark)))
             assertNotShown(marked)
         }

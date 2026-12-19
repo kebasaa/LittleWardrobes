@@ -44,12 +44,16 @@ data class PregnancyDetails(
     val note: String? = null,
     /** The numbers of the babies the parents have set aside. */
     val setAside: Set<Int> = emptySet(),
+    /** By the number of the baby. Those whose gender is not known are left out. */
+    val genders: Map<Int, Gender> = emptyMap(),
 ) {
     /** The babies that are counted: the first [babyCount] numbers from 1 that are not [setAside]. */
     val babyNumbers: List<Int>
         get() = generateSequence(1) { it + 1 }.filter { it !in setAside }.take(babyCount).toList()
 
     fun nameOf(number: Int): String? = names.getOrNull(babyNumbers.indexOf(number))
+
+    fun genderOf(number: Int): Gender = genders[number] ?: Gender.NEUTRAL
 }
 
 /** What is in the record of [PregnancyProfile]. */
@@ -61,6 +65,7 @@ val PregnancyProfile.details: PregnancyDetails
         names = names,
         note = pregnancy.note,
         setAside = (1..(babyNumbers.maxOrNull() ?: 0)).toSet() - babyNumbers.toSet(),
+        genders = babies.associate { it.number to it.gender }.filterValues { it != Gender.NEUTRAL },
     )
 
 /** The values of one baby in an entry, as entered and never assessed (PREG-05, PREG-12). */
@@ -180,12 +185,8 @@ class PregnancyRepository(
             combine(assetIds.map { database.mediaAssetDao().observeById(it) }) { it.filterNotNull() }
         }
 
-    /**
-     * Adds a pregnancy after the others, with the profile of each baby, all or nothing.
-     *
-     * @param genders if the parents know them, the first one for baby 1. Those left out are neutral.
-     */
-    suspend fun create(details: PregnancyDetails, genders: List<Gender> = emptyList()): PregnancyEntity {
+    /** Adds a pregnancy after the others, with the profile of each baby, all or nothing. */
+    suspend fun create(details: PregnancyDetails): PregnancyEntity {
         requireValid(details)
         val last = database.pregnancyDao().observeAll().first().maxOfOrNull { it.sortOrder } ?: -1
         return writer.transaction {
@@ -200,8 +201,8 @@ class PregnancyRepository(
                     sortOrder = last + 1,
                 ),
             )
-            details.babyNumbers.forEachIndexed { position, number ->
-                addBaby(added.id, number, details.nameOf(number), genders.getOrNull(position) ?: Gender.NEUTRAL)
+            for (number in details.babyNumbers) {
+                addBaby(added.id, number, details.nameOf(number), details.genderOf(number))
             }
             added
         }
@@ -211,7 +212,7 @@ class PregnancyRepository(
      * Saves what changed between [before], as the form was opened, and [after]. Everything else stays
      * as it is now, so a change that another phone made in the meantime is kept.
      *
-     * After a birth the babies are children: their number and names are no longer changed here.
+     * After a birth the babies are children: their number, names and genders are no longer changed here.
      *
      * @return the pregnancy as stored; null if it is no longer there.
      */
@@ -230,7 +231,7 @@ class PregnancyRepository(
             if (saved != null && saved.status != PregnancyStatus.BORN) {
                 if (after.babyNumbers != before.babyNumbers) {
                     for (number in after.babyNumbers) {
-                        addBaby(id, number, after.nameOf(number))
+                        addBaby(id, number, after.nameOf(number), after.genderOf(number))
                         setCounted(id, number, isCounted = true)
                     }
                     for (number in before.babyNumbers - after.babyNumbers.toSet()) {
@@ -240,9 +241,11 @@ class PregnancyRepository(
                     alignBabies(saved)
                 }
                 for (number in after.babyNumbers) {
-                    val name = after.nameOf(number)
-                    if (name != before.nameOf(number)) {
-                        writer.update(tables.children, FixedIds.expectedBaby(id, number)) { it.copy(name = name) }
+                    writer.update(tables.children, FixedIds.expectedBaby(id, number)) { baby ->
+                        baby.copy(
+                            name = merged(before.nameOf(number), after.nameOf(number), baby.name),
+                            gender = merged(before.genderOf(number), after.genderOf(number), baby.gender),
+                        )
                     }
                 }
             }
@@ -575,7 +578,7 @@ class PregnancyRepository(
         pregnancyId: String,
         index: Int,
         name: String?,
-        gender: Gender = Gender.NEUTRAL,
+        gender: Gender,
     ) {
         val id = FixedIds.expectedBaby(pregnancyId, index)
         if (writer.restore(tables.children, id) == null) {

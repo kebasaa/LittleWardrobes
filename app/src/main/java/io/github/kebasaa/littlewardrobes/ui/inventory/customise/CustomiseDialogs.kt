@@ -139,7 +139,7 @@ private fun TextDialog(
     )
 }
 
-/** How many pieces of a line are neutral (XFER-08). [onSave] gets 0 to remove the mark. */
+/** How many pieces of a line are neutral (XFER-08). [onSave] gets 0 for none: they are of the child's gender again. */
 @Composable
 internal fun NeutralDialog(about: CustomiseDialog.Neutral, onSave: (Int) -> Unit, onDismiss: () -> Unit) {
     // All of them, until the parents say otherwise.
@@ -164,7 +164,7 @@ internal fun NeutralDialog(about: CustomiseDialog.Neutral, onSave: (Int) -> Unit
                 }
                 if (about.neutral > 0) {
                     TextButton(onClick = { onSave(0) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.suggestion_neutral_remove))
+                        Text(stringResource(backToGenderText(about.gender)))
                     }
                 }
             }

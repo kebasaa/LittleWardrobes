@@ -2,13 +2,16 @@ package io.github.kebasaa.littlewardrobes.ui.inventory
 
 import androidx.annotation.StringRes
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.InventoryLineDetails
 import io.github.kebasaa.littlewardrobes.data.repo.place
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.ui.inventory.catalogue.OwnItemRoute
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryAction
+import io.github.kebasaa.littlewardrobes.ui.inventory.customise.backToGenderText
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.category
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.item
+import io.github.kebasaa.littlewardrobes.ui.inventory.customise.neutralOrText
 
 // What the menus of the inventory offer. While a list is empty, its menu is not shown at all.
 
@@ -33,16 +36,18 @@ internal fun InventoryLinks.seasonActions(childId: String, sizeKey: String, seas
 /**
  * The menu of a category. [line] is any line in it: clothing gives its size and season too.
  *
- * @param canBeNeutral the lines that get the neutral mark from here, if it is offered: see [neutralAction].
+ * @param inCategory the lines that get the neutral mark from here, or lose it: see [neutralAction].
+ * @param gender of the child.
  */
 internal fun InventoryLinks.categoryActions(
     line: InventoryLineDetails,
-    canBeNeutral: List<InventoryLineDetails> = emptyList(),
+    inCategory: List<InventoryLineDetails> = emptyList(),
+    gender: Gender = Gender.NEUTRAL,
 ): List<InventoryAction> =
     listOfNotNull(
         customise?.let { InventoryAction(R.string.customise_rename) { it.askName(line.category) } },
         customise?.let { InventoryAction(noteLabel(line.categoryNote)) { it.askCategoryNote(line) } },
-        neutralAction(canBeNeutral),
+        neutralAction(inCategory, gender),
         onTransfer?.let { open ->
             InventoryAction(R.string.inventory_transfer) {
                 open(
@@ -61,16 +66,16 @@ internal fun InventoryLinks.categoryActions(
 /**
  * Shown below an open line.
  *
- * @param canBeNeutral whether the neutral mark makes a difference for this child: see [neutralAction].
+ * @param gender of the child, which decides about the neutral mark: see [neutralAction].
  */
 internal fun InventoryLinks.lineActions(
     line: InventoryLineDetails,
-    canBeNeutral: Boolean = false,
+    gender: Gender = Gender.NEUTRAL,
 ): List<InventoryAction> =
     listOfNotNull(
         editAction(line) ?: customise?.let { InventoryAction(R.string.customise_rename) { it.askName(line.item) } },
         customise?.let { InventoryAction(noteLabel(line.line.note)) { it.askLineNote(line) } },
-        if (canBeNeutral && line.line.sizeKey != null) neutralAction(line) else null,
+        if (line.line.sizeKey != null) neutralAction(line, gender) else null,
         onTransfer?.let { open ->
             InventoryAction(R.string.inventory_transfer) {
                 open(TransferRoute(fromChildId = line.line.childId, lineId = line.line.id))
@@ -90,23 +95,25 @@ private fun InventoryLinks.editAction(line: InventoryLineDetails): InventoryActi
 }
 
 /** As below, for one line. With several pieces the parents are asked how many of them are neutral. */
-private fun InventoryLinks.neutralAction(line: InventoryLineDetails): InventoryAction? {
+private fun InventoryLinks.neutralAction(line: InventoryLineDetails, gender: Gender): InventoryAction? {
     val customise = customise ?: return null
-    if (line.line.haveCount < 2) return neutralAction(listOf(line))
-    val label = if (line.line.isNeutral) R.string.suggestion_neutral_change else R.string.suggestion_neutral_mark
-    return InventoryAction(label) { customise.askNeutral(line) }
+    if (gender == Gender.NEUTRAL) return null
+    if (line.line.haveCount < 2) return neutralAction(listOf(line), gender)
+    val label = if (line.line.isNeutral) neutralOrText(gender) else R.string.suggestion_neutral_mark
+    return InventoryAction(label) { customise.askNeutral(line, gender) }
 }
 
 /**
- * Marks clothes as neutral, or removes the mark if all of [lines] have it. They are then suggested for a younger
- * sibling of any gender (XFER-08). Not offered for a neutral child, whose clothes all count as neutral.
+ * Marks clothes as neutral, so that they are suggested for a younger sibling of any gender (XFER-08). If all of
+ * [lines] have the mark, the same button makes them girls' or boys' clothes again, as the child is of that
+ * [gender]. Not offered for a neutral child, whose clothes all count as neutral.
  */
-private fun InventoryLinks.neutralAction(lines: List<InventoryLineDetails>): InventoryAction? {
+private fun InventoryLinks.neutralAction(lines: List<InventoryLineDetails>, gender: Gender): InventoryAction? {
     val customise = customise ?: return null
-    if (lines.isEmpty()) return null
+    if (lines.isEmpty() || gender == Gender.NEUTRAL) return null
     val isNeutral = lines.all { it.line.isNeutral }
-    return InventoryAction(if (isNeutral) R.string.suggestion_neutral_remove else R.string.suggestion_neutral_mark) {
-        customise.setNeutral(lines.map { it.line.id }, !isNeutral)
+    return InventoryAction(if (isNeutral) backToGenderText(gender) else R.string.suggestion_neutral_mark) {
+        customise.setNeutral(lines.map { it.line.id }, !isNeutral, gender)
     }
 }
 
