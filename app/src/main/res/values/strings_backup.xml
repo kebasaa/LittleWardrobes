@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The "Backup & export" screen. Its title is menu_backup in strings.xml. -->
+<resources>
+    <string name="backup_export_title">Export</string>
+    <string name="backup_export_text">Saves your records with the original photos and videos as one ZIP file, where you choose. Other programs can read it too: it has tables (CSV, JSON and SQLite) and an explanation of them.</string>
+    <string name="backup_export_removed">Entries that you have removed are in the file as well, marked as removed. A profile that you deleted for good is not.</string>
+    <string name="backup_not_encrypted_title">The file is not encrypted</string>
+    <string name="backup_not_encrypted">Anyone who gets the file can read your family\'s data and see the photos and videos. Keep it in a safe place.</string>
+
+    <!-- What to export -->
+    <string name="backup_scope_title">What to export</string>
+    <string name="backup_scope_household">Whole household</string>
+    <string name="backup_scope_household_detail">Everything, as a backup</string>
+    <!-- The line below the name of an archived child -->
+    <string name="backup_scope_archived">Archived</string>
+    <string name="backup_with_pregnancy">Include the pregnancy</string>
+    <string name="backup_with_pregnancy_detail">This also adds the mother\'s data: check-ups, values, reports and images.</string>
+    <string name="backup_export_button">Choose where to save</string>
+    <string name="backup_no_app">There is no app on this phone to choose a place for the file.</string>
+
+    <!-- While it runs; %1$d is the percentage -->
+    <string name="backup_running_title">Exporting</string>
+    <string name="backup_step_reading">Reading your data…</string>
+    <string name="backup_step_writing">Saving: %1$d%%</string>
+    <string name="backup_step_checking">Checking the file: %1$d%%</string>
+    <string name="backup_keep_open">Keep the app open until the export is finished.</string>
+    <string name="backup_cancel">Cancel</string>
+
+    <!-- The result -->
+    <string name="backup_done_title">Export finished</string>
+    <string name="backup_done">The file was saved and checked.</string>
+    <string name="backup_done_name">%1$s was saved and checked.</string>
+    <plurals name="backup_missing_media">
+        <item quantity="one">%1$d photo or video is not in it, because this phone does not have its file. It is listed in the export.</item>
+        <item quantity="other">%1$d photos and videos are not in it, because this phone does not have their files. They are listed in the export.</item>
+    </plurals>
+    <plurals name="backup_damaged_media">
+        <item quantity="one">%1$d photo or video is in it, but its file on this phone has changed since it was added and may be damaged.</item>
+        <item quantity="other">%1$d photos and videos are in it, but their files on this phone have changed since they were added and may be damaged.</item>
+    </plurals>
+    <string name="backup_cancelled_title">Export cancelled</string>
+    <string name="backup_failed_title">No export was saved</string>
+    <string name="backup_interrupted">The last export was interrupted before it was finished.</string>
+    <string name="backup_failed_reading">Your data could not be read completely. Check that the phone has free storage, then try again.</string>
+    <string name="backup_failed_writing">The file could not be saved. The place you chose may be full or not available.</string>
+    <string name="backup_failed_checking">The saved file could not be read again, or is not complete. Try another place, such as a folder on this phone.</string>
+    <string name="backup_file_removed">The incomplete file was deleted.</string>
+    <string name="backup_file_left">An incomplete file was left behind. Please delete it: it cannot be used as a backup.</string>
+    <string name="backup_file_left_name">An incomplete file was left behind: %1$s. Please delete it: it cannot be used as a backup.</string>
+    <string name="backup_result_close">OK</string>
+
+    <!-- In the README.md of the export, after "What it holds:" -->
+    <string name="backup_readme_household">the data of the whole household</string>
+    <string name="backup_readme_child">the data of one child, without the pregnancy</string>
+    <string name="backup_readme_child_pregnancy">the data of one child, with the pregnancy</string>
+    <string name="backup_readme_pregnancy">the data of one pregnancy, with the babies that are expected</string>
+</resources>

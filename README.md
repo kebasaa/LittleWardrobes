@@ -24,6 +24,7 @@ Little Wardrobes is an Android app for parents. It keeps track of the clothes an
 - All data is stored on your devices, in a local database and a folder of original media files.
 - No account, no server, no internet connection needed.
 - Backup to your Google account is optional and off by default. If you turn it on in the app's settings, it includes your records and settings, but not your photos and videos.
+- An export is a file that you save where you choose. It is not encrypted, so that other programs can read it: keep it in a safe place.
 - No analytics, advertising, tracking or crash reporting.
 - Sync happens only between your own paired devices on the same local network, encrypted end to end.
 - The QR code is used only to pair devices; it never carries your data.

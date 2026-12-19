@@ -11,6 +11,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.ui.about.aboutGraph
+import io.github.kebasaa.littlewardrobes.ui.backup.backupGraph
 import io.github.kebasaa.littlewardrobes.ui.children.HomeViewModel
 import io.github.kebasaa.littlewardrobes.ui.children.childrenGraph
 import io.github.kebasaa.littlewardrobes.ui.common.PlaceholderScreen
@@ -40,9 +41,8 @@ fun AppNavHost(
     modifier: Modifier = Modifier,
 ) {
     NavHost(navController = navController, startDestination = startDestination, modifier = modifier) {
-        // Overflow menu screens, until their features exist (WP-9.x, WP-8.2).
+        // Overflow menu screens, until their features exist (WP-9.x).
         screenPlaceholder<HouseholdRoute>(OverflowDestination.HOUSEHOLD.labelRes, navController)
-        screenPlaceholder<BackupRoute>(OverflowDestination.BACKUP.labelRes, navController)
 
         // Feature graphs.
         childrenGraph(navController, homeViewModel, onOpenProfile)
@@ -54,6 +54,7 @@ fun AppNavHost(
         pregnancyGraph(navController, homeViewModel, onOpenProfile, onRemoveProfile)
         pregnancyTabsGraph(navController, homeViewModel)
         settingsGraph(navController)
+        backupGraph(navController)
         aboutGraph(navController)
     }
 }

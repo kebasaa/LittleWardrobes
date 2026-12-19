@@ -4,7 +4,7 @@
     <string name="about_version">Version %1$s</string>
     <string name="about_released">Released %1$s</string>
     <string name="about_privacy_title">Your data stays with you</string>
-    <string name="about_privacy">Little Wardrobes has no account, no server and no tracking. Everything is stored on your phone, and your household\'s devices share it only with each other, over your own Wi-Fi. Backup to your Google account is off unless you turn it on in Settings, and it never includes your photos and videos.</string>
+    <string name="about_privacy">Little Wardrobes has no account, no server and no tracking. Everything is stored on your phone, and your household\'s devices share it only with each other, over your own Wi-Fi. Backup to your Google account is off unless you turn it on in Settings, and it never includes your photos and videos. An export goes only where you save it. It includes your photos and videos, and is not encrypted.</string>
     <string name="about_license_title">Free software</string>
     <string name="about_license">Licensed under the GNU General Public License, version 3 (GPL-3.0). You may use, study, share and change it under the same licence.</string>
     <string name="about_credits_title">Credits</string>
