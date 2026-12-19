@@ -55,6 +55,7 @@ import io.github.kebasaa.littlewardrobes.ui.navigation.OverflowMenu
 fun WelcomeScreen(
     onAddChild: () -> Unit,
     onAddPregnancy: () -> Unit,
+    onImport: () -> Unit,
     onManageChildren: () -> Unit,
     onOverflowItem: (OverflowDestination) -> Unit,
     viewModel: ManageChildrenViewModel = viewModel(factory = ManageChildrenViewModel.Factory),
@@ -95,6 +96,10 @@ fun WelcomeScreen(
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = onAddPregnancy, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.pregnancy_add))
+                }
+                Spacer(Modifier.height(8.dp))
+                TextButton(onClick = onImport, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.backup_import_welcome))
                 }
                 // Every child is archived: the way to bring one back.
                 if (state?.archived.orEmpty().isNotEmpty()) {

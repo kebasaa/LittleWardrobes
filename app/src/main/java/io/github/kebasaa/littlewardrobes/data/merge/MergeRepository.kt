@@ -130,22 +130,27 @@ class MergeRepository(
         }.map { planned(it) }
 
         // A photo belongs to no profile. Of a child that was deleted here, nothing uses it any more.
-        val usedAssets = taken.mapNotNull {
-            when (it.incoming.table) {
-                Tables.MEDIA_LINK -> it.merged.row.text("assetId")
-                Tables.CHILD -> it.merged.row.text("photoAssetId")
-                else -> null
-            }
-        }.toSet()
+        val takenKeys = taken.map { it.incoming.key }.toSet()
+        val usedAssets = taken.mapNotNull { assetIdOf(it.incoming.table, it.merged.row) }.toSet()
+        // This phone need not have had the photo: it can have been added on another one after the deletion.
+        val refusedAssets = others.filter { it.key !in takenKeys }.mapNotNull { assetIdOf(it.table, it.row) }.toSet()
         val takenAssets = assets.filter { sent ->
             mine[sent.key] != null || sent.row.id in usedAssets || database.mediaAssetDao().isUsed(sent.row.id) ||
-                (isFile && (bringBackDeleted || sent.key !in deletedHere))
+                (isFile && sent.key !in deletedHere && sent.row.id !in refusedAssets) ||
+                (isFile && bringBackDeleted)
         }.map { planned(it) }
 
         return Plan(
             rows = taken + takenAssets,
             deletedHere = new.map { it.key }.filter { it.isProfile && it in deletedHere },
         )
+    }
+
+    /** The photo that a row shows, if any. */
+    private fun assetIdOf(table: String, row: RowVersion): String? = when (table) {
+        Tables.MEDIA_LINK -> row.text("assetId")
+        Tables.CHILD -> row.text("photoAssetId")
+        else -> null
     }
 
     /** Those of the [keys] that had a row here until it was deleted for good: only its changes are left. */

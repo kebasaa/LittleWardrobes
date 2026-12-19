@@ -132,6 +132,25 @@ class ImportTest {
         assertEquals(all.filter { it.row.id != "ben" }.toSet(), phone.rows().filter { it.row.id != "ben" }.toSet())
     }
 
+    /** A photo that another phone added to the child after it was deleted here, so this one has never had it. */
+    @Test
+    fun aChildThatStaysAwayLeavesNoPhotoBehind() = runTest {
+        fillOld()
+        phone.merge.importRows(file())
+        phones.later(phone).erasure.eraseChild("anna")
+        val forBoth = old.addPhoto("of both children")
+        old.mediaStore.attach(old.addPhoto("only of Anna").id, Tables.MEASUREMENT, "m-anna")
+        old.mediaStore.attach(forBoth.id, Tables.MEASUREMENT, "m-anna")
+        old.measure("m-ben-2", "ben")
+        old.mediaStore.attach(forBoth.id, Tables.MEASUREMENT, "m-ben-2")
+
+        phone.merge.importRows(file())
+        assertEquals(listOf(forBoth.id), phone.db.mediaAssetDao().findAll().map { it.id })
+
+        phone.merge.importRows(file(), bringBackDeleted = true)
+        assertEquals(3, phone.db.mediaAssetDao().findAll().size)
+    }
+
     /** It comes back on this phone, but not on the other one that agreed to the deletion. */
     @Test
     fun whatCameBackFromAFileIsNotForcedOnAnotherPhone() = runTest {

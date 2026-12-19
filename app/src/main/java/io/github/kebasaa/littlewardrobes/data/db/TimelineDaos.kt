@@ -87,6 +87,10 @@ interface PhotoReminderDao {
     @Query("SELECT * FROM PhotoReminder WHERE childId = :childId")
     suspend fun findByChild(childId: String): PhotoReminderEntity?
 
+    /** Also those that are off. */
+    @Query("SELECT * FROM PhotoReminder ORDER BY childId")
+    suspend fun findAll(): List<PhotoReminderEntity>
+
     @Upsert
     suspend fun save(reminder: PhotoReminderEntity)
 

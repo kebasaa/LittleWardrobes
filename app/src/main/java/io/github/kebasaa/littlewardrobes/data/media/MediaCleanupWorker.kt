@@ -10,11 +10,16 @@ import androidx.work.WorkerParameters
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import java.util.concurrent.TimeUnit
 
-/** Removes unused photos and videos once a day (see [MediaStore.deleteUnused]). */
+/**
+ * Removes unused photos and videos once a day (see [MediaStore.deleteUnused]), and what an import has left during which
+ * the app was ended.
+ */
 class MediaCleanupWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
 
     override suspend fun doWork(): Result {
-        (applicationContext as LittleWardrobesApp).container.mediaStore.deleteUnused()
+        val container = (applicationContext as LittleWardrobesApp).container
+        container.imports.clearUp()
+        container.mediaStore.deleteUnused()
         return Result.success()
     }
 

@@ -26,14 +26,15 @@ import org.junit.rules.ExternalResource
 import org.robolectric.RuntimeEnvironment
 
 /** A phone that can sync. [id] is also its device ID. */
-class SyncPhone(val id: String, val db: AppDatabase, mediaFolder: File) {
+class SyncPhone(val id: String, val db: AppDatabase, val mediaFolder: File) {
     val wall = FakeWallClock(1_000)
-    private val clock = HlcClock({ id }, wall, FakeHlcStore())
+    val clock = HlcClock({ id }, wall, FakeHlcStore())
     val tables = SyncedTables(db)
     val writer = SyncedWriter(DatabaseSyncStore(db, clock), clock)
+    val mediaFiles = MediaFiles(mediaFolder, wall)
     val mediaStore = MediaStore(
         RuntimeEnvironment.getApplication(),
-        MediaFiles(mediaFolder, wall),
+        mediaFiles,
         db.mediaAssetDao(),
         tables,
         writer,

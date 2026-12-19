@@ -6,6 +6,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
+import io.github.kebasaa.littlewardrobes.ui.backup.ImportRoute
 import io.github.kebasaa.littlewardrobes.ui.navigation.OverflowDestination
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyFormRoute
 import kotlinx.serialization.Serializable
@@ -43,6 +44,7 @@ fun NavGraphBuilder.childrenGraph(
         WelcomeScreen(
             onAddChild = addChild,
             onAddPregnancy = addPregnancy,
+            onImport = { navController.navigate(ImportRoute) { launchSingleTop = true } },
             onManageChildren = manageChildren,
             onOverflowItem = openOverflow,
         )

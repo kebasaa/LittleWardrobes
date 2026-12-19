@@ -68,6 +68,10 @@ interface SyncConflictDao {
     @Insert
     suspend fun insert(conflict: SyncConflictEntity)
 
+    /** All of them, also the answered ones and the deletions. */
+    @Query("SELECT * FROM SyncConflict ORDER BY id")
+    suspend fun findAll(): List<SyncConflictEntity>
+
     @Query("SELECT * FROM SyncConflict WHERE id = :id")
     suspend fun findById(id: Long): SyncConflictEntity?
 

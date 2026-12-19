@@ -10,12 +10,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.ui.backup.export.ExportSection
+import io.github.kebasaa.littlewardrobes.ui.backup.restore.ImportSection
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
 
-/**
- * The "Backup & export" screen (work_plan.md B9): one section per package. The import (WP-8.3) adds its own
- * section, with one line here.
- */
+/** The "Backup & export" screen (work_plan.md B9): one section per package. */
 @Composable
 fun BackupScreen(onBack: () -> Unit) {
     SecondaryScreenScaffold(title = stringResource(R.string.menu_backup), onBack = onBack) { padding ->
@@ -26,6 +24,7 @@ fun BackupScreen(onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState()),
         ) {
             ExportSection()
+            ImportSection()
         }
     }
 }

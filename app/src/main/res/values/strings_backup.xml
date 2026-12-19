@@ -49,6 +49,96 @@
     <string name="backup_file_left_name">An incomplete file was left behind: %1$s. Please delete it: it cannot be used as a backup.</string>
     <string name="backup_result_close">OK</string>
 
+    <!-- Import. Also the button on the welcome screen and the title of its screen. -->
+    <string name="backup_import_welcome">Import a backup</string>
+    <string name="backup_import_title">Import</string>
+    <string name="backup_import_text">Brings back what is in an export file of this app, also on a new phone. You see what is in the file before anything is changed.</string>
+    <string name="backup_import_newer_stays">What you changed or removed on this phone after the export stays as it is. The import adds what is missing, but does not turn back the clock.</string>
+    <string name="backup_import_choose">Choose a file</string>
+    <string name="backup_import_no_app">There is no app on this phone to choose a file with.</string>
+
+    <!-- While it runs; %1$d is the percentage. The check with a percentage is backup_step_checking. -->
+    <string name="backup_import_running_title">Importing</string>
+    <string name="backup_import_checking">Checking the file…</string>
+    <string name="backup_import_copying">Copying photos and videos: %1$d%%</string>
+    <string name="backup_import_saving">Saving the records…</string>
+    <string name="backup_import_keep_open">Keep the app open until the import is finished.</string>
+
+    <!-- Before the import: what is in the file -->
+    <string name="backup_import_summary_title">In this file</string>
+    <string name="backup_import_scope_household">The whole household</string>
+    <string name="backup_import_scope_child">One child</string>
+    <string name="backup_import_scope_pregnancy">One pregnancy</string>
+    <!-- %1$s is one of the three above, %2$s a date -->
+    <string name="backup_import_scope_date">%1$s, exported on %2$s</string>
+    <!-- Names, separated by commas -->
+    <string name="backup_import_profiles">Profiles: %1$s</string>
+    <!-- The names of the expected babies, in a list of names -->
+    <string name="backup_import_pregnancy">%1$s (pregnancy)</string>
+    <string name="backup_import_deleted_title">Deleted before</string>
+    <string name="backup_import_deleted">You deleted this for good, but it is in the file: %1$s</string>
+    <string name="backup_import_bring_back">Bring it back</string>
+    <string name="backup_import_bring_back_detail">With all records and photos that the file has. Otherwise it stays deleted.</string>
+
+    <!-- What the import would do -->
+    <string name="backup_import_plan_title">What the import does</string>
+    <string name="backup_import_nothing">Everything in this file is on this phone already.</string>
+    <plurals name="backup_import_added">
+        <item quantity="one">%1$d record is added.</item>
+        <item quantity="other">%1$d records are added.</item>
+    </plurals>
+    <plurals name="backup_import_changed">
+        <item quantity="one">%1$d record changes, because the file has something newer.</item>
+        <item quantity="other">%1$d records change, because the file has something newer.</item>
+    </plurals>
+    <plurals name="backup_import_copied">
+        <item quantity="one">%1$d photo or video is copied to this phone.</item>
+        <item quantity="other">%1$d photos and videos are copied to this phone.</item>
+    </plurals>
+    <plurals name="backup_import_conflicts">
+        <item quantity="one">%1$d value was changed in two places. You see the newer one. The other one is kept too, so that a later version of the app can show you both.</item>
+        <item quantity="other">%1$d values were changed in two places. You see the newer ones. The others are kept too, so that a later version of the app can show you both.</item>
+    </plurals>
+    <plurals name="backup_import_missing">
+        <item quantity="one">%1$d photo or video is missing: its file was not on the phone when the export was made. Its record is kept.</item>
+        <item quantity="other">%1$d photos and videos are missing: their files were not on the phone when the export was made. Their records are kept.</item>
+    </plurals>
+    <plurals name="backup_import_damaged">
+        <item quantity="one">%1$d photo or video is damaged in the file and is left out. Its record is kept.</item>
+        <item quantity="other">%1$d photos and videos are damaged in the file and are left out. Their records are kept.</item>
+    </plurals>
+    <string name="backup_import_start">Import</string>
+
+    <!-- The result -->
+    <string name="backup_import_done_title">Import finished</string>
+    <plurals name="backup_import_was_added">
+        <item quantity="one">%1$d record was added.</item>
+        <item quantity="other">%1$d records were added.</item>
+    </plurals>
+    <plurals name="backup_import_was_changed">
+        <item quantity="one">%1$d record was changed, because the file had something newer.</item>
+        <item quantity="other">%1$d records were changed, because the file had something newer.</item>
+    </plurals>
+    <plurals name="backup_import_was_copied">
+        <item quantity="one">%1$d photo or video was copied to this phone.</item>
+        <item quantity="other">%1$d photos and videos were copied to this phone.</item>
+    </plurals>
+    <!-- Names, separated by commas. The same in the next one. -->
+    <string name="backup_import_back">Back again: %1$s</string>
+    <string name="backup_import_stays_away">Still deleted: %1$s</string>
+    <string name="backup_import_reminders">The file has turned on reminders, but Android does not let the app show them yet.</string>
+    <string name="backup_import_allow_notifications">Allow notifications</string>
+    <string name="backup_import_reminders_lost">The reminders about sizes and the birth could not be taken over. Please check them in the settings.</string>
+    <string name="backup_import_cancelled_title">Import cancelled</string>
+    <string name="backup_import_failed_title">Nothing was imported</string>
+    <string name="backup_import_unchanged">Nothing on this phone was changed.</string>
+    <string name="backup_import_not_an_export">This is not an export of Little Wardrobes, or only the beginning of one.</string>
+    <string name="backup_import_file_damaged">The file is incomplete or damaged, or it was changed after the export. Try another copy of it.</string>
+    <string name="backup_import_newer">The file was made by a newer version of the app. Update the app, then try again.</string>
+    <string name="backup_import_unreadable">The file could not be read. If it is in the cloud or on another device, copy it to this phone first.</string>
+    <string name="backup_import_no_space">There is not enough free storage on this phone. Make some room, then try again.</string>
+    <string name="backup_import_failed">Something went wrong while the records were saved. Try again.</string>
+
     <!-- In the README.md of the export, after "What it holds:" -->
     <string name="backup_readme_household">the data of the whole household</string>
     <string name="backup_readme_child">the data of one child, without the pregnancy</string>

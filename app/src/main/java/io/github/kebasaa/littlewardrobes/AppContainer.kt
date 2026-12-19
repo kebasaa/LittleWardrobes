@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.work.WorkManager
 import coil3.ImageLoader
 import io.github.kebasaa.littlewardrobes.data.backup.export.ExportRunner
+import io.github.kebasaa.littlewardrobes.data.backup.restore.ImportRunner
 import io.github.kebasaa.littlewardrobes.data.backup.system.GoogleBackupStore
 import io.github.kebasaa.littlewardrobes.data.db.AppDatabase
 import io.github.kebasaa.littlewardrobes.data.db.DatabaseSyncStore
@@ -197,6 +198,9 @@ class AppContainer(context: Context) {
 
     /** Writes the export files, and goes on when the user leaves the screen. */
     val exports: ExportRunner by lazy { ExportRunner.create(appContext, this) }
+
+    /** Imports such files, and goes on when the user leaves the screen. */
+    val imports: ImportRunner by lazy { ImportRunner.create(appContext, this) }
 
     /** Shows the photos of [mediaStore]; for the components in `ui/common/media`. */
     val mediaImageLoader: ImageLoader by lazy { createMediaImageLoader(appContext, mediaStore) }
