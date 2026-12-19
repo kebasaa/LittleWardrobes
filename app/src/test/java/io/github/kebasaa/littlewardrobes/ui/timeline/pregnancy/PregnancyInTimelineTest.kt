@@ -1,7 +1,5 @@
 package io.github.kebasaa.littlewardrobes.ui.timeline.pregnancy
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -10,14 +8,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
-import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.MediaRole
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntryKind
@@ -31,29 +26,21 @@ import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import io.github.kebasaa.littlewardrobes.ui.growth.addMeasurement
 import io.github.kebasaa.littlewardrobes.ui.growth.addPhoto
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
-import io.github.kebasaa.littlewardrobes.ui.growth.scrollToAndClick
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.addPregnancy
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.addPregnancyEntry
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.recordBirth
-import io.github.kebasaa.littlewardrobes.ui.theme.ThemeMode
-import java.io.File
 import java.time.LocalDate
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * The pregnancy in the timeline of the child (PREG-09), in the app. The screenshots are in
- * app/build/outputs/screenshots/, as in ui/timeline/feed/TimelineScreenshotTest.
- */
+/** The pregnancy in the timeline of the child (PREG-09), in the app. */
 @RunWith(RobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // Real pictures.
 @Config(qualifiers = "en-rUS-w411dp-h891dp-notnight-xhdpi")
 class PregnancyInTimelineTest {
     @get:Rule
@@ -111,13 +98,13 @@ class PregnancyInTimelineTest {
         }
     }
 
-    private fun startWith(name: String, test: (ActivityScenario<MainActivity>) -> Unit) {
-        compose.launchApp().use { scenario ->
+    private fun startWith(name: String, test: () -> Unit) {
+        compose.launchApp().use {
             compose.waitFor(hasText(name) and hasClickAction()).performScrollTo().performClick()
             compose.waitForWardrobe()
             compose.onNode(button(R.string.nav_timeline)).performClick()
             compose.waitFor(measurement)
-            test(scenario)
+            test()
         }
     }
 
@@ -154,44 +141,6 @@ class PregnancyInTimelineTest {
 
             compose.waitFor(chip).performScrollTo().performClick()
             compose.waitFor(measurement).assertIsDisplayed()
-        }
-    }
-
-    @Test
-    fun light() = capture(ThemeMode.LIGHT, "light")
-
-    @Test
-    fun dark() = capture(ThemeMode.DARK, "dark")
-
-    @Test
-    fun largeText() {
-        RuntimeEnvironment.setFontScale(2f)
-        capture(ThemeMode.LIGHT, "large-text")
-    }
-
-    private fun capture(mode: ThemeMode, name: String) {
-        runBlocking { app.container.appearanceStore.setThemeMode(mode) }
-        addTwins()
-        startWith("Mia") { scenario ->
-            compose.scrollTo(hasText("Both are well hidden"))
-            scenario.save("timeline-pregnancy-$name")
-            compose.waitFor(chip).performScrollTo().performClick()
-            compose.waitFor(chip and isSelected())
-            scenario.save("timeline-pregnancy-filtered-$name")
-            compose.scrollToAndClick(scan)
-            compose.waitFor(hasText(text(R.string.pregnancy_entry_edit)))
-            scenario.save("timeline-pregnancy-entry-$name")
-        }
-    }
-
-    private fun ActivityScenario<MainActivity>.save(name: String) {
-        compose.waitForIdle()
-        onActivity { activity ->
-            val view = activity.window.decorView
-            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-            view.draw(Canvas(bitmap))
-            val dir = File("build/outputs/screenshots").apply { mkdirs() }
-            File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
     }
 }

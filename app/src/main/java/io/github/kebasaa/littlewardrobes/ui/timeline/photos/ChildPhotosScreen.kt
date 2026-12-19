@@ -17,11 +17,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +51,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.TimelineEventRepository
 import io.github.kebasaa.littlewardrobes.ui.common.Removal
 import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
 import io.github.kebasaa.littlewardrobes.ui.common.media.GalleryItem
+import io.github.kebasaa.littlewardrobes.ui.common.media.ProfilePictureMenu
 import io.github.kebasaa.littlewardrobes.ui.common.media.ZoomableMedia
 import io.github.kebasaa.littlewardrobes.ui.common.media.positionText
 import io.github.kebasaa.littlewardrobes.ui.growth.dateAndAge
@@ -106,6 +110,7 @@ fun ChildPhotosScreen(
     val current by viewModel.state.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize()) {
         val state = current ?: return@Surface
+        val messages = remember { SnackbarHostState() }
         UndoRemoval(
             removal = removal,
             message = stringResource(R.string.timeline_removed),
@@ -119,9 +124,16 @@ fun ChildPhotosScreen(
                 if (state.photos.isEmpty()) {
                     NoPhotos(onBack)
                 } else {
-                    PhotoSeries(state, eventId, onEdit, onOpenReminder, onBack)
+                    PhotoSeries(state, eventId, onEdit, onOpenReminder, onBack, messages)
                 }
             }
+            SnackbarHost(
+                hostState = messages,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .safeDrawingPadding()
+                    .padding(bottom = 80.dp),
+            )
         }
     }
 }
@@ -146,6 +158,7 @@ private fun PhotoSeries(
     onEdit: (eventId: String) -> Unit,
     onOpenReminder: () -> Unit,
     onBack: () -> Unit,
+    messages: SnackbarHostState,
 ) {
     val photos = state.photos
     val firstShown = photos.indexOfFirst { it.eventId == eventId }.let { if (it < 0) photos.lastIndex else it }
@@ -166,6 +179,7 @@ private fun PhotoSeries(
             )
             SymbolButton(R.drawable.ic_notifications, R.string.photos_reminder_open, onClick = onOpenReminder)
             SymbolButton(R.drawable.ic_edit, R.string.photos_form_edit, onClick = { onEdit(photo.eventId) })
+            ProfilePictureMenu(GalleryItem(photo.asset, linkId = photo.linkId), messages)
         }
         HorizontalPager(
             state = pager,
@@ -179,7 +193,7 @@ private fun PhotoSeries(
         ) { page ->
             val shown = photos.getOrNull(page)
             if (shown != null) {
-                val item = GalleryItem(shown.asset, key = shown.linkId)
+                val item = GalleryItem(shown.asset, linkId = shown.linkId)
                 ZoomableMedia(item, description = positionText(item, page, photos.size))
             }
         }

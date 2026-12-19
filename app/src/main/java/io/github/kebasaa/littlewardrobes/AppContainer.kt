@@ -21,6 +21,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.MilestoneRepository
 import io.github.kebasaa.littlewardrobes.data.repo.OutgrownAnswerStore
 import io.github.kebasaa.littlewardrobes.data.repo.PhotoReminderRepository
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
+import io.github.kebasaa.littlewardrobes.data.repo.ProfilePictureRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
 import io.github.kebasaa.littlewardrobes.data.repo.SizeReminderRepository
 import io.github.kebasaa.littlewardrobes.data.repo.SizeReminderStore
@@ -163,6 +164,9 @@ class AppContainer(context: Context) {
 
     /** The pregnancies with their entries, and the expected babies. */
     val pregnancies: PregnancyRepository by lazy { PregnancyRepository(database, tables, writer, mediaStore) }
+
+    /** Makes a photo of a record the profile picture. */
+    val profilePictures: ProfilePictureRepository by lazy { ProfilePictureRepository(database, tables, writer) }
 
     /** Deletes a child or a pregnancy for good. */
     val erasure: ErasureRepository by lazy { ErasureRepository(database, tables, writer, mediaStore) }

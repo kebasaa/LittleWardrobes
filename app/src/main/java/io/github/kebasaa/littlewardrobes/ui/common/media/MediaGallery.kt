@@ -37,11 +37,13 @@ data class GalleryItem(
     val asset: MediaAssetEntity,
     val caption: String? = null,
     val role: MediaRole = MediaRole.PICTURE,
-    /** The ID of the link, else of the asset. Of several with the same one, the first is shown. */
-    val key: String = asset.id,
+    /** Where it is attached to its record; null if it was only imported in a form. */
+    val linkId: String? = null,
+    /** Of several with the same one, the first is shown. */
+    val key: String = linkId ?: asset.id,
 )
 
-fun LinkedMedia.asGalleryItem(): GalleryItem = GalleryItem(asset, caption, role, key = linkId)
+fun LinkedMedia.asGalleryItem(): GalleryItem = GalleryItem(asset, caption, role, linkId)
 
 /**
  * The photos, videos and reports of a record in a row; a tap opens one full-screen, where the

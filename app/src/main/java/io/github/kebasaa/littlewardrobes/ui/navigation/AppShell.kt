@@ -41,6 +41,8 @@ import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyRoute
  *
  * ui/children/AppHome.kt decides where the app starts and fills [childAvatar], the top bar's avatar
  * slot, with the child switcher.
+ *
+ * @param onRemoveProfile "Remove child" was chosen, for the current child or pregnancy.
  */
 @Composable
 fun AppShell(
@@ -48,6 +50,7 @@ fun AppShell(
     startDestination: Any,
     homeViewModel: HomeViewModel,
     onOpenProfile: (ProfileKey) -> Unit,
+    onRemoveProfile: () -> Unit,
     childAvatar: @Composable () -> Unit,
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -65,6 +68,7 @@ fun AppShell(
                     title = stringResource(topLevel.labelRes),
                     childAvatar = childAvatar,
                     onOverflowItem = { navController.navigate(it.route) { launchSingleTop = true } },
+                    onRemoveProfile = onRemoveProfile,
                 )
             }
         },
@@ -84,6 +88,7 @@ fun AppShell(
             startDestination = startDestination,
             homeViewModel = homeViewModel,
             onOpenProfile = onOpenProfile,
+            onRemoveProfile = onRemoveProfile,
             modifier = Modifier
                 .padding(padding)
                 .consumeWindowInsets(padding),
@@ -113,17 +118,22 @@ private fun MainTopBar(
     title: String,
     childAvatar: @Composable () -> Unit,
     onOverflowItem: (OverflowDestination) -> Unit,
+    onRemoveProfile: () -> Unit,
 ) {
     TopAppBar(
         title = { Text(title) },
         navigationIcon = childAvatar,
-        actions = { OverflowMenu(onOverflowItem) },
+        actions = { OverflowMenu(onOverflowItem, onRemoveProfile) },
     )
 }
 
-/** Also on the start screens (ui/children/). */
+/**
+ * Also on the start screens (ui/children/).
+ *
+ * @param onRemoveProfile adds "Remove child" at the end; null where no child or pregnancy is open.
+ */
 @Composable
-fun OverflowMenu(onSelect: (OverflowDestination) -> Unit) {
+fun OverflowMenu(onSelect: (OverflowDestination) -> Unit, onRemoveProfile: (() -> Unit)? = null) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
@@ -139,6 +149,15 @@ fun OverflowMenu(onSelect: (OverflowDestination) -> Unit) {
                     onClick = {
                         expanded = false
                         onSelect(item)
+                    },
+                )
+            }
+            if (onRemoveProfile != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.menu_remove_child)) },
+                    onClick = {
+                        expanded = false
+                        onRemoveProfile()
                     },
                 )
             }

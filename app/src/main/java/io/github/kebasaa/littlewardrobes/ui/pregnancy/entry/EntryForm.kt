@@ -150,10 +150,10 @@ internal fun EntryForm.shownMedia(attached: List<LinkedMedia>, assets: List<Medi
     val changes = mediaChanges(attached)
     val assetsById = assets.associateBy { it.id }
     val kept = attached.filter { it.linkId !in changes.detach }
-        .map { GalleryItem(it.asset, captions[it.linkId] ?: it.caption, it.role, key = it.linkId) }
+        .map { GalleryItem(it.asset, captions[it.linkId] ?: it.caption, it.role, it.linkId) }
     val added = changes.attach.mapNotNull { new ->
         val key = AddedMedia(new.assetId, new.role).key
-        assetsById[new.assetId]?.let { GalleryItem(it, captions[key], new.role, key) }
+        assetsById[new.assetId]?.let { GalleryItem(it, captions[key], new.role, key = key) }
     }
     return kept + added
 }

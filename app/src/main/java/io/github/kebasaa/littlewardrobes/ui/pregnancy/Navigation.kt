@@ -65,12 +65,13 @@ data object PregnancyRecordsRoute
 
 /**
  * The pregnancies; one line in ui/navigation/AppNavHost.kt. [onOpenProfile] makes a profile the
- * current one and shows it.
+ * current one and shows it, [onRemoveProfile] asks whether to delete the current one.
  */
 fun NavGraphBuilder.pregnancyGraph(
     navController: NavController,
     homeViewModel: HomeViewModel,
     onOpenProfile: (ProfileKey) -> Unit,
+    onRemoveProfile: () -> Unit,
 ) {
     val open: (Any) -> Unit = { route -> navController.navigate(route) { launchSingleTop = true } }
 
@@ -96,7 +97,7 @@ fun NavGraphBuilder.pregnancyGraph(
                             onAddPregnancy = { open(PregnancyFormRoute()) },
                         )
                     },
-                    actions = { OverflowMenu { open(it.route) } },
+                    actions = { OverflowMenu(onSelect = { open(it.route) }, onRemoveProfile = onRemoveProfile) },
                     cards = {
                         WardrobeCard(it.pregnancy.id, onOpen = open)
                         BirthCard(it, onOpen = open)

@@ -171,10 +171,12 @@ private fun BabySizes(
                     )
                     HorizontalPager(
                         state = pager,
-                        key = { values[it].name },
+                        // Asked for a chart that has just gone, too: the pager learns of it only afterwards.
+                        key = { page -> values.getOrNull(page)?.name ?: page },
                         verticalAlignment = Alignment.Top,
                     ) { page ->
-                        ChartOf(values[page], sizes.getValue(values[page]), dueDate, reference)
+                        val onPage = values.getOrNull(page)
+                        if (onPage != null) ChartOf(onPage, sizes.getValue(onPage), dueDate, reference)
                     }
                     if (dueDate != null && reference != null) CurvesNote(value, state.profile.babies.size)
                 }

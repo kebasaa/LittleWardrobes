@@ -124,7 +124,8 @@ class PregnancyTabsTest {
             compose.waitFor(hasText("Baby") and isSelectable()).performClick()
             compose.waitFor(button(R.string.birth_card))
             compose.onNode(tab(R.string.nav_growth)).performClick()
-            compose.waitFor(hasText(text(R.string.pregnancy_growth_empty_title)))
+            // Both pages have the same title while they are empty, but not the same text.
+            compose.waitFor(hasText(text(R.string.pregnancy_growth_empty_text)))
             assertNotShown(hasText(text(R.string.growth_size)))
 
             compose.waitFor(hasContentDescription(text(R.string.child_switcher_description, "Baby"))).performClick()
@@ -132,7 +133,7 @@ class PregnancyTabsTest {
             compose.waitFor(tab(R.string.nav_wardrobe) and isSelected())
             compose.onNode(tab(R.string.nav_growth)).performClick()
             compose.waitFor(hasText(text(R.string.growth_size)))
-            assertNotShown(hasText(text(R.string.pregnancy_growth_empty_title)))
+            assertNotShown(hasText(text(R.string.pregnancy_growth_empty_text)))
         }
     }
 

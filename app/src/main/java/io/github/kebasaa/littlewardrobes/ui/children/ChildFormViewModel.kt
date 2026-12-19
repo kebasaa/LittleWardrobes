@@ -33,9 +33,12 @@ import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -145,12 +148,13 @@ class ChildFormViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = null)
 
     init {
-        if (draft == null) {
-            if (childId == null) {
-                draft = Draft(ChildForm(), original = null)
-            } else {
-                viewModelScope.launch { load(childId) }
+        if (childId != null) {
+            viewModelScope.launch {
+                if (draft == null) load(childId)
+                followPhoto(childId)
             }
+        } else if (draft == null) {
+            draft = Draft(ChildForm(), original = null)
         }
     }
 
@@ -164,8 +168,30 @@ class ChildFormViewModel(
         }
     }
 
+    /**
+     * While the form is open, a photo of the child's records can become its picture: from here, the parents
+     * get to those of the pregnancy. The form then shows it, unless another one was chosen in the form.
+     */
+    private suspend fun followPhoto(id: String) {
+        children.child(id).filterNotNull().map { it.photoAssetId }.distinctUntilChanged().collect { saved ->
+            val current = draft ?: return@collect
+            val original = current.original ?: return@collect
+            if (saved == original.photoAssetId) return@collect
+            val isUnchanged = current.form.photoAssetId == original.photoAssetId
+            store(
+                Draft(
+                    form = if (isUnchanged) current.form.copy(photoAssetId = saved) else current.form,
+                    original = original.copy(photoAssetId = saved),
+                ),
+            )
+        }
+    }
+
     fun edit(change: (ChildForm) -> ChildForm) {
-        val new = draft?.let { it.copy(form = change(it.form)) } ?: return
+        draft?.let { store(it.copy(form = change(it.form))) }
+    }
+
+    private fun store(new: Draft) {
         draft = new
         savedState[DRAFT] = Json.encodeToString(new)
     }

@@ -71,6 +71,8 @@ class MediaComponentsTest {
 
             compose.onNodeWithText(second).assertIsDisplayed()
             compose.onNodeWithText("First steps").assertIsDisplayed()
+            // Not saved with a record yet, so it cannot be made the profile picture.
+            compose.onNodeWithContentDescription(text(R.string.media_picture_options)).assertDoesNotExist()
             compose.onNodeWithContentDescription(text(R.string.media_remove)).performClick()
             compose.runOnIdle { assertEquals("b", removed?.key) }
 

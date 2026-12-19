@@ -163,7 +163,7 @@ internal class TransferViewModel(
             slots = source.slots,
             tree = source.tree,
             selected = selected,
-            open = choices.open?.toSet() ?: source.tree.openAtStart(filter, atStart),
+            open = choices.open?.toSet() ?: source.tree.openAtStart(filter, atStart, route.neutralOnly),
             receivers = source.receivers,
             receiver = receiver,
             mode = choices.mode,

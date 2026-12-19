@@ -1,7 +1,5 @@
 package io.github.kebasaa.littlewardrobes.ui.children
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.os.Looper
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsActions
@@ -18,10 +16,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
-import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
-import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.Gender
@@ -30,8 +26,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
 import io.github.kebasaa.littlewardrobes.ui.growth.addChildWithBirthWeight
-import io.github.kebasaa.littlewardrobes.ui.theme.ThemeMode
-import java.io.File
+import io.github.kebasaa.littlewardrobes.ui.growth.addPhoto
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -44,14 +39,13 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** The form of a child in the app (CHD-09): a birth, a due date, and changing from one to the other. */
 @RunWith(RobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE) // For the screenshots.
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // Real text sizes, for the calendar.
 @Config(qualifiers = "en-rUS-w411dp-h891dp-notnight-xhdpi")
 class ChildFormScreenTest {
     @get:Rule
@@ -78,11 +72,11 @@ class ChildFormScreenTest {
     private fun pregnancies(): List<PregnancyProfile> = runBlocking { app.container.pregnancies.ongoing.first() }
 
     /** Starts the app without a child and opens the form. */
-    private fun startNewChild(test: (ActivityScenario<MainActivity>) -> Unit) {
-        compose.launchApp().use { scenario ->
+    private fun startNewChild(test: () -> Unit) {
+        compose.launchApp().use {
             compose.waitFor(button(R.string.children_add)).performClick()
             compose.waitFor(button(R.string.child_form_save))
-            test(scenario)
+            test()
         }
     }
 
@@ -262,6 +256,29 @@ class ChildFormScreenTest {
         assertEquals(0, viewModel.failedSaves)
     }
 
+    /** While the form is open, a photo can be made the profile picture from where it is opened. */
+    @Test
+    fun theFormFollowsAPictureThatIsChosenElsewhere() {
+        val anna = app.addChild("Anna")
+        val viewModel = viewModel(anna.id)
+        waitUntil { viewModel.form != null }
+        fun chooseElsewhere(photo: String) = runBlocking {
+            app.container.writer.update(app.container.tables.children, anna.id) { it.copy(photoAssetId = photo) }
+        }
+
+        val scan = app.addPhoto("aa")
+        chooseElsewhere(scan)
+        waitUntil { viewModel.form?.photoAssetId == scan }
+
+        // What the parents choose in the form stays.
+        val chosen = app.addPhoto("bb")
+        viewModel.edit { it.copy(photoAssetId = chosen) }
+        chooseElsewhere(app.addPhoto("cc"))
+        viewModel.save(LocalDate.now())
+        waitUntil { viewModel.result != null }
+        assertEquals(chosen, children().single().photoAssetId)
+    }
+
     /** Neither a pregnancy nor a date of birth in the future for a child who has a profile. */
     @Test
     fun anExistingChildIsNeverExpectedAgain() {
@@ -276,45 +293,5 @@ class ChildFormScreenTest {
         assertNull(viewModel.result)
         assertEquals(anna.birthDate, children().single().birthDate)
         assertEquals(emptyList<PregnancyProfile>(), pregnancies())
-    }
-
-    @Test
-    fun screenshotsLight() = capture(ThemeMode.LIGHT, "light")
-
-    @Test
-    fun screenshotsDark() = capture(ThemeMode.DARK, "dark")
-
-    @Test
-    fun screenshotsWithLargeText() {
-        RuntimeEnvironment.setFontScale(2f)
-        capture(ThemeMode.LIGHT, "large-text")
-    }
-
-    /** In app/build/outputs/screenshots/. The empty form is in ui/theme/ThemeScreenshotTest. */
-    private fun capture(mode: ThemeMode, name: String) {
-        runBlocking { app.container.appearanceStore.setThemeMode(mode) }
-        startNewChild { scenario ->
-            chooseToday()
-            chooseGirl()
-            type(R.string.child_form_birth_weight, "3,45")
-            type(R.string.child_form_birth_length, "505")
-            save()
-            // With the explanation of the weight and the error of the length.
-            compose.waitFor(hasText(text(R.string.child_form_birth_length_invalid))).performScrollTo()
-            scenario.save("child-form-birth-values-$name")
-            chooseDueDate()
-            scenario.save("child-form-due-date-$name")
-        }
-    }
-
-    private fun ActivityScenario<MainActivity>.save(name: String) {
-        compose.waitForIdle()
-        onActivity { activity ->
-            val view = activity.window.decorView
-            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-            view.draw(Canvas(bitmap))
-            val dir = File("build/outputs/screenshots").apply { mkdirs() }
-            File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        }
     }
 }

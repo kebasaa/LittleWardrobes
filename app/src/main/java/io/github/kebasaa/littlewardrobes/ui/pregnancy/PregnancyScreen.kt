@@ -266,7 +266,7 @@ private fun picturesOf(entries: List<PregnancyEntry>, resources: Resources): Lis
             } else {
                 resources.getString(R.string.pregnancy_with_date, caption, date)
             }
-            GalleryItem(media.asset, text, media.role, key = media.linkId)
+            GalleryItem(media.asset, text, media.role, media.linkId)
         }
     }
 

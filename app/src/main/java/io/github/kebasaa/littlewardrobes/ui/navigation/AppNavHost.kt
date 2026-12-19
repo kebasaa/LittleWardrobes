@@ -13,7 +13,6 @@ import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.ui.about.aboutGraph
 import io.github.kebasaa.littlewardrobes.ui.children.HomeViewModel
 import io.github.kebasaa.littlewardrobes.ui.children.childrenGraph
-import io.github.kebasaa.littlewardrobes.ui.children.remove.removeChildGraph
 import io.github.kebasaa.littlewardrobes.ui.common.PlaceholderScreen
 import io.github.kebasaa.littlewardrobes.ui.growth.growthGraph
 import io.github.kebasaa.littlewardrobes.ui.inventory.inventoryGraph
@@ -37,6 +36,7 @@ fun AppNavHost(
     startDestination: Any,
     homeViewModel: HomeViewModel,
     onOpenProfile: (ProfileKey) -> Unit,
+    onRemoveProfile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     NavHost(navController = navController, startDestination = startDestination, modifier = modifier) {
@@ -46,13 +46,12 @@ fun AppNavHost(
 
         // Feature graphs.
         childrenGraph(navController, homeViewModel, onOpenProfile)
-        removeChildGraph(navController)
         inventoryGraph(navController)
         transferGraph(navController)
         timelineGraph(navController)
         growthGraph(navController)
         milestonesGraph(navController)
-        pregnancyGraph(navController, homeViewModel, onOpenProfile)
+        pregnancyGraph(navController, homeViewModel, onOpenProfile, onRemoveProfile)
         pregnancyTabsGraph(navController, homeViewModel)
         settingsGraph(navController)
         aboutGraph(navController)

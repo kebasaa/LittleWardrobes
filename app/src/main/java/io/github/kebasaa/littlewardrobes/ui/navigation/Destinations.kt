@@ -4,7 +4,6 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.ui.about.AboutRoute
-import io.github.kebasaa.littlewardrobes.ui.children.remove.RemoveChildRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.tabs.PregnancyGrowthRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.tabs.PregnancyMilestonesRoute
@@ -53,11 +52,10 @@ enum class TopLevelDestination(
     ),
 }
 
-/** The top bar's overflow menu, in menu order. */
+/** The screens in the top bar's overflow menu, in menu order. */
 enum class OverflowDestination(val route: Any, @StringRes val labelRes: Int) {
     HOUSEHOLD(HouseholdRoute, R.string.menu_household),
     BACKUP(BackupRoute, R.string.menu_backup),
-    REMOVE_CHILD(RemoveChildRoute, R.string.menu_remove_child),
     SETTINGS(SettingsRoute, R.string.menu_settings),
     ABOUT(AboutRoute, R.string.menu_about),
 }

@@ -157,18 +157,22 @@ fun GrowthCharts(
         }
         HorizontalPager(
             state = pager,
-            key = { indicators[it].name },
+            // Asked for a chart that has just gone, too: the pager learns of it only afterwards.
+            key = { index -> indicators.getOrNull(index)?.name ?: index },
             pageSpacing = 16.dp,
             verticalAlignment = Alignment.Top,
         ) { index ->
-            val chart = charts[index]
-            ChartPage(
-                indicator = indicators[index],
-                sexes = sexes,
-                chart = chart,
-                selected = chart?.let { selectedIn(it) },
-                onSelect = { chosenDot = it.key },
-            )
+            val indicator = indicators.getOrNull(index)
+            if (indicator != null) {
+                val chart = charts[index]
+                ChartPage(
+                    indicator = indicator,
+                    sexes = sexes,
+                    chart = chart,
+                    selected = chart?.let { selectedIn(it) },
+                    onSelect = { chosenDot = it.key },
+                )
+            }
         }
         val chart = charts[page]
         val selected = chart?.let { selectedIn(it) }

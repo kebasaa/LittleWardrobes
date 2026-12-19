@@ -115,6 +115,8 @@ class SelectionTreeTest {
         // Selected as a whole: the tick says it all.
         assertEquals(emptySet<String>(), tree.openAtStart(LineFilter(sizeKey = "eu68"), shirt + "jacket68"))
         assertEquals(emptySet<String>(), tree.openAtStart(LineFilter(categoryId = "bath"), setOf("towel")))
+        // Only the lines say how many of their pieces are neutral.
+        assertEquals(setOf("size-eu68"), tree.openAtStart(LineFilter(sizeKey = "eu68"), shirt, neutralOnly = true))
     }
 
     @Test

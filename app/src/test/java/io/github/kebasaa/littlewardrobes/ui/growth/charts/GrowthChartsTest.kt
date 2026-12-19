@@ -211,6 +211,23 @@ class GrowthChartsTest {
         }
     }
 
+    /** Also if the parents are just looking at the chart whose only value goes. */
+    @Test
+    fun aChartGoesWithItsLastValue() {
+        val anna = app.addChild("Anna").id
+        app.addMeasurement(anna, early, height = 54.0)
+        val weighed = app.addMeasurement(anna, late, weight = 7.9).id
+        start {
+            compose.waitFor(app.chart(Quantity.HEIGHT, AgeRange.ONE_YEAR, values = 1))
+            compose.onNode(hasText(text(R.string.growth_weight)) and isSelectable()).performClick()
+            compose.waitFor(estimate(WEIGHT_FOR_AGE, 205, 7.9)).assertIsDisplayed()
+
+            runBlocking { app.container.measurements.remove(weighed) }
+            compose.waitFor(estimate(HEIGHT_FOR_AGE, 33, 54.0)).assertIsDisplayed()
+            compose.waitFor(app.chart(Quantity.HEIGHT, AgeRange.ONE_YEAR, values = 1)).assertIsDisplayed()
+        }
+    }
+
     /** CHD-03: a neutral child can be compared with both. */
     @Test
     fun bothSexesHaveAPercentile() {

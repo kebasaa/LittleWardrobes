@@ -128,11 +128,16 @@ internal fun SelectionTree.rows(open: Set<String>): List<SelectionRow> = buildLi
 
 /**
  * The sizes and essentials categories that are open at the start, so that the parents see what they
- * came with. One that [filter] selects as a whole stays closed: its tick says it all.
+ * came with. One that [filter] selects as a whole stays closed: its tick says it all. Not with [neutralOnly],
+ * where only the lines say how many of their pieces are meant (XFER-08).
  */
-internal fun SelectionTree.openAtStart(filter: LineFilter, selected: Set<String>): Set<String> {
+internal fun SelectionTree.openAtStart(
+    filter: LineFilter,
+    selected: Set<String>,
+    neutralOnly: Boolean = false,
+): Set<String> {
     fun hasSelected(node: Selectable) = node.lineIds.any { it in selected }
     val isPartOfSize = filter.season != null || filter.categoryId != null || filter.lineId != null
-    return sizes.filter { isPartOfSize && hasSelected(it) }.map { sizeRowKey(it.size.key) }.toSet() +
+    return sizes.filter { (isPartOfSize || neutralOnly) && hasSelected(it) }.map { sizeRowKey(it.size.key) }.toSet() +
         essentials.filter { filter.lineId != null && hasSelected(it) }.map { essentialsRowKey(it.categoryId) }
 }

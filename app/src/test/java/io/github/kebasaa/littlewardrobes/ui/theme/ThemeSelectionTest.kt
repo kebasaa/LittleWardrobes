@@ -12,7 +12,7 @@ import org.robolectric.RuntimeEnvironment
 
 /**
  * System default / Light / Dark select the right colour scheme (WP-0.3 "Done when").
- * ThemeScreenshotTest checks the same end to end, on the rendered app.
+ * ThemeRenderingTest checks the same end to end, on the rendered app.
  */
 @RunWith(RobolectricTestRunner::class)
 class ThemeSelectionTest {

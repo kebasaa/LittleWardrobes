@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,7 +49,8 @@ import io.github.kebasaa.littlewardrobes.data.media.isVideo
 
 /**
  * [items] one at a time on the whole screen, uncropped: swipe to the next, pinch or double-tap to
- * zoom in, e.g. to read a photographed report. Videos are played by [VideoPlayer].
+ * zoom in, e.g. to read a photographed report. Videos are played by [VideoPlayer]. A saved photo can be
+ * made the profile picture ([ProfilePictureMenu]).
  */
 @Composable
 fun MediaViewer(
@@ -64,6 +68,7 @@ fun MediaViewer(
         // The pager moves back by itself after the last one was removed, but only with its next layout.
         val index = pager.currentPage.coerceIn(items.indices)
         val item = items[index]
+        val messages = remember { SnackbarHostState() }
 
         Surface(Modifier.fillMaxSize()) {
             Column(
@@ -86,6 +91,7 @@ fun MediaViewer(
                             Icon(painterResource(R.drawable.ic_media_delete), stringResource(R.string.media_remove))
                         }
                     }
+                    ProfilePictureMenu(item, messages)
                 }
                 HorizontalPager(
                     state = pager,
@@ -107,6 +113,13 @@ fun MediaViewer(
                 val caption = item.caption
                 if (!caption.isNullOrBlank()) BottomText(caption)
             }
+            SnackbarHost(
+                hostState = messages,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding()
+                    .wrapContentHeight(Alignment.Bottom),
+            )
         }
     }
 }

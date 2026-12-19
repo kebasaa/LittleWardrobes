@@ -1,18 +1,26 @@
 package io.github.kebasaa.littlewardrobes.ui.illustrations
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.drawable.VectorDrawable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogueLoader
 import io.github.kebasaa.littlewardrobes.reference.inventory.NEUTRAL_ILLUSTRATION
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
+import io.github.kebasaa.littlewardrobes.ui.theme.BrandBrown
+import io.github.kebasaa.littlewardrobes.ui.theme.BrandCream
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** The catalogue names its drawings in a CSV, where the compiler cannot check them (work_plan.md B10). */
@@ -53,6 +61,29 @@ class IllustrationsTest {
             assertEquals(name, size, drawable?.intrinsicWidth)
             assertEquals(name, size, drawable?.intrinsicHeight)
         }
+    }
+
+    /** Drawn by Android at 48 dp: the cream tile is there, and the drawing on it has its brown outline. */
+    @Test
+    @Config(qualifiers = "xhdpi")
+    fun allAreDrawnOnTheirTileWithAnOutline() {
+        val size = (48 * context.resources.displayMetrics.density).toInt()
+        named.forEach { name ->
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val drawable = requireNotNull(context.getDrawable(context.illustrationId(name))) { "No drawable $name" }
+            drawable.setBounds(0, 0, size, size)
+            drawable.draw(Canvas(bitmap))
+
+            assertTrue("$name has no cream tile", isClose(BrandCream, bitmap.getPixel(size / 2, 1)))
+            val pixels = IntArray(size * size)
+            bitmap.getPixels(pixels, 0, size, 0, 0, size, size)
+            assertTrue("$name has no outline", pixels.any { isClose(BrandBrown, it) })
+        }
+    }
+
+    private fun isClose(expected: Color, actual: Int): Boolean {
+        val e = expected.toArgb()
+        return listOf(16, 8, 0).all { shift -> abs((e shr shift and 0xFF) - (actual shr shift and 0xFF)) <= 3 }
     }
 }
 

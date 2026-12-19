@@ -25,6 +25,13 @@
     <string name="media_remove">Remove</string>
     <string name="media_not_here">This file is not on this phone yet, or it cannot be shown.</string>
 
+    <!-- The menu of an opened photo -->
+    <string name="media_picture_options">Options for this picture</string>
+    <string name="media_profile_picture">Set image as profile picture</string>
+    <string name="media_profile_picture_whose">Whose profile picture?</string>
+    <string name="media_profile_picture_set">Profile picture set</string>
+    <string name="media_profile_picture_failed">The profile picture could not be set.</string>
+
     <!-- The video player -->
     <string name="media_play">Play</string>
     <string name="media_pause">Pause</string>

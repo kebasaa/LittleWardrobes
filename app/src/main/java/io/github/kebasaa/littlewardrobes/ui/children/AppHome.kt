@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -21,6 +22,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
 import io.github.kebasaa.littlewardrobes.data.repo.ProfilesState
 import io.github.kebasaa.littlewardrobes.notifications.SizeRequest
+import io.github.kebasaa.littlewardrobes.ui.children.remove.RemoveProfile
 import io.github.kebasaa.littlewardrobes.ui.common.ChildSwitcher
 import io.github.kebasaa.littlewardrobes.ui.growth.ClothingSizesRoute
 import io.github.kebasaa.littlewardrobes.ui.inventory.ClothingViewModel
@@ -49,6 +51,9 @@ import kotlinx.coroutines.launch
  * whichever screen is right then. So do the screens that only show what was
  * recorded for a child that is no longer a profile. A form stays until it is left: something may be typed in.
  *
+ * "Remove child" in the menu of the main sections asks with [RemoveProfile] about the current profile, and
+ * then leads to the list of those that are left.
+ *
  * Around the due date, [BirthReminder] asks on top of these screens whether to enter the birth.
  *
  * @param photoRequest the ID of a child whose photo reminder was tapped: its empty photo form opens on
@@ -70,6 +75,8 @@ fun AppHome(
     val navController = rememberNavController()
     val startDestination = remember { startRoute(home) }
     val scope = rememberCoroutineScope()
+    // The ID of the profile that the parents are asked about.
+    var toRemove by rememberSaveable { mutableStateOf<String?>(null) }
 
     AppShell(
         navController = navController,
@@ -81,6 +88,8 @@ fun AppHome(
                 navController.openOnList(homeRoute(key.kind))
             }
         },
+        // Read only when it is needed: with [home] in this lambda, every change would rebuild the graph.
+        onRemoveProfile = { toRemove = viewModel.state.value?.current?.key?.id },
         childAvatar = {
             ChildSwitcher(
                 profiles = home.profiles,
@@ -135,6 +144,18 @@ fun AppHome(
     LaunchedEffect(sizeToShow, backStackEntry?.id) {
         sizeToShow?.let { navController.showSizeInWardrobe(it) }
         sizeToShow = null
+    }
+    val profileToRemove = home.profiles.firstOrNull { it.key.id == toRemove }
+    if (profileToRemove != null) {
+        RemoveProfile(
+            profile = profileToRemove,
+            onRemove = {
+                toRemove = null
+                // Without any other profile, the welcome screen follows once this one is gone.
+                navController.returnToList()
+            },
+            onCancel = { toRemove = null },
+        )
     }
     BirthReminder(
         isAtHome = destination?.isHome() == true,
@@ -204,10 +225,14 @@ private suspend fun NavController.showSizeInWardrobe(request: SizeRequest) {
 
 /** Shows [route], where a profile is at home, with only the list of the profiles below it. */
 private fun NavController.openOnList(route: Any) {
+    returnToList()
+    navigate(route) { launchSingleTop = true }
+}
+
+private fun NavController.returnToList() {
     val isOnList = currentDestination?.hasRoute<ProfileSelectionRoute>() == true
     // Not there after the welcome screen.
     if (!isOnList && !popBackStack<ProfileSelectionRoute>(inclusive = false)) startAgainAt(ProfileSelectionRoute)
-    navigate(route) { launchSingleTop = true }
 }
 
 /** Shows [route] as if the app had just started there: back leaves the app. */

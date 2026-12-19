@@ -15,9 +15,10 @@
     <string name="navigate_back">Back</string>
     <string name="menu_household">Household sync</string>
     <string name="menu_backup">Backup &amp; export</string>
-    <string name="menu_remove_child">Remove a child</string>
     <string name="menu_settings">Settings</string>
     <string name="menu_about">About</string>
+    <!-- Only while a child or a pregnancy is open: deletes that one -->
+    <string name="menu_remove_child">Remove child</string>
 
     <!-- Screens that later work packages fill in -->
     <string name="placeholder_coming">This part of Little Wardrobes is coming in a later version.</string>

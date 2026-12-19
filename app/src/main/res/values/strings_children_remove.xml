@@ -1,19 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Deleting a child or a pregnancy for good (CHD-10). -->
+<!-- Deleting the open child or pregnancy for good (CHD-10). The menu entry is in strings.xml. -->
 <resources>
-    <string name="child_remove_title">Remove a child</string>
-    <string name="child_remove_hint">Choose a profile to delete it with everything in it. To only hide a child, archive the profile under Manage children instead.</string>
-    <string name="child_remove_nothing">There is no profile to remove.</string>
-    <!-- TalkBack: "Double-tap to …" -->
-    <string name="child_remove_action">delete it</string>
-
     <!-- The question; %1$s is the child or the babies of a pregnancy -->
     <string name="child_remove_question">Delete %1$s?</string>
-    <string name="child_remove_text">This deletes the profile with everything recorded in it: wardrobe, measurements, clothing sizes, milestones, events, photos and videos.</string>
+    <string name="child_remove_text">All data of this profile will be permanently deleted: the wardrobe, measurements, clothing sizes, milestones, events, and all photos and videos.</string>
     <!-- Added if the child has the record of a pregnancy -->
     <string name="child_remove_text_pregnancy">The record of the pregnancy is deleted too, unless it also belongs to another child.</string>
     <!-- In place of child_remove_text for a pregnancy -->
-    <string name="child_remove_text_expected">This deletes the pregnancy with everything recorded in it: entries, pictures, reports and the wardrobe.</string>
+    <string name="child_remove_text_expected">All data of this pregnancy will be permanently deleted: the entries, reports, the wardrobe, and all photos and videos.</string>
+    <!-- Added if several babies are expected -->
+    <string name="child_remove_text_babies">This is for all babies of this pregnancy.</string>
     <string name="child_remove_text_final">This cannot be undone.</string>
     <string name="child_remove_confirm">Delete</string>
 </resources>
