@@ -18,6 +18,21 @@ interface PregnancyDao : SyncedDao<PregnancyEntity> {
 
     @Query("SELECT * FROM Pregnancy WHERE deletedAt IS NULL ORDER BY sortOrder, createdAt")
     fun observeAll(): Flow<List<PregnancyEntity>>
+
+    /** All live ones, for the merge. */
+    @Query("SELECT id FROM Pregnancy WHERE deletedAt IS NULL")
+    suspend fun findIds(): List<String>
+
+    /** Those that another phone deleted for good, see [SyncConflictDao.observeErasures]. */
+    @Query(
+        """
+        SELECT * FROM Pregnancy
+        WHERE deletedAt IS NULL
+            AND id IN (SELECT rowId FROM SyncConflict WHERE tableName = 'Pregnancy' AND field = 'erased')
+        ORDER BY sortOrder, createdAt
+        """,
+    )
+    fun observeErasedElsewhere(): Flow<List<PregnancyEntity>>
 }
 
 @Dao

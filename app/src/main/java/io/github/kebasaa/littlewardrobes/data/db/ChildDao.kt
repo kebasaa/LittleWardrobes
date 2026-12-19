@@ -59,4 +59,15 @@ interface ChildDao : SyncedDao<ChildEntity> {
     /** All babies of a pregnancy: expected, born, and archived as no longer counted. */
     @Query("SELECT * FROM Child WHERE pregnancyId = :pregnancyId AND deletedAt IS NULL ORDER BY babyIndex")
     fun observeByPregnancy(pregnancyId: String): Flow<List<ChildEntity>>
+
+    /** Those that another phone deleted for good, see [SyncConflictDao.observeErasures]. */
+    @Query(
+        """
+        SELECT * FROM Child
+        WHERE deletedAt IS NULL
+            AND id IN (SELECT rowId FROM SyncConflict WHERE tableName = 'Child' AND field = 'erased')
+        ORDER BY sortOrder, createdAt
+        """,
+    )
+    fun observeErasedElsewhere(): Flow<List<ChildEntity>>
 }

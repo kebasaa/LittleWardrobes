@@ -4,9 +4,13 @@ import io.github.kebasaa.littlewardrobes.data.db.SyncMeta
 import io.github.kebasaa.littlewardrobes.data.db.SyncedDao
 import io.github.kebasaa.littlewardrobes.data.db.SyncedRow
 import io.github.kebasaa.littlewardrobes.domain.hlc.HlcClock
+import io.github.kebasaa.littlewardrobes.domain.merge.RowVersion
+import io.github.kebasaa.littlewardrobes.domain.merge.changedAt
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
 /**
@@ -22,9 +26,46 @@ class SyncedTable<T : SyncedRow<T>>(
 ) {
     /** The values of [row] by field name, without `id` and [SyncMeta]. */
     fun fieldsOf(row: T): Map<String, JsonElement> =
-        json.encodeToJsonElement(serializer, row).jsonObject.filterKeys { it != "id" && it != "sync" }
+        json.encodeToJsonElement(serializer, row).jsonObject.filterKeys { it != ID && it != SYNC }
+
+    // For the merge (domain/merge, data/merge), which treats all tables alike.
+
+    fun versionOf(row: T): RowVersion = with(row.sync) {
+        RowVersion(row.id, householdId, createdAt, updatedAt, deletedAt, fieldClocks, fieldsOf(row))
+    }
+
+    /**
+     * Throws [kotlinx.serialization.SerializationException] if [version] does not fit this table, e.g. because
+     * it comes from a newer version of the app. Fields that are missing get their default value.
+     */
+    fun rowOf(version: RowVersion): T {
+        val sync = SyncMeta(
+            householdId = version.householdId,
+            createdAt = version.createdAt,
+            updatedAt = version.updatedAt,
+            updatedBy = version.updatedAt.deviceId,
+            deletedAt = version.deletedAt,
+            fieldClocks = version.clocks,
+        )
+        val id = JsonPrimitive(version.id)
+        val fields = version.fields + (ID to id) + (SYNC to json.encodeToJsonElement(SyncMeta.serializer(), sync))
+        return json.decodeFromJsonElement(serializer, JsonObject(fields))
+    }
+
+    /** [version] as this table would store it. Throws like [rowOf]. */
+    fun checked(version: RowVersion): RowVersion = versionOf(rowOf(version))
+
+    /** Also a removed row, like [SyncedDao.findById]. */
+    suspend fun findVersion(id: String): RowVersion? = dao.findById(id)?.let { versionOf(it) }
+
+    suspend fun insertVersion(version: RowVersion) = dao.insert(rowOf(version))
+
+    suspend fun updateVersion(version: RowVersion) = dao.update(rowOf(version))
 
     private companion object {
+        const val ID = "id"
+        const val SYNC = "sync"
+
         /** Fields that have their default value count too. */
         val json = Json { encodeDefaults = true }
     }
@@ -48,7 +89,7 @@ class SyncedTable<T : SyncedRow<T>>(
  * }
  * ```
  *
- * Rows received from another device are not written here but by the merge engine (WP-8.1), which
+ * Rows received from another device are not written here but by `MergeRepository`, which
  * keeps their original timestamps.
  */
 class SyncedWriter(
@@ -191,7 +232,7 @@ class SyncedWriter(
                 updatedAt = now,
                 updatedBy = now.deviceId,
                 deletedAt = if (removed) now else null,
-                fieldClocks = old.sync.fieldClocks + fields.associateWith { now },
+                fieldClocks = old.sync.fieldClocks.changedAt(now, fields),
             ),
         )
         table.dao.update(stored)

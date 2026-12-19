@@ -47,6 +47,21 @@ interface MediaAssetDao : SyncedDao<MediaAssetEntity> {
         """,
     )
     suspend fun isUsed(id: String): Boolean
+
+    /**
+     * The assets that were removed although something still shows them: another phone's cleanup did not know
+     * about it. To be restored after a merge.
+     */
+    @Query(
+        """
+        SELECT * FROM MediaAsset AS asset
+        WHERE asset.deletedAt IS NOT NULL AND (
+            EXISTS (SELECT 1 FROM MediaLink AS link WHERE link.assetId = asset.id AND link.deletedAt IS NULL)
+            OR EXISTS (SELECT 1 FROM Child AS child WHERE child.photoAssetId = asset.id AND child.deletedAt IS NULL)
+        )
+        """,
+    )
+    suspend fun findRemovedInUse(): List<MediaAssetEntity>
 }
 
 /** An asset as it is attached to a record. */
@@ -73,6 +88,21 @@ interface MediaLinkDao : SyncedDao<MediaLinkEntity> {
 
     @Query("SELECT * FROM MediaLink WHERE id = :id AND deletedAt IS NULL")
     fun observeById(id: String): Flow<MediaLinkEntity?>
+
+    /** The links of records that show the same asset more than once in the same role, oldest first. */
+    @Query(
+        """
+        SELECT * FROM MediaLink AS link
+        WHERE link.deletedAt IS NULL AND EXISTS (
+            SELECT 1 FROM MediaLink AS other
+            WHERE other.ownerTable = link.ownerTable AND other.ownerId = link.ownerId
+                AND other.deletedAt IS NULL AND other.assetId = link.assetId AND other.role = link.role
+                AND other.id != link.id
+        )
+        ORDER BY link.createdAt, link.id
+        """,
+    )
+    suspend fun findDuplicates(): List<MediaLinkEntity>
 
     /** The media of a record, in order: pictures, videos and reports. [ownerTable]: [Tables]. */
     @Query(

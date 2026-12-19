@@ -24,6 +24,19 @@ interface InventoryCategoryDao : SyncedDao<InventoryCategoryEntity> {
         """,
     )
     fun observeByChild(childId: String, kind: InventoryKind): Flow<List<InventoryCategoryEntity>>
+
+    /** Removed categories that hide a live line of a live item, see [InventoryItemDao.findRemovedWithLines]. */
+    @Query(
+        """
+        SELECT * FROM InventoryCategory AS category
+        WHERE category.deletedAt IS NOT NULL AND EXISTS (
+            SELECT 1 FROM InventoryItem AS item
+            JOIN InventoryLine AS line ON line.itemId = item.id
+            WHERE item.categoryId = category.id AND item.deletedAt IS NULL AND line.deletedAt IS NULL
+        )
+        """,
+    )
+    suspend fun findRemovedWithLines(): List<InventoryCategoryEntity>
 }
 
 @Dao
@@ -47,6 +60,19 @@ interface InventoryItemDao : SyncedDao<InventoryItemEntity> {
         """,
     )
     fun observeByCategory(categoryId: String): Flow<List<InventoryItemEntity>>
+
+    /**
+     * Removed items that hide a live line. An item is always removed with its lines, so this happens only if
+     * another phone changed or added one later. To be restored after a merge.
+     */
+    @Query(
+        """
+        SELECT * FROM InventoryItem AS item
+        WHERE item.deletedAt IS NOT NULL
+            AND EXISTS (SELECT 1 FROM InventoryLine AS line WHERE line.itemId = item.id AND line.deletedAt IS NULL)
+        """,
+    )
+    suspend fun findRemovedWithLines(): List<InventoryItemEntity>
 }
 
 /**

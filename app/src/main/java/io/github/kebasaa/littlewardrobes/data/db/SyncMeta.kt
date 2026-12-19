@@ -41,7 +41,10 @@ data class SyncMeta(
     /**
      * The last change of each field, by its name, with [DELETED_AT] for removing and reviving.
      * Contains every field of the row. A field missing here (a column added by a later app
-     * version) counts as older than any change.
+     * version, or an empty one after a merge) counts as older than any change.
+     *
+     * A key `seen:<device>` is no field: it notes the last change of a device whose values have all been
+     * replaced since. So the row says itself which changes it includes (`domain/merge/SeenClocks.kt`).
      */
     val fieldClocks: Map<String, Hlc>,
 ) {

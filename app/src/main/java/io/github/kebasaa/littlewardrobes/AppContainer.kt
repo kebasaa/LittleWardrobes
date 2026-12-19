@@ -8,6 +8,9 @@ import io.github.kebasaa.littlewardrobes.data.db.AppDatabase
 import io.github.kebasaa.littlewardrobes.data.db.DatabaseSyncStore
 import io.github.kebasaa.littlewardrobes.data.db.SyncedTables
 import io.github.kebasaa.littlewardrobes.data.media.MediaStore
+import io.github.kebasaa.littlewardrobes.data.merge.ChangeSource
+import io.github.kebasaa.littlewardrobes.data.merge.DeletionQuestionRepository
+import io.github.kebasaa.littlewardrobes.data.merge.MergeRepository
 import io.github.kebasaa.littlewardrobes.data.repo.CatalogueRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ClothingSizeRepository
@@ -170,6 +173,15 @@ class AppContainer(context: Context) {
 
     /** Deletes a child or a pregnancy for good. */
     val erasure: ErasureRepository by lazy { ErasureRepository(database, tables, writer, mediaStore) }
+
+    /** Merges rows from another phone or from a file into the database. */
+    val merge: MergeRepository by lazy { MergeRepository(database, tables, writer, localDevice.clock, pregnancies) }
+
+    /** The changes of this phone, for another one. */
+    val changes: ChangeSource by lazy { ChangeSource(database, tables) }
+
+    /** Children and pregnancies that another phone deleted: whether to delete them here too. */
+    val deletionQuestions: DeletionQuestionRepository by lazy { DeletionQuestionRepository(database, erasure) }
 
     /** How the weeks of a pregnancy are counted (Settings > Pregnancies). */
     val weekCountStore: WeekCountStore by lazy { WeekCountStore.create(appContext) }

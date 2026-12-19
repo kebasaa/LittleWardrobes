@@ -97,10 +97,12 @@ class ErasureRepository(
                 erase(tables.pregnancyBabyValues, it, assetIds = mutableSetOf())
             }
         }
-        // Else the app would count a baby that has no profile any more, see countedBabies.
+        // Else the app would count a baby that has no profile any more, see countedBabies. If the child was
+        // deleted on another phone first, the number has already arrived from there.
+        val bornCount = erasure.childrenOf(pregnancyId).count { it.birthDate != null && it.sync.deletedAt == null }
         writer.update(tables.pregnancies, pregnancyId) { pregnancy ->
-            if (pregnancy.status == PregnancyStatus.BORN && pregnancy.babyCount > 1) {
-                pregnancy.copy(babyCount = pregnancy.babyCount - 1)
+            if (pregnancy.status == PregnancyStatus.BORN) {
+                pregnancy.copy(babyCount = minOf(pregnancy.babyCount, maxOf(bornCount, 1)))
             } else {
                 pregnancy
             }

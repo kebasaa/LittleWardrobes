@@ -19,7 +19,7 @@ interface ChangeLogDao {
     @Insert
     suspend fun insert(change: ChangeLogEntity)
 
-    /** This phone's version vector (B8). */
+    /** The last change of each device. The sync does not need it: it reads along [findAfterSeq] (B8). */
     @Query("SELECT originDevice, MAX(hlc) AS hlc FROM ChangeLog GROUP BY originDevice")
     suspend fun versionVector(): List<OriginClock>
 
@@ -32,6 +32,22 @@ interface ChangeLogDao {
         """,
     )
     suspend fun findAfter(originDevice: String, after: Hlc?, limit: Int): List<ChangeLogEntity>
+
+    /** At most [limit] entries made after [seq] on this phone, whoever made the changes. */
+    @Query("SELECT * FROM ChangeLog WHERE seq > :seq ORDER BY seq LIMIT :limit")
+    suspend fun findAfterSeq(seq: Long, limit: Int): List<ChangeLogEntity>
+
+    /** The last entry of each of these rows; those without any are left out. At most a few hundred at a time. */
+    @Query(
+        """
+        SELECT * FROM ChangeLog
+        WHERE seq IN (SELECT MAX(seq) FROM ChangeLog WHERE rowId IN (:rowIds) GROUP BY tableName, rowId)
+        """,
+    )
+    suspend fun findLast(rowIds: List<String>): List<ChangeLogEntity>
+
+    @Query("SELECT EXISTS (SELECT 1 FROM ChangeLog WHERE tableName = :tableName AND rowId = :rowId AND hlc = :hlc)")
+    suspend fun contains(tableName: String, rowId: String, hlc: Hlc): Boolean
 }
 
 @Dao
@@ -55,9 +71,17 @@ interface SyncConflictDao {
     @Query("SELECT * FROM SyncConflict WHERE id = :id")
     suspend fun findById(id: Long): SyncConflictEntity?
 
-    /** The conflicts the user has not reviewed yet. */
-    @Query("SELECT * FROM SyncConflict WHERE resolvedAt IS NULL ORDER BY id")
+    /** The conflicts the user has not reviewed yet. Not the deletions: `DeletionQuestionRepository`. */
+    @Query("SELECT * FROM SyncConflict WHERE resolvedAt IS NULL AND field != 'erased' ORDER BY id")
     fun observeOpen(): Flow<List<SyncConflictEntity>>
+
+    /** The children and pregnancies that another phone deleted for good, also the answered ones. */
+    @Query("SELECT * FROM SyncConflict WHERE field = 'erased' ORDER BY id")
+    fun observeErasures(): Flow<List<SyncConflictEntity>>
+
+    /** As [observeErasures]. */
+    @Query("SELECT * FROM SyncConflict WHERE field = 'erased' ORDER BY id")
+    suspend fun findErasures(): List<SyncConflictEntity>
 
     @Query("UPDATE SyncConflict SET resolvedAt = :resolvedAt WHERE id = :id")
     suspend fun resolve(id: Long, resolvedAt: Instant)
