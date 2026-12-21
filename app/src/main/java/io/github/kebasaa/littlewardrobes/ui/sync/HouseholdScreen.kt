@@ -15,11 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -36,8 +32,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -49,6 +46,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.sync.peers.PairedDevice
 import io.github.kebasaa.littlewardrobes.data.sync.peers.PeerRepository
+import io.github.kebasaa.littlewardrobes.ui.common.ActionMenu
+import io.github.kebasaa.littlewardrobes.ui.common.MenuAction
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
 import io.github.kebasaa.littlewardrobes.ui.sync.status.SyncStatusSection
 import java.time.ZoneId
@@ -190,7 +189,6 @@ private fun Household(
 
 @Composable
 private fun DeviceRow(device: PairedDevice, onRename: () -> Unit, onRemove: () -> Unit) {
-    var menuOpen by remember { mutableStateOf(false) }
     val since = device.pairedAt.atZone(ZoneId.systemDefault()).toLocalDate()
         .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
     Row(
@@ -200,7 +198,12 @@ private fun DeviceRow(device: PairedDevice, onRename: () -> Unit, onRemove: () -
             .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        // Name and date are read out together.
+        Column(
+            Modifier
+                .weight(1f)
+                .semantics(mergeDescendants = true) {},
+        ) {
             Text(device.name, style = MaterialTheme.typography.bodyLarge)
             Text(
                 text = stringResource(R.string.sync_paired_since, since),
@@ -208,30 +211,10 @@ private fun DeviceRow(device: PairedDevice, onRename: () -> Unit, onRemove: () -
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Box {
-            IconButton(onClick = { menuOpen = true }) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_more_vert),
-                    contentDescription = stringResource(R.string.sync_device_menu, device.name),
-                )
-            }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.sync_rename)) },
-                    onClick = {
-                        menuOpen = false
-                        onRename()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.sync_remove)) },
-                    onClick = {
-                        menuOpen = false
-                        onRemove()
-                    },
-                )
-            }
-        }
+        ActionMenu(
+            actions = listOf(MenuAction(R.string.sync_rename, onRename), MenuAction(R.string.sync_remove, onRemove)),
+            contentDescription = stringResource(R.string.sync_device_menu, device.name),
+        )
     }
 }
 
@@ -283,7 +266,9 @@ private fun SectionTitle(text: String) {
         text = text,
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+        modifier = Modifier
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
+            .semantics { heading() },
     )
 }
 

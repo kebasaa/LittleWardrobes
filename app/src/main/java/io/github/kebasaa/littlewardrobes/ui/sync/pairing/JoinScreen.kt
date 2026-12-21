@@ -2,7 +2,7 @@ package io.github.kebasaa.littlewardrobes.ui.sync.pairing
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,7 +53,11 @@ fun JoinScreen(onBack: () -> Unit, viewModel: JoinViewModel = viewModel(factory 
                 is JoinState.Confirming -> {
                     Text(stringResource(R.string.sync_join_confirm_title), style = MaterialTheme.typography.titleLarge)
                     Message(stringResource(R.string.sync_join_confirm_text))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Below each other if the text is large.
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         OutlinedButton(onClick = viewModel::scanAgain, modifier = Modifier.heightIn(min = 48.dp)) {
                             Text(stringResource(R.string.sync_cancel))
                         }

@@ -28,7 +28,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -112,7 +116,9 @@ fun SyncStatusSection(
             text = stringResource(R.string.sync_status_title),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+            modifier = Modifier
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
+                .semantics { heading() },
         )
         shown.peers.forEach { PeerStatusRow(it) }
         if (shown.toReview > 0) {
@@ -167,6 +173,8 @@ fun SyncStatusSection(
                             },
                         ),
                         style = MaterialTheme.typography.bodyMedium,
+                        // Read out when a sync has ended.
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
                 Text(
@@ -211,6 +219,8 @@ private fun PeerStatusRow(status: PeerStatus) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
+            // The phone and how its sync stands are read out together.
+            .semantics(mergeDescendants = true) {}
             .padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
         Text(status.device.name, style = MaterialTheme.typography.bodyLarge)
