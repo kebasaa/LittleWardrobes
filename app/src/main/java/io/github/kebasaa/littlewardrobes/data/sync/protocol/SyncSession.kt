@@ -33,8 +33,8 @@ enum class SyncStep {
 }
 
 /**
- * How far a sync is: [done] of [total] in [step]; [total] is null where it is not known beforehand (the changes:
- * only the other phone knows how many it has).
+ * How far a sync is: [done] of [total] in [step]. The changes are counted in entries of the sending phone's log,
+ * whose number comes with each part; [total] is null until it is known, or if there is nothing.
  */
 data class SyncProgress(val step: SyncStep, val done: Int, val total: Int? = null)
 
@@ -131,17 +131,20 @@ class SyncSession(
     /** Takes all changes and missing files of the other phone, then says [endWith]. */
     private suspend fun take(endWith: SyncMessage) {
         var after = data.readUpTo(peer)
-        var rows = 0
-        onProgress(SyncProgress(SyncStep.CHANGES, rows))
+        var total: Int? = null
+        onProgress(SyncProgress(SyncStep.CHANGES, 0))
         do {
             send(SyncMessage.Pull(after, batchSize))
-            val answer = receive()
-            val batch = (answer as? SyncMessage.Changes)?.batch ?: throw unexpected(answer)
+            val message = receive()
+            val answer = message as? SyncMessage.Changes ?: throw unexpected(message)
+            val batch = answer.batch
             data.take(peer, batch)
             received += batch.rows.size
-            rows += batch.rows.size
             after = batch.lastSeq
-            onProgress(SyncProgress(SyncStep.CHANGES, rows))
+            // Counted in entries of the other phone's log, as the parts are.
+            val all = total ?: answer.entriesBefore.also { total = it }
+            val done = (all - answer.entriesAfter).coerceIn(0, all)
+            onProgress(SyncProgress(SyncStep.CHANGES, done, all.takeIf { it > 0 }))
         } while (!batch.isLast)
         data.finish()
         val missing = data.missingMedia()
@@ -155,6 +158,7 @@ class SyncSession(
 
     /** Gives the other phone what it asks for, until it says [until]. */
     private suspend fun give(until: SyncMessage) {
+        var total: Int? = null
         var sent = 0
         onProgress(SyncProgress(SyncStep.SENDING, sent))
         while (true) {
@@ -162,17 +166,17 @@ class SyncSession(
             when (val asked = receive()) {
                 is SyncMessage.Pull -> {
                     val batch = changesFitting(asked.after, asked.limit)
-                    send(SyncMessage.Changes(batch))
-                    sent += batch.rows.size
+                    val before = data.entriesAfter(asked.after)
+                    val left = if (batch.isLast) 0 else data.entriesAfter(batch.lastSeq)
+                    send(SyncMessage.Changes(batch, entriesBefore = before, entriesAfter = left))
+                    val all = total ?: before.also { total = it }
+                    sent = (all - left).coerceIn(0, all)
                 }
-                is SyncMessage.MediaRequest -> {
-                    sendFile(asked.sha256, data.fileToSend(asked.sha256))
-                    sent++
-                }
+                is SyncMessage.MediaRequest -> sendFile(asked.sha256, data.fileToSend(asked.sha256))
                 until -> return
                 else -> throw unexpected(asked)
             }
-            onProgress(SyncProgress(SyncStep.SENDING, sent))
+            onProgress(SyncProgress(SyncStep.SENDING, sent, total?.takeIf { it > 0 }))
         }
     }
 

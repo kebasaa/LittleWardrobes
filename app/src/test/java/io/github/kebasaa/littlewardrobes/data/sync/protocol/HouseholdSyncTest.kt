@@ -177,10 +177,15 @@ class HouseholdSyncTest {
         }
 
         val shown = steps.toList()
-        assertTrue(shown.toString(), shown.any { it.step == SyncStep.CHANGES && it.done > 0 && it.total == null })
+        // The changes with their total from the first part on, then the files, then what goes back.
+        val changes = shown.filter { it.step == SyncStep.CHANGES }.drop(1)
+        assertTrue(shown.toString(), changes.isNotEmpty() && changes.all { it.total != null && it.done <= it.total!! })
+        assertEquals(changes.last().total, changes.last().done)
         val media = shown.filter { it.step == SyncStep.MEDIA }
         assertEquals((0..2).map { SyncProgress(SyncStep.MEDIA, it, 2) }, media)
-        assertTrue(shown.toString(), shown.last().step == SyncStep.SENDING)
+        val last = shown.last()
+        assertEquals(SyncStep.SENDING, last.step)
+        assertEquals(last.total ?: 0, last.done)
     }
 
     @Test

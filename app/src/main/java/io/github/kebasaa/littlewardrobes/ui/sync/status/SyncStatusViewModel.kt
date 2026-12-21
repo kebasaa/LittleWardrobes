@@ -62,7 +62,8 @@ data class SyncStatusUi(
 /** What the top bar shows. */
 sealed interface SyncIndicatorState {
     data object Idle : SyncIndicatorState
-    data object Running : SyncIndicatorState
+    /** [fraction] of the sync done, where it is known. */
+    data class Running(val fraction: Float? = null) : SyncIndicatorState
 
     /** Something to review, or a problem that does not go away by itself. */
     data class Attention(val toReview: Int) : SyncIndicatorState
@@ -181,7 +182,11 @@ class SyncIndicatorViewModel internal constructor(source: SyncStatusSource) : Vi
         when {
             toReview > 0 || activity.problems.any { (id, problem) -> id in ids && problem in lastingProblems } ->
                 SyncIndicatorState.Attention(toReview)
-            activity.running.isNotEmpty() -> SyncIndicatorState.Running
+            activity.running.isNotEmpty() -> SyncIndicatorState.Running(
+                activity.progress.values.firstNotNullOfOrNull { progress ->
+                    progress.total?.let { total -> progress.done.toFloat() / total }
+                },
+            )
             else -> SyncIndicatorState.Idle
         }
     }

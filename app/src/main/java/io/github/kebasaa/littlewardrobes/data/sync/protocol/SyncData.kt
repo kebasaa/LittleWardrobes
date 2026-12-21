@@ -75,6 +75,13 @@ class SyncData(
     /** The changes for [peerId] after [after]: its own are left out. */
     suspend fun changesFor(peerId: String, after: Long, limit: Int): ChangeBatch = changes.read(after, peerId, limit)
 
+    /** How many entries this phone's log has after [seq]: what a sync that has read up to there still gets. */
+    suspend fun entriesAfter(seq: Long): Int = withContext(Dispatchers.IO) {
+        database.query("SELECT COUNT(*) FROM ChangeLog WHERE seq > ?", arrayOf<Any?>(seq)).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getInt(0) else 0
+        }
+    }
+
     /** Merges a part of the changes of [peerId] and notes how far its log has been read, both or neither. */
     suspend fun take(peerId: String, batch: ChangeBatch) {
         database.withTransaction {

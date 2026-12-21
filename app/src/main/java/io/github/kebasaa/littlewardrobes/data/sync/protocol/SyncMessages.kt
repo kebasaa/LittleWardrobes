@@ -39,9 +39,13 @@ sealed class SyncMessage {
     @SerialName("pull")
     data class Pull(val after: Long, val limit: Int) : SyncMessage()
 
+    /**
+     * A part of the changes. [entriesBefore] and [entriesAfter]: how many entries of the sender's log were left before
+     * and after this part, for a progress bar with a total.
+     */
     @Serializable
     @SerialName("changes")
-    data class Changes(val batch: ChangeBatch) : SyncMessage()
+    data class Changes(val batch: ChangeBatch, val entriesBefore: Int = 0, val entriesAfter: Int = 0) : SyncMessage()
 
     /** The file with this hash, as [MediaChunk]s. */
     @Serializable

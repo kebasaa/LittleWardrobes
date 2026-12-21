@@ -83,9 +83,13 @@
     <!-- %1$d: how many changes have come so far -->
     <string name="sync_progress_changes">Changes: %1$d received</string>
     <!-- %1$d of %2$d -->
+    <string name="sync_progress_changes_of">%1$d of %2$d changes received</string>
+    <!-- %1$d of %2$d -->
     <string name="sync_progress_media">%1$d of %2$d photos and videos</string>
     <!-- %1$d: how many changes and files have gone so far -->
     <string name="sync_progress_sending">Sending: %1$d</string>
+    <!-- %1$d of %2$d -->
+    <string name="sync_progress_sending_of">%1$d of %2$d changes sent</string>
     <string name="sync_daily_title">Sync once a day</string>
     <string name="sync_daily_text">On the home Wi-Fi, with the phones of the household that answer then. Each phone decides this for itself.</string>
     <string name="sync_problem_not_found">Not found on this Wi-Fi.</string>

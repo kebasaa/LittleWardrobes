@@ -1,13 +1,16 @@
 package io.github.kebasaa.littlewardrobes.ui.sync.status
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -73,7 +76,7 @@ fun SyncIndicator(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val (icon, description) = when (val shown = state) {
         SyncIndicatorState.Idle -> return
-        SyncIndicatorState.Running -> R.drawable.ic_sync to stringResource(R.string.sync_indicator_running)
+        is SyncIndicatorState.Running -> R.drawable.ic_sync to stringResource(R.string.sync_indicator_running)
         is SyncIndicatorState.Attention -> R.drawable.ic_sync_problem to if (shown.toReview > 0) {
             pluralStringResource(R.plurals.sync_review_count, shown.toReview, shown.toReview)
         } else {
@@ -81,7 +84,17 @@ fun SyncIndicator(
         }
     }
     IconButton(onClick = onClick) {
-        Icon(painter = painterResource(icon), contentDescription = description)
+        Box(contentAlignment = Alignment.Center) {
+            val fraction = (state as? SyncIndicatorState.Running)?.fraction
+            if (fraction != null) {
+                CircularProgressIndicator(
+                    progress = { fraction },
+                    modifier = Modifier.size(36.dp),
+                    strokeWidth = 2.dp,
+                )
+            }
+            Icon(painter = painterResource(icon), contentDescription = description)
+        }
     }
 }
 
@@ -232,12 +245,23 @@ private fun PeerStatusRow(status: PeerStatus) {
     }
 }
 
-/** "Changes: 120 received", "12 of 40 photos and videos", "Sending: 30". */
+/** "120 of 300 changes received", "12 of 40 photos and videos", "30 of 80 changes sent". */
 @Composable
-private fun progressText(progress: SyncProgress): String = when (progress.step) {
-    SyncStep.CHANGES -> stringResource(R.string.sync_progress_changes, progress.done)
-    SyncStep.MEDIA -> stringResource(R.string.sync_progress_media, progress.done, progress.total ?: progress.done)
-    SyncStep.SENDING -> stringResource(R.string.sync_progress_sending, progress.done)
+private fun progressText(progress: SyncProgress): String {
+    val total = progress.total
+    return when (progress.step) {
+        SyncStep.CHANGES -> if (total == null) {
+            stringResource(R.string.sync_progress_changes, progress.done)
+        } else {
+            stringResource(R.string.sync_progress_changes_of, progress.done, total)
+        }
+        SyncStep.MEDIA -> stringResource(R.string.sync_progress_media, progress.done, total ?: progress.done)
+        SyncStep.SENDING -> if (total == null) {
+            stringResource(R.string.sync_progress_sending, progress.done)
+        } else {
+            stringResource(R.string.sync_progress_sending_of, progress.done, total)
+        }
+    }
 }
 
 private fun problemText(problem: SyncProblem): Int = when (problem) {
