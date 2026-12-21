@@ -1,0 +1,7 @@
+First version.
+- Wardrobe and everyday essentials for each child, by size and season, with an illustrated catalogue
+- Growth charts (WHO), size estimates and reminders
+- Milestones, pregnancy and one childhood timeline with photos and videos
+- Copy and move clothes between children
+- Sync between the household's phones over Wi-Fi
+- Export and import of everything

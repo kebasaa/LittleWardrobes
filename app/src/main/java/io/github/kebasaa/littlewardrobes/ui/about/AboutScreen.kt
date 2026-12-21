@@ -28,7 +28,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.time.format.FormatStyle
 
-/** Version, release date, licence and the privacy promise (work_plan.md GEN-07). */
+/** Version, release date, licence, the privacy promise (work_plan.md GEN-07) and the sources of the reference data. */
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     SecondaryScreenScaffold(title = stringResource(R.string.about_title), onBack = onBack) { padding ->
@@ -63,6 +63,8 @@ fun AboutScreen(onBack: () -> Unit) {
             )
             AboutParagraph(R.string.about_privacy_title, R.string.about_privacy)
             AboutParagraph(R.string.about_license_title, R.string.about_license)
+            AboutParagraph(R.string.about_sources_title, R.string.about_sources_intro)
+            Sources()
             AboutParagraph(R.string.about_credits_title, R.string.about_credits)
         }
     }
@@ -78,6 +80,24 @@ private fun AboutParagraph(@StringRes title: Int, @StringRes body: Int) {
             modifier = Modifier.semantics { heading() },
         )
         Text(text = stringResource(body), style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/**
+ * The credits and notices of the reference data (work_plan.md B5, B6, B11), one paragraph each. The milestone
+ * sources use the same strings as the milestone screens, so the wording their terms ask for is in one place.
+ */
+@Composable
+private fun Sources() {
+    val sources = listOf(
+        R.string.about_source_who_growth,
+        R.string.about_source_who_fetal,
+        R.string.milestone_source_note_who_mgrs_2006,
+        R.string.milestone_source_note_cdc_ltsae_2022,
+        R.string.milestone_source_note_ertem_2018,
+    )
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        sources.forEach { Text(text = stringResource(it), style = MaterialTheme.typography.bodyMedium) }
     }
 }
 

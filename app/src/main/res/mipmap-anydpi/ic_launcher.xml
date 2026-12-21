@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Adaptive launcher icon (minSdk 26, so no legacy PNG icon is needed). The foreground is the
      illustration cut out of img/logo.png, inside the 66 dp safe zone; the background is the
-     logo's cream. A monochrome layer for themed icons follows in WP-10.2. -->
+     logo's cream. The monochrome layer is for themed icons (Android 13+): the same drawing without
+     the cream card and the pale hill, as an alpha mask that the launcher tints. It was made from the
+     foreground's ink (darkness and colour), so it lines up with it exactly. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
 </adaptive-icon>

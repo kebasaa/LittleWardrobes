@@ -13,8 +13,8 @@ Little Wardrobes is an Android app for parents. It keeps track of the clothes an
 - **Sizes that keep up.** Record height and weight, and the app estimates when your child will move up a size and what you are still missing for it.
 - **Hand-me-downs made easy.** Copy or move a whole size, a season, a category or single items from one child to another, and get a suggestion when a younger sibling is ready for them.
 - **The pregnancy.** Keep ultrasound images and the information from the check-ups together, week by week, and get the baby's wardrobe ready before the birth. Afterwards the pregnancy becomes the first chapter of your child's timeline.
-- **Growth charts.** Height and weight plotted against the WHO child growth standards, with percentile curves and a photo for each measurement if you like. Before the birth, the values of the ultrasounds are drawn over the WHO fetal growth charts.
-- **Milestones.** First smile, first steps, first words and many more, across motor, speech and language, social and cognitive development. See typical age ranges from recognised references, shown as a range of normal variation rather than a deadline.
+- **Growth charts.** Height and weight plotted against the WHO child growth standards (up to 5 years) and the WHO growth reference (up to 19 years), with percentile curves and a photo for each measurement if you like. Before the birth, the values of the ultrasounds are drawn over the WHO fetal growth charts.
+- **Milestones.** First smile, first steps, first words and many more, across motor, speech and language, social and cognitive development. For six motor milestones (sitting without support, standing with and without help, crawling, walking with help and alone) the app shows the WHO's window of normal variation. For the others published references give no range, so the app says at most that most children do it by about a certain age, or by when half of the children did. These are never deadlines.
 - **One childhood timeline.** The pregnancy, measurements, milestones, size changes, special events, photos and videos in one chronological story. Add a photo of each child at regular intervals (with an optional reminder) and flip through them to watch them grow.
 - **Shared between parents, at home.** Pair your phones once by scanning a QR code. From then on they sync directly with each other over your home Wi-Fi when you tap "Sync now" (or once a day, if you choose), encrypted, including photos and videos. Changes made at the same time are merged, and nothing is lost silently.
 - **Your data stays yours.** Export everything, for one child or the whole family, as a documented ZIP: CSV and JSON files, a SQLite database and your original photos and videos. Import it again on a new phone, or to get back a child's profile that you deleted by mistake: the import adds what is missing and keeps what you changed since.
@@ -26,7 +26,7 @@ Little Wardrobes is an Android app for parents. It keeps track of the clothes an
 - Backup to your Google account is optional and off by default. If you turn it on in the app's settings, it includes your records and settings, but not your photos and videos.
 - An export is a file that you save where you choose. It is not encrypted, so that other programs can read it: keep it in a safe place.
 - No analytics, advertising, tracking or crash reporting.
-- Sync happens only between your own paired devices on the same local network, encrypted end to end.
+- Sync happens only between your own paired devices on the same local network, encrypted end to end. It starts only when you tap "Sync now", right after pairing two phones, or once a day if you turn that on.
 - The QR code is used only to pair devices; it never carries your data.
 
 ## A note on health information
@@ -35,7 +35,7 @@ Growth percentiles and milestone comparisons are for information only, and pregn
 
 ## Project status
 
-Little Wardrobes is **in early development** and not usable yet. The full product specification, technical design and build roadmap are in [work_plan.md](work_plan.md).
+Little Wardrobes is **being prepared for its first version, 0.1**, and has not been released yet. The full product specification, technical design and build roadmap are in [work_plan.md](work_plan.md).
 
 Built with: Kotlin, Jetpack Compose, Room (SQLite), Android 8.0 or newer.
 
@@ -43,10 +43,70 @@ Built with: Kotlin, Jetpack Compose, Room (SQLite), Android 8.0 or newer.
 
 The app is built only by GitHub Actions, never on a local PC, and only when a release is published or a build is started by hand. No release is out yet; the first will be version 0.1.
 
-- every published [release](../../releases) has the APK attached under **Assets**;
-- a build started by hand (**Actions** → **Android app** → **Run workflow**) offers a debug APK on its page under **Artifacts**.
+- **Releases.** Every published [release](../../releases) has the APK attached under **Assets** (`LittleWardrobes-<version>-release.apk`). This is the one to use.
+- **Test builds.** A build started by hand (**Actions** → **Android app** → **Run workflow**) offers a debug APK (`LittleWardrobes-<version>-debug.apk`) on the run's page under **Artifacts**. You need to be signed in to GitHub to download it. The debug app is called the same but is a separate app (`io.github.kebasaa.littlewardrobes.debug`): it installs next to the release, with its own data.
 
-Installation and release-signing instructions will follow here with the first build.
+To install an APK, open it on the phone and allow your browser or file manager to install apps when Android asks. A newer release installs over an older one and keeps all your data, as long as both were signed with the same key. Android 8.0 or newer is needed.
+
+## Release signing
+
+Releases are signed in GitHub Actions with a key kept in the repository's secrets; nothing secret is in the repository. Debug builds use `app/debug.keystore`, which is committed on purpose: it has Android's public debug values (password `android`, alias `androiddebugkey`), so each debug APK installs over the last one.
+
+To set up the release key once:
+
+1. Create a keystore with `keytool` (it comes with every JDK). Use the same password for the store and the key when it asks:
+
+   ```sh
+   keytool -genkeypair -v -keystore littlewardrobes-release.jks -alias littlewardrobes -keyalg RSA -keysize 4096 -validity 10000
+   ```
+
+2. Encode it as Base64 on one line:
+
+   ```sh
+   base64 -w0 littlewardrobes-release.jks > keystore.b64                # Linux
+   base64 -i littlewardrobes-release.jks -o keystore.b64                # macOS
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\littlewardrobes-release.jks")) | Set-Content -NoNewline keystore.b64   # Windows PowerShell
+   ```
+
+3. Add four repository secrets (**Settings** → **Secrets and variables** → **Actions** → **New repository secret**, or `gh secret set <NAME>`):
+
+   | Secret | Value |
+   |---|---|
+   | `SIGNING_KEYSTORE_B64` | the content of `keystore.b64` |
+   | `SIGNING_STORE_PASSWORD` | the keystore password |
+   | `SIGNING_KEY_ALIAS` | the alias, `littlewardrobes` above |
+   | `SIGNING_KEY_PASSWORD` | the key password (the same as the keystore password) |
+
+4. Delete `keystore.b64`, and keep `littlewardrobes-release.jks` and its password safe, outside the repository (`*.jks` files are ignored by git). Every later release must be signed with this same key: without it, a new version cannot be installed over the old one, and users would have to uninstall it and lose their data unless they exported it first.
+
+Without these secrets a release is still built, but its APK is not signed: the workflow warns and attaches the debug APK instead.
+
+## Permissions
+
+| Permission | Why |
+|---|---|
+| `INTERNET` | Only for the encrypted connections between your household's phones during a sync. The app connects only to addresses on the local network and never to a server. |
+| `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE` | To find the household's phones on the Wi-Fi and to be found by them (Android's network service discovery, multicast DNS), only while a sync is possible: the app is open on a phone that has been paired, or a sync is running. |
+| `CAMERA` | To scan the QR code when pairing two phones, and so that the camera can take photos and videos for the app. Asked only when the camera is about to open; the app works without it. |
+| `POST_NOTIFICATIONS` | For the reminders you turn on (the next clothing size, the photo of the month) and for the progress and problems of a sync. On Android 13 and newer the app asks for it only when you turn on a reminder. |
+| `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `FOREGROUND_SERVICE` | Added by Android's WorkManager library, which runs the reminders and the daily sync at the right time, also after the phone restarts. |
+| `<app>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added by the AndroidX Core library. It is private to the app and keeps other apps from sending it internal messages. |
+
+The app asks for no storage or photo permission: photos and videos are chosen with Android's photo picker, and exports and imports go through Android's file dialog, to the place you choose.
+
+## Sources of the growth and milestone data
+
+The reference data comes from the publications below. Names, descriptions and texts in the app are our own, and none of these organisations or authors has endorsed this app. The full details, licence decisions and checks are in the `SOURCES.md` files under [`app/src/main/assets/reference/`](app/src/main/assets/reference).
+
+- **Growth of children.** WHO Child Growth Standards (birth to 5 years) and WHO growth reference (5 to 19 years), taken unchanged from the WHO's R packages [anthro](https://github.com/WorldHealthOrganization/anthro) and [anthroplus](https://github.com/WorldHealthOrganization/anthroplus), © World Health Organization, GNU General Public License version 3.
+  - WHO Multicentre Growth Reference Study Group (2006). *WHO Child Growth Standards: Length/height-for-age, weight-for-age, weight-for-length, weight-for-height and body mass index-for-age: Methods and development.* Geneva: World Health Organization.
+  - de Onis M, Onyango AW, Borghi E, Siyam A, Nishida C, Siekmann J (2007). Development of a WHO growth reference for school-aged children and adolescents. *Bulletin of the World Health Organization* 85:660–667.
+- **Growth before birth.** Kiserud T, Piaggio G, Carroli G, et al. (2017). The World Health Organization Fetal Growth Charts: A Multinational Longitudinal Study of Ultrasound Biometric Measurements and Estimated Fetal Weight. *PLoS Medicine* 14(1): e1002220. <https://doi.org/10.1371/journal.pmed.1002220>. Licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); five of its tables were put into one file, no number was changed. The pregnancy's values are drawn over these curves but never assessed.
+- **Milestones: windows of normal variation** for six motor milestones (sitting without support, standing with assistance, hands-and-knees crawling, walking with assistance, standing alone, walking alone), the 1st to 99th percentile of 816 children in five countries. WHO Multicentre Growth Reference Study Group (2006). WHO Motor Development Study: Windows of achievement for six gross motor development milestones. *Acta Paediatrica Supplement* 450:86–95. Only the ages are used; no text, table or figure.
+- **Milestones: "most children by about …"**, the age of the checklist by which at least 75 % of children do it. Milestone checklists of "Learn the Signs. Act Early.", developed by the US Centers for Disease Control and Prevention (CDC) and available free of charge at [cdc.gov/act-early](https://www.cdc.gov/act-early/milestones/index.html). Using this material does not mean that the CDC, the US Department of Health and Human Services or the US Government endorses this app. The checklists are not standards and not meant for diagnosis.
+- **Milestones: "half of the children by about …"** (median ages) for 19 milestones. Ertem IO, Krishnamurthy V, Mulaudzi MC, et al. (2018). Similarities and differences in child development from birth to age 3 years by sex and across four countries: a cross-sectional, observational study. *Lancet Global Health* 6(3): e279–e291. <https://doi.org/10.1016/S2214-109X(18)30003-2>. © The Authors, licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the app shows a selection of the medians for all children.
+
+Other credits: icons are [Material Symbols](https://github.com/google/material-design-icons) by Google (Apache License 2.0). The app is built with Kotlin, Android Jetpack (AndroidX), Coil, Vico, Media3 and ZXing, all under the Apache License 2.0.
 
 ## Licence
 

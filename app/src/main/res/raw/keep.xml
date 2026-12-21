@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Resources found by name, from the keys in assets/reference. The resource shrinker of the release
-     build cannot see that and would remove them. -->
+     build cannot see that and would remove them. Every Resources.getIdentifier of the app is covered
+     (checked in WP-10.2):
+     - catalogue_*: reference/CatalogueNames.kt, the names of categories, items and sizes and their
+       other names (strings_catalogue.xml);
+     - milestone_*: reference/milestones/MilestoneNames.kt, the names, descriptions and sources of the
+       milestones (strings_milestone_catalogue.xml);
+     - ill_*: ui/inventory/components/ItemIllustration.kt, the drawings named in
+       assets/reference/inventory (all of them start with ill_, as does the fallback ill_custom).
+     A new lookup by name needs its prefix here. This file is not packaged into the app. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
     tools:keep="@string/catalogue_*,@string/milestone_*,@drawable/ill_*" />

@@ -1,0 +1,30 @@
+Little Wardrobes keeps track of the clothes and everyday essentials you have for each child and what you still need, which sizes fit now and which come next, and how each child grows and develops. Your data stays on your own phones: no account, no server, no tracking.
+
+<b>What it does</b>
+<ul>
+<li><b>A wardrobe for each child.</b> Clothes by size and season, with a count of what you have and what you want: "4/6" means two to go. Pick from an illustrated catalogue of children's clothing, or add, rename and annotate your own items and categories. Sizes in EU/Swiss lengths or by age.</li>
+<li><b>Everyday essentials.</b> The same simple lists for bath time, sleep, play, feeding, outings and care.</li>
+<li><b>Sizes that keep up.</b> Record height and weight, and the app estimates when your child will move up a size and what you are still missing for it, with an optional reminder.</li>
+<li><b>Hand-me-downs.</b> Copy or move a whole size, a season, a category or single items from one child to another, with a suggestion when a younger sibling is ready for them.</li>
+<li><b>The pregnancy.</b> Ultrasound images and the information from the check-ups, week by week, and a wardrobe ready before the birth. Afterwards the pregnancy becomes the first chapter of your child's timeline.</li>
+<li><b>Growth charts.</b> Height and weight against the WHO child growth standards and growth reference, with percentile curves. Before the birth, the ultrasound values are drawn over the WHO fetal growth charts, without any assessment.</li>
+<li><b>Milestones.</b> First smile, first steps, first words and many more. For six motor milestones the app shows the WHO's window of normal variation; for others, at most the age by which most children do it. Never a deadline.</li>
+<li><b>One childhood timeline.</b> Pregnancy, measurements, milestones, size changes, events, photos and videos in one story, and a photo of each child at regular intervals to watch them grow.</li>
+<li><b>Shared between parents, at home.</b> Pair your phones once with a QR code. They then sync directly over your home Wi-Fi when you tap "Sync now", or once a day if you choose, encrypted, photos and videos included. Changes made at the same time are merged, and nothing is lost silently.</li>
+<li><b>Your data stays yours.</b> Export everything, for one child or the whole family, as a documented ZIP with CSV and JSON files, a SQLite database and your original photos and videos, and import it again on a new phone.</li>
+</ul>
+
+<b>Privacy</b>
+<ul>
+<li>Everything is stored on your devices. No account, no server, no internet connection needed.</li>
+<li>No analytics, advertising, tracking or crash reporting.</li>
+<li>Sync happens only between your own paired devices on the same local network.</li>
+<li>Backup to your Google account is optional and off by default; it never includes your photos and videos.</li>
+</ul>
+
+<b>Health information</b>
+Growth percentiles and milestone ages are for information only. Little Wardrobes is not a medical device and does not give diagnoses; talk to your doctor, midwife or paediatrician if you have concerns.
+
+The growth and milestone data come from the World Health Organization (WHO), the US Centers for Disease Control and Prevention (CDC) and Ertem et al. (2018); the app lists the sources under About. None of them has endorsed this app.
+
+Little Wardrobes is free software under the GNU General Public License v3.0.
