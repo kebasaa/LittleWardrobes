@@ -19,6 +19,7 @@ import io.github.kebasaa.littlewardrobes.data.db.MilestoneDefinitionEntity
 import io.github.kebasaa.littlewardrobes.data.db.MilestoneDomain
 import io.github.kebasaa.littlewardrobes.data.db.MilestoneRecordEntity
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntryKind
+import io.github.kebasaa.littlewardrobes.data.db.ShoeSizeRecordEntity
 import io.github.kebasaa.littlewardrobes.data.db.SizeOverrideEntity
 import io.github.kebasaa.littlewardrobes.data.db.Tables
 import io.github.kebasaa.littlewardrobes.data.db.TimelineEventEntity
@@ -177,6 +178,7 @@ private suspend fun SyncPhone.fill(child: String) {
     writer.remove(tables.measurements, "removed-$child")
     writer.add(tables.clothingSizeRecords, ClothingSizeRecordEntity("size-$child", child, SyncPhone.day, "eu68"))
     writer.add(tables.sizeOverrides, SizeOverrideEntity("override-$child", child, "eu68", SyncPhone.day))
+    writer.add(tables.shoeSizeRecords, ShoeSizeRecordEntity("shoes-$child", child, SyncPhone.day, "shoe_eu20"))
     writer.add(
         tables.milestoneDefinitions,
         MilestoneDefinitionEntity("definition-$child", MilestoneDomain.SOCIAL, name = "Waves"),

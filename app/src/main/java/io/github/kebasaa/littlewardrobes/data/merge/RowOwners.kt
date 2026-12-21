@@ -37,6 +37,7 @@ internal class RowOwners(
         Tables.MEASUREMENT,
         Tables.CLOTHING_SIZE_RECORD,
         Tables.SIZE_OVERRIDE,
+        Tables.SHOE_SIZE_RECORD,
         Tables.MILESTONE_RECORD,
         Tables.TIMELINE_EVENT,
         -> ownersOfChild(row.text("childId"))

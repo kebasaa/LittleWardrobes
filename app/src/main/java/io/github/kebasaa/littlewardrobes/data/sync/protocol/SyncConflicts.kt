@@ -165,6 +165,7 @@ class SyncConflicts(
             Tables.MEASUREMENT -> action.on(tables.measurements)
             Tables.CLOTHING_SIZE_RECORD -> action.on(tables.clothingSizeRecords)
             Tables.SIZE_OVERRIDE -> action.on(tables.sizeOverrides)
+            Tables.SHOE_SIZE_RECORD -> action.on(tables.shoeSizeRecords)
             Tables.MILESTONE_DEFINITION -> action.on(tables.milestoneDefinitions)
             Tables.MILESTONE_RECORD -> action.on(tables.milestoneRecords)
             Tables.TIMELINE_EVENT -> action.on(tables.timelineEvents)

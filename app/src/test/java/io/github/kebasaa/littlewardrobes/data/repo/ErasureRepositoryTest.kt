@@ -15,6 +15,7 @@ import io.github.kebasaa.littlewardrobes.data.db.MilestoneRecordEntity
 import io.github.kebasaa.littlewardrobes.data.db.PhotoReminderEntity
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntryKind
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
+import io.github.kebasaa.littlewardrobes.data.db.ShoeSizeRecordEntity
 import io.github.kebasaa.littlewardrobes.data.db.SizeOverrideEntity
 import io.github.kebasaa.littlewardrobes.data.db.SyncConflictEntity
 import io.github.kebasaa.littlewardrobes.data.db.Tables
@@ -99,6 +100,7 @@ class ErasureRepositoryTest {
             writer.add(measurements, MeasurementEntity(id("measurement"), childId, day, heightCm = 60.0))
             writer.add(clothingSizeRecords, ClothingSizeRecordEntity(id("size"), childId, day, "eu68"))
             writer.add(sizeOverrides, SizeOverrideEntity(id("override"), childId, "eu68", day))
+            writer.add(shoeSizeRecords, ShoeSizeRecordEntity(id("shoes"), childId, day, "shoe_eu20"))
             writer.add(
                 milestoneRecords,
                 MilestoneRecordEntity(id("milestone"), childId, MilestoneRecordEntity.builtInKey("gross.walk_alone")),
@@ -116,6 +118,7 @@ class ErasureRepositoryTest {
                 Tables.MEASUREMENT to id("measurement"),
                 Tables.CLOTHING_SIZE_RECORD to id("size"),
                 Tables.SIZE_OVERRIDE to id("override"),
+                Tables.SHOE_SIZE_RECORD to id("shoes"),
                 Tables.MILESTONE_RECORD to id("milestone"),
                 Tables.TIMELINE_EVENT to id("event"),
                 Tables.MEDIA_LINK to id("link"),

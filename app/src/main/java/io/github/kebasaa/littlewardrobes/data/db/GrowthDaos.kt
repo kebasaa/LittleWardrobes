@@ -63,6 +63,25 @@ interface ClothingSizeRecordDao : SyncedDao<ClothingSizeRecordEntity> {
 }
 
 @Dao
+interface ShoeSizeRecordDao : SyncedDao<ShoeSizeRecordEntity> {
+    @Query("SELECT * FROM ShoeSizeRecord WHERE id = :id")
+    override suspend fun findById(id: String): ShoeSizeRecordEntity?
+
+    @Query("SELECT * FROM ShoeSizeRecord WHERE id = :id AND deletedAt IS NULL")
+    fun observeById(id: String): Flow<ShoeSizeRecordEntity?>
+
+    /** Newest first. */
+    @Query(
+        """
+        SELECT * FROM ShoeSizeRecord
+        WHERE childId = :childId AND deletedAt IS NULL
+        ORDER BY date DESC, createdAt DESC
+        """,
+    )
+    fun observeByChild(childId: String): Flow<List<ShoeSizeRecordEntity>>
+}
+
+@Dao
 interface SizeOverrideDao : SyncedDao<SizeOverrideEntity> {
     @Query("SELECT * FROM SizeOverride WHERE id = :id")
     override suspend fun findById(id: String): SizeOverrideEntity?

@@ -79,6 +79,7 @@ internal object ExportTables {
             Tables.MEASUREMENT to ofChildren,
             Tables.CLOTHING_SIZE_RECORD to ofChildren,
             Tables.SIZE_OVERRIDE to ofChildren,
+            Tables.SHOE_SIZE_RECORD to ofChildren,
             // The parents' own milestones are for all children. Only those that this child reached.
             Tables.MILESTONE_DEFINITION to
                 "('custom:' || id) IN (SELECT definitionKey FROM MilestoneRecord WHERE $ofChildren)",

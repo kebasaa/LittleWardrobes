@@ -19,6 +19,9 @@ enum class PregnancyEntryKind { CHECKUP, ULTRASOUND, TEST, OTHER }
 
 enum class TransferMode { COPY, MOVE }
 
+/** What a phone of the household may do (SYNC-15). A VIEWER receives everything and changes nothing. */
+enum class DeviceRole { FULL, VIEWER }
+
 enum class ClothingSizeSource { MANUAL, ACCEPTED_PREDICTION }
 
 /** The same values as in `assets/reference/milestones/catalogue.csv` (B6). */

@@ -164,7 +164,8 @@ class ImporterTest {
         old.fillHousehold()
         val older = unzip(old.export()).withDatabase { goBackToVersion1(it) }.packed { it.copy(schemaVersion = 1) }
         target.take(older)
-        assertEquals(old.rows(), phone.rows())
+        // Version 1 had no shoe sizes yet.
+        assertEquals(old.rows().filter { it.table != Tables.SHOE_SIZE_RECORD }.toSet(), phone.rows())
     }
 
     // Into an installation with records

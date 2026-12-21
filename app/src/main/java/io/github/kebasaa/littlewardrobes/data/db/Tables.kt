@@ -18,6 +18,7 @@ object Tables {
     const val MEASUREMENT = "Measurement"
     const val CLOTHING_SIZE_RECORD = "ClothingSizeRecord"
     const val SIZE_OVERRIDE = "SizeOverride"
+    const val SHOE_SIZE_RECORD = "ShoeSizeRecord"
     const val MILESTONE_DEFINITION = "MilestoneDefinition"
     const val MILESTONE_RECORD = "MilestoneRecord"
     const val TIMELINE_EVENT = "TimelineEvent"

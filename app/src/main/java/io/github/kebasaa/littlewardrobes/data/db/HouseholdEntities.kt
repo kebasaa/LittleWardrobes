@@ -43,6 +43,13 @@ data class DeviceEntity(
     val pairedAt: Instant,
     /** When the trust was withdrawn, null while the phone is paired. */
     val revokedAt: Instant? = null,
+    /**
+     * What the phone may do (SYNC-15). Like [pairedAt] and [revokedAt] it is never taken from the phone itself; of
+     * two versions, the one with the later [roleSetAt] counts. Since version 4.
+     */
+    val role: DeviceRole = DeviceRole.FULL,
+    /** When a phone with full access set [role]. Null: never set, the phone was paired with full access. */
+    val roleSetAt: Instant? = null,
     @Embedded override val sync: SyncMeta = SyncMeta.Unsaved,
 ) : SyncedRow<DeviceEntity> {
     override fun withSync(sync: SyncMeta): DeviceEntity = copy(sync = sync)

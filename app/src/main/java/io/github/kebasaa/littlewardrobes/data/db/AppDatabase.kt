@@ -27,6 +27,7 @@ import androidx.room.TypeConverters
         MeasurementEntity::class,
         ClothingSizeRecordEntity::class,
         SizeOverrideEntity::class,
+        ShoeSizeRecordEntity::class,
         MilestoneDefinitionEntity::class,
         MilestoneRecordEntity::class,
         TimelineEventEntity::class,
@@ -37,7 +38,7 @@ import androidx.room.TypeConverters
         SyncConflictEntity::class,
         PhotoReminderEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 @TypeConverters(SyncConverters::class, TimeConverters::class)
@@ -55,6 +56,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun measurementDao(): MeasurementDao
     abstract fun clothingSizeRecordDao(): ClothingSizeRecordDao
     abstract fun sizeOverrideDao(): SizeOverrideDao
+    abstract fun shoeSizeRecordDao(): ShoeSizeRecordDao
     abstract fun milestoneDefinitionDao(): MilestoneDefinitionDao
     abstract fun milestoneRecordDao(): MilestoneRecordDao
     abstract fun timelineEventDao(): TimelineEventDao

@@ -39,6 +39,13 @@ data class ChildEntity(
     val babyIndex: Int? = null,
     val sortOrder: Int = 0,
     val archivedAt: Instant? = null,
+    /**
+     * The due date of a child without a pregnancy record, for the corrected age (GRO-07). The due date of a linked
+     * pregnancy counts first; this one is only used without it. Since version 4.
+     */
+    val dueDate: LocalDate? = null,
+    /** Whether the corrected age is used (GRO-07). Null: automatic, i.e. if the child was born early. Since version 4. */
+    val correctedAge: Boolean? = null,
     @Embedded override val sync: SyncMeta = SyncMeta.Unsaved,
 ) : SyncedRow<ChildEntity> {
     override fun withSync(sync: SyncMeta): ChildEntity = copy(sync = sync)

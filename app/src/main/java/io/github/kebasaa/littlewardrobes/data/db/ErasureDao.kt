@@ -30,6 +30,9 @@ interface ErasureDao {
     @Query("SELECT id FROM SizeOverride WHERE childId = :childId")
     suspend fun sizeOverrides(childId: String): List<String>
 
+    @Query("SELECT id FROM ShoeSizeRecord WHERE childId = :childId")
+    suspend fun shoeSizeRecords(childId: String): List<String>
+
     @Query("SELECT id FROM MilestoneRecord WHERE childId = :childId")
     suspend fun milestoneRecords(childId: String): List<String>
 

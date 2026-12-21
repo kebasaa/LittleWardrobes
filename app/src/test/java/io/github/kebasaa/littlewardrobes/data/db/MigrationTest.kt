@@ -5,8 +5,10 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,8 +40,26 @@ private fun SQLiteDatabase.dropColumn(table: String, column: String) {
     indexes.forEach { execSQL(it) }
 }
 
-/** Turns a database file into one of version 2, which had no `SyncPeer.lastSeq`. All other tables are the same. */
+/**
+ * Turns a database file into one of version 3, which had no due date or corrected age of a child, no role of a phone,
+ * no foot length and no shoe sizes.
+ */
+internal fun goBackToVersion3(path: String) {
+    SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+        db.dropColumn("Child", "`dueDate` TEXT")
+        db.dropColumn("Child", "`correctedAge` INTEGER")
+        db.dropColumn("Device", "`role` TEXT NOT NULL")
+        db.dropColumn("Device", "`roleSetAt` TEXT")
+        db.dropColumn("Measurement", "`footCm` REAL")
+        db.execSQL("DROP TABLE IF EXISTS `ShoeSizeRecord`")
+        db.execSQL("UPDATE room_master_table SET identity_hash = 'version 3'")
+        db.version = 3
+    }
+}
+
+/** Turns a database file into one of version 2, which had no `SyncPeer.lastSeq` either. */
 internal fun goBackToVersion2(path: String) {
+    goBackToVersion3(path)
     SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
         db.dropColumn("SyncPeer", "`lastSeq` INTEGER NOT NULL DEFAULT 0")
         db.execSQL("UPDATE room_master_table SET identity_hash = 'version 2'")
@@ -104,5 +124,50 @@ class MigrationTest {
             dao.save(known.copy(lastSeq = 42))
         }
         withDatabase { assertEquals(42L, it.syncPeerDao().findById("peer")?.lastSeq) }
+    }
+
+    @Test
+    fun version4KeepsEveryPhoneWithFullAccessAndAddsTheShoeSizes() {
+        val day = LocalDate.of(2026, 3, 1)
+        val child = ChildEntity("child", name = "Anna", birthDate = day)
+        val device = DeviceEntity("phone", "Pixel", "phone", pairedAt = Instant.EPOCH)
+        val measurement = MeasurementEntity("measurement", "child", day, heightCm = 50.5)
+        withDatabase { database ->
+            database.childDao().insert(child)
+            database.deviceDao().insert(device)
+            database.measurementDao().insert(measurement)
+        }
+        goBackToVersion3(context.getDatabasePath(FILE).path)
+
+        withDatabase { database ->
+            // The new columns are empty, and a phone that was paired before has full access.
+            assertEquals(child, database.childDao().findById("child"))
+            assertNull(database.childDao().findById("child")?.dueDate)
+            assertNull(database.childDao().findById("child")?.correctedAge)
+            assertEquals(DeviceRole.FULL, database.deviceDao().findById("phone")?.role)
+            assertNull(database.deviceDao().findById("phone")?.roleSetAt)
+            assertEquals(measurement, database.measurementDao().findById("measurement"))
+            assertNull(database.measurementDao().findById("measurement")?.footCm)
+
+            database.childDao().update(child.copy(dueDate = day.plusWeeks(6), correctedAge = false))
+            database.deviceDao().update(device.copy(role = DeviceRole.VIEWER, roleSetAt = Instant.EPOCH))
+            database.measurementDao().update(measurement.copy(footCm = 8.5))
+            database.shoeSizeRecordDao().insert(ShoeSizeRecordEntity("shoes", "child", day, "shoe_eu20", "note"))
+        }
+        withDatabase { database ->
+            assertEquals(day.plusWeeks(6), database.childDao().findById("child")?.dueDate)
+            assertEquals(false, database.childDao().findById("child")?.correctedAge)
+            assertEquals(DeviceRole.VIEWER, database.deviceDao().findById("phone")?.role)
+            assertEquals(Instant.EPOCH, database.deviceDao().findById("phone")?.roleSetAt)
+            assertEquals(8.5, database.measurementDao().findById("measurement")?.footCm)
+            assertEquals("shoe_eu20", database.shoeSizeRecordDao().findById("shoes")?.sizeKey)
+        }
+        SQLiteDatabase.openDatabase(context.getDatabasePath(FILE).path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            val index = db.rawQuery(
+                "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'ShoeSizeRecord'",
+                null,
+            ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getString(0)) } }
+            assertEquals(listOf("index_ShoeSizeRecord_childId_deletedAt_date"), index)
+        }
     }
 }

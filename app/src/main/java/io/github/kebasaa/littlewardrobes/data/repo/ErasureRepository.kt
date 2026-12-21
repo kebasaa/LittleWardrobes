@@ -73,6 +73,7 @@ class ErasureRepository(
         erasure.measurements(id).forEach { erase(tables.measurements, it, assetIds) }
         erasure.clothingSizeRecords(id).forEach { erase(tables.clothingSizeRecords, it, assetIds) }
         erasure.sizeOverrides(id).forEach { erase(tables.sizeOverrides, it, assetIds) }
+        erasure.shoeSizeRecords(id).forEach { erase(tables.shoeSizeRecords, it, assetIds) }
         erasure.milestoneRecords(id).forEach { erase(tables.milestoneRecords, it, assetIds) }
         erasure.timelineEvents(id).forEach { erase(tables.timelineEvents, it, assetIds) }
         erasure.deletePhotoReminder(id)

@@ -38,7 +38,18 @@ class AppDatabaseTest {
     @Test
     fun rowsAreReadBackAsWritten() = runTest {
         check(tables.households, HouseholdEntity("household-2", name = "Home"))
-        check(tables.devices, DeviceEntity("device", "Pixel", "ab12", pairedAt = moment, revokedAt = moment))
+        check(
+            tables.devices,
+            DeviceEntity(
+                "device",
+                "Pixel",
+                "ab12",
+                pairedAt = moment,
+                revokedAt = moment,
+                role = DeviceRole.VIEWER,
+                roleSetAt = moment,
+            ),
+        )
         check(
             tables.children,
             ChildEntity(
@@ -56,6 +67,8 @@ class AppDatabaseTest {
                 babyIndex = 1,
                 sortOrder = 2,
                 archivedAt = moment,
+                dueDate = day.plusWeeks(5),
+                correctedAge = false,
             ),
         )
         check(
@@ -137,12 +150,16 @@ class AppDatabaseTest {
             tables.inventoryTransfers,
             InventoryTransferEntity("transfer", "child", "other", TransferMode.MOVE, day, scope = "{}", lineCount = 7),
         )
-        check(tables.measurements, MeasurementEntity("measurement", "child", day, 68.5, 7.9, 43.5, note = "note"))
+        check(
+            tables.measurements,
+            MeasurementEntity("measurement", "child", day, 68.5, 7.9, 43.5, note = "note", footCm = 11.5),
+        )
         check(
             tables.clothingSizeRecords,
             ClothingSizeRecordEntity("size", "child", day, "eu68", ClothingSizeSource.ACCEPTED_PREDICTION),
         )
         check(tables.sizeOverrides, SizeOverrideEntity("override", "child", "eu74", validFrom = day, note = "note"))
+        check(tables.shoeSizeRecords, ShoeSizeRecordEntity("shoes", "child", day, "shoe_eu22", note = "note"))
         check(
             tables.milestoneDefinitions,
             MilestoneDefinitionEntity("definition", MilestoneDomain.SOCIAL, "First joke", "notes", archivedAt = moment),
@@ -175,7 +192,7 @@ class AppDatabaseTest {
         )
         // Nothing above was forgotten.
         assertEquals(tables.all.map { it.name }.toSet(), checked)
-        assertEquals(18, checked.size)
+        assertEquals(19, checked.size)
     }
 
     private val checked = mutableSetOf<String>()

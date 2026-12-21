@@ -22,6 +22,8 @@ class SyncedTables(db: AppDatabase) {
     val clothingSizeRecords =
         SyncedTable(Tables.CLOTHING_SIZE_RECORD, db.clothingSizeRecordDao(), ClothingSizeRecordEntity.serializer())
     val sizeOverrides = SyncedTable(Tables.SIZE_OVERRIDE, db.sizeOverrideDao(), SizeOverrideEntity.serializer())
+    val shoeSizeRecords =
+        SyncedTable(Tables.SHOE_SIZE_RECORD, db.shoeSizeRecordDao(), ShoeSizeRecordEntity.serializer())
     val milestoneDefinitions =
         SyncedTable(Tables.MILESTONE_DEFINITION, db.milestoneDefinitionDao(), MilestoneDefinitionEntity.serializer())
     val milestoneRecords =
@@ -46,6 +48,7 @@ class SyncedTables(db: AppDatabase) {
         measurements,
         clothingSizeRecords,
         sizeOverrides,
+        shoeSizeRecords,
         milestoneDefinitions,
         milestoneRecords,
         timelineEvents,
