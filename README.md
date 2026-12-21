@@ -35,13 +35,13 @@ Growth percentiles and milestone comparisons are for information only, and pregn
 
 ## Project status
 
-Little Wardrobes is **being prepared for its first version, 0.1**, and has not been released yet. The full product specification, technical design and build roadmap are in [work_plan.md](work_plan.md).
+Little Wardrobes is **being prepared for its first version, 0.9**, and has not been released yet. The full product specification, technical design and build roadmap are in [work_plan.md](work_plan.md).
 
 Built with: Kotlin, Jetpack Compose, Room (SQLite), Android 8.0 or newer.
 
 ## Getting the app
 
-The app is built only by GitHub Actions, never on a local PC, and only when a release is published or a build is started by hand. No release is out yet; the first will be version 0.1.
+The app is built only by GitHub Actions, never on a local PC, and only when a release is published or a build is started by hand. No release is out yet; the first will be version 0.9, and 1.0 follows once it has been tested.
 
 - **Releases.** Every published [release](../../releases) has the APK attached under **Assets** (`LittleWardrobes-<version>-release.apk`). This is the one to use.
 - **Test builds.** A build started by hand (**Actions** → **Android app** → **Run workflow**) offers a debug APK (`LittleWardrobes-<version>-debug.apk`) on the run's page under **Artifacts**. You need to be signed in to GitHub to download it. The debug app is called the same but is a separate app (`io.github.kebasaa.littlewardrobes.debug`): it installs next to the release, with its own data.

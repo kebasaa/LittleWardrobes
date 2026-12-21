@@ -23,7 +23,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1"
+        versionName = "0.9"
         buildConfigField("String", "RELEASE_DATE", "\"$releaseDate\"")
     }
 
