@@ -12,6 +12,13 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- Scanning the pairing code of another phone (work_plan.md B8 "Pairing"). Because it is declared, Android
+         also asks for it before the system camera takes a photo or video for the app; the app asks for it only
+         when the camera is about to open. Phones without a camera can still show a code. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
 
     <!-- allowBackup has to be on for the direct transfer to a new phone and for the optional
          Google backup. GoogleBackupAgent keeps the latter off until the user turns it on in
@@ -44,8 +51,8 @@
             </intent-filter>
         </activity>
         <!-- Lets the camera app write a photo or video into files/media/capture/, only that and only
-             while it is asked to (MediaStore.captureUri). No camera permission: the system camera
-             takes the picture. -->
+             while it is asked to (MediaStore.captureUri). The system camera takes the picture, once the
+             CAMERA permission above is granted. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

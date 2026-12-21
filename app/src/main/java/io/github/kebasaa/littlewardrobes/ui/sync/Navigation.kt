@@ -1,0 +1,34 @@
+package io.github.kebasaa.littlewardrobes.ui.sync
+
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import io.github.kebasaa.littlewardrobes.ui.navigation.HouseholdRoute
+import io.github.kebasaa.littlewardrobes.ui.sync.pairing.InviteScreen
+import io.github.kebasaa.littlewardrobes.ui.sync.pairing.JoinScreen
+import kotlinx.serialization.Serializable
+
+/** Showing a pairing code. */
+@Serializable
+data object InviteRoute
+
+/** Scanning the pairing code of another phone. */
+@Serializable
+data object JoinRoute
+
+/** "Household sync" in the overflow menu, and pairing. */
+fun NavGraphBuilder.householdGraph(navController: NavController) {
+    composable<HouseholdRoute> {
+        HouseholdScreen(
+            onBack = { navController.navigateUp() },
+            onInvite = { navController.navigate(InviteRoute) },
+            onJoin = { navController.navigate(JoinRoute) },
+        )
+    }
+    composable<InviteRoute> {
+        InviteScreen(onBack = { navController.navigateUp() })
+    }
+    composable<JoinRoute> {
+        JoinScreen(onBack = { navController.navigateUp() })
+    }
+}

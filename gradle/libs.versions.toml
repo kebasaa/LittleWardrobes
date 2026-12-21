@@ -31,6 +31,12 @@ vico = "2.3.6"
 # Media3 (videos): the newest stable one (1.12 is a release candidate). Needs kotlin-stdlib 2.2.10; its AARs:
 # minCompileSdk 36, minSdk 23. Only the player and its Compose surface, never the network modules.
 media3 = "1.11.1"
+# CameraX (scanning the pairing code): minCompileSdk 36, minSdk 23, kotlin-stdlib 2.1.20, Lifecycle 2.3 or
+# older. camera-view brings camera-video (with Media3 muxer 1.9.0) and AppCompat 1.1.0 along. Not camera-compose:
+# 1.7.0 needs Lifecycle 2.10.
+camera = "1.6.2"
+# ZXing core: makes and reads the QR codes. Java 8, no dependencies, no Google Play services.
+zxing = "3.5.4"
 # Runtime libraries must not need a newer kotlin-stdlib than the compiler (2.2.10):
 # kotlinx.serialization 1.10+ needs 2.3, coroutines 1.11 needs 2.2.20.
 kotlinxSerialization = "1.9.0"
@@ -67,6 +73,10 @@ coil-video = { module = "io.coil-kt.coil3:coil-video", version.ref = "coil" }
 vico-compose = { module = "com.patrykandpatrick.vico:compose", version.ref = "vico" }
 androidx-media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
 androidx-media3-ui-compose = { module = "androidx.media3:media3-ui-compose", version.ref = "media3" }
+androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camera" }
+androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camera" }
+androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "camera" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Household sync: the Household screen and pairing (WP-9.2). Its title is menu_household in strings.xml. -->
+<resources>
+    <!-- The name of a phone in the household's list when it has none of its own -->
+    <string name="sync_device_default_name">Android phone</string>
+
+    <!-- Household screen -->
+    <string name="sync_household_intro">The phones of your household keep the same records. They sync only with each other, over your home Wi-Fi: nothing goes to a server.</string>
+    <string name="sync_this_phone_title">This phone</string>
+    <string name="sync_this_phone_not_paired">Not paired with another phone yet.</string>
+    <string name="sync_rename_this_phone">Rename this phone</string>
+    <string name="sync_restored_notice">This phone was restored from a backup or moved from another phone, so it counts as a new phone. Pair it with the household again. Its earlier entry, %1$s, can be removed once that phone is no longer used.</string>
+    <string name="sync_paired_title">Paired phones</string>
+    <string name="sync_paired_none">No other phone yet. Show a code here and scan it with the other phone, or scan the code of a phone that is in the household already.</string>
+    <string name="sync_paired_since">Paired on %1$s</string>
+    <string name="sync_device_menu">Options for %1$s</string>
+    <string name="sync_rename">Rename</string>
+    <string name="sync_remove">Remove from the household</string>
+    <string name="sync_invite_button">Add a phone: show a code</string>
+    <string name="sync_join_button">Join a household: scan a code</string>
+
+    <!-- Renaming a phone -->
+    <string name="sync_rename_title">Name of the phone</string>
+    <string name="sync_rename_label">Name</string>
+    <string name="sync_save">Save</string>
+    <string name="sync_cancel">Cancel</string>
+
+    <!-- Removing a phone -->
+    <string name="sync_remove_title">Remove %1$s?</string>
+    <string name="sync_remove_text">It will no longer sync with the phones of the household. What it has added stays. To add it again, pair it again.</string>
+    <string name="sync_remove_confirm">Remove</string>
+
+    <!-- Showing a code -->
+    <string name="sync_invite_title">Add a phone</string>
+    <string name="sync_invite_starting">Preparing the code…</string>
+    <string name="sync_invite_instructions">On the other phone, open Little Wardrobes, then Household sync, \"Join a household: scan a code\", and point it at this code. Both phones have to be on the same Wi-Fi.</string>
+    <string name="sync_invite_qr_description">Pairing code for the other phone</string>
+    <!-- %1$s: minutes and seconds left, such as 4:59 -->
+    <string name="sync_invite_valid_for">Valid for %1$s</string>
+    <string name="sync_invite_private">Show this code only to phones of your household. It works once.</string>
+    <string name="sync_no_wifi">Connect this phone to your home Wi-Fi first. The other phone has to be on the same one.</string>
+    <string name="sync_invite_cannot_start">The code could not be prepared. Try again.</string>
+    <string name="sync_try_again">Try again</string>
+    <string name="sync_new_code">Show a new code</string>
+    <string name="sync_done">Done</string>
+
+    <!-- Scanning a code -->
+    <string name="sync_join_title">Join a household</string>
+    <string name="sync_join_instructions">On a phone that is in the household already, open Household sync and tap \"Add a phone: show a code\". Then point this camera at the code.</string>
+    <string name="sync_join_camera_description">Camera picture for scanning the code</string>
+    <string name="sync_join_other_code">This is not a code of Little Wardrobes.</string>
+    <string name="sync_join_no_camera">The camera of this phone cannot be used just now. Close other apps that use it, then try again.</string>
+    <string name="sync_join_confirm_title">Join this household?</string>
+    <string name="sync_join_confirm_text">This phone has records already. They stay, and the next sync shares them with the phones of the household. Nothing is deleted.</string>
+    <string name="sync_join_confirm">Join</string>
+    <string name="sync_joining">Pairing with the other phone…</string>
+    <string name="sync_scan_again">Scan again</string>
+
+    <!-- The end of a pairing, on either phone -->
+    <string name="sync_paired_with">Paired with %1$s. The phones now sync when they are on the same Wi-Fi.</string>
+    <string name="sync_problem_expired">The code has run out. Show a new one on the other phone.</string>
+    <string name="sync_problem_wrong_code">The code did not fit, so it was closed for safety. Show a new code and scan it again.</string>
+    <string name="sync_problem_unreachable">The other phone cannot be reached. Are both phones on the same Wi-Fi, and is the code still shown?</string>
+    <string name="sync_problem_version">The two phones have different versions of Little Wardrobes. Update the app on both.</string>
+    <string name="sync_problem_same_device">This code was shown by this phone itself. Scan it with the other phone.</string>
+    <string name="sync_problem_interrupted">The connection broke off. Check on the other phone whether the pairing finished; if not, try again.</string>
+    <string name="sync_problem_cancelled">The pairing was stopped.</string>
+
+    <!-- The camera permission, for scanning and for taking photos and videos -->
+    <string name="camera_permission_refused">The camera needs your permission. You can allow it in the settings of the phone.</string>
+    <string name="camera_permission_settings">Open the settings</string>
+    <string name="camera_permission_ask">Allow the camera</string>
+</resources>

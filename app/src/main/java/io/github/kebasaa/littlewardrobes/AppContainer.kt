@@ -38,6 +38,11 @@ import io.github.kebasaa.littlewardrobes.data.repo.base.LocalDevice
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
 import io.github.kebasaa.littlewardrobes.data.sync.discovery.HouseholdDiscovery
 import io.github.kebasaa.littlewardrobes.data.sync.identity.DeviceIdentity
+import io.github.kebasaa.littlewardrobes.data.sync.pairing.DeviceNames
+import io.github.kebasaa.littlewardrobes.data.sync.pairing.Pairing
+import io.github.kebasaa.littlewardrobes.data.sync.pairing.WifiAddresses
+import io.github.kebasaa.littlewardrobes.data.sync.peers.PeerRepository
+import io.github.kebasaa.littlewardrobes.data.sync.transport.TlsTransport
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
 import io.github.kebasaa.littlewardrobes.domain.pregnancy.FetalGrowthReference
 import io.github.kebasaa.littlewardrobes.domain.pregnancy.WeekCount
@@ -192,6 +197,22 @@ class AppContainer(context: Context) {
 
     /** Finding the household's phones on the Wi-Fi, and being found (WP-9.3); started and stopped by the sync. */
     val discovery: HouseholdDiscovery by lazy { HouseholdDiscovery.create(appContext, database, deviceIdentity) }
+
+    /** The phones of the household: who is paired, renaming, removing (WP-9.2). */
+    val peers: PeerRepository by lazy {
+        PeerRepository(database, tables, writer, DatabaseSyncStore(database, localDevice.clock), merge, localDevice::id)
+    }
+
+    /** Pairing another phone with a QR code. */
+    val pairing: Pairing by lazy {
+        Pairing(
+            transport = TlsTransport(deviceIdentity::key),
+            peers = peers,
+            deviceId = localDevice::id,
+            deviceName = { DeviceNames.of(appContext) },
+            lanAddresses = WifiAddresses(appContext),
+        )
+    }
 
     /** How the weeks of a pregnancy are counted (Settings > Pregnancies). */
     val weekCountStore: WeekCountStore by lazy { WeekCountStore.create(appContext) }

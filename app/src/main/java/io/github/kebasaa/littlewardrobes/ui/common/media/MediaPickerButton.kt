@@ -42,16 +42,15 @@ import io.github.kebasaa.littlewardrobes.data.db.MediaRole
 import io.github.kebasaa.littlewardrobes.domain.ids.uuidV7
 
 /**
- * "Add picture" or "Add report": a menu with the system camera and the gallery (Photo Picker),
- * neither of which needs a permission. The files are stored at once; [onAdded] gets them, to be
- * shown in the form and attached with `MediaStore.attach` when it is saved. What is never attached
- * is cleaned up later.
+ * "Add picture" or "Add report": a menu with the system camera and the gallery (Photo Picker). The
+ * gallery needs no permission; the camera needs `CAMERA`, which the app declares for scanning the pairing
+ * code, and Android then asks for it for the system camera too (`MediaStore.ACTION_IMAGE_CAPTURE`): it is
+ * asked for when the camera is chosen ([rememberCameraAccess]). The files are stored at once;
+ * [onAdded] gets them, to be shown in the form and attached with `MediaStore.attach` when it is saved.
+ * What is never attached is cleaned up later.
  *
  * Pass the same [role] to `MediaStore.attach`: photographed reports are never profile pictures
  * (CHD-08).
- *
- * If the manifest ever declares the `CAMERA` permission, the system camera works only once it is
- * granted (`MediaStore.ACTION_IMAGE_CAPTURE` of Android): ask for it here then.
  *
  * @param multiple whether several files can be chosen at once.
  * @param onImportingChange whether files are being added. [onAdded] has not got them until then, so
@@ -131,6 +130,22 @@ fun MediaPickerButton(
         camera.launch(store.captureUri(name))
     }
 
+    // Which camera opens once the permission is there. Saved, as the question can outlive the activity.
+    var pendingVideo by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val cameraAccess = rememberCameraAccess(
+        onGranted = {
+            val video = pendingVideo
+            pendingVideo = null
+            if (video != null) openCamera(video)
+        },
+    )
+
+    fun chooseCamera(video: Boolean) {
+        menuOpen = false
+        pendingVideo = video
+        cameraAccess.request()
+    }
+
     fun openGallery() = launchApp {
         val request = PickVisualMediaRequest(
             if (allowVideo) {
@@ -169,11 +184,11 @@ fun MediaPickerButton(
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 SourceItem(stringResource(R.string.media_take_photo), R.drawable.ic_media_camera) {
-                    openCamera(video = false)
+                    chooseCamera(video = false)
                 }
                 if (allowVideo) {
                     SourceItem(stringResource(R.string.media_record_video), R.drawable.ic_media_video) {
-                        openCamera(video = true)
+                        chooseCamera(video = true)
                     }
                 }
                 SourceItem(stringResource(R.string.media_choose), R.drawable.ic_media_gallery) { openGallery() }
@@ -184,6 +199,7 @@ fun MediaPickerButton(
             state.failed > 0 -> pluralStringResource(R.plurals.media_failed, state.failed, state.failed)
             else -> null
         }
+        if (cameraAccess.wasRefused) CameraRefusedHint()
         if (problem != null) {
             Text(
                 text = problem,
