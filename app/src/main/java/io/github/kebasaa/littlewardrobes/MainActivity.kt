@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +22,7 @@ import io.github.kebasaa.littlewardrobes.notifications.PhotoReminderNotification
 import io.github.kebasaa.littlewardrobes.notifications.SizeReminderNotification
 import io.github.kebasaa.littlewardrobes.notifications.SizeRequest
 import io.github.kebasaa.littlewardrobes.ui.children.AppHome
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.theme.LittleWardrobesTheme
 import io.github.kebasaa.littlewardrobes.ui.theme.ThemeMode
 import io.github.kebasaa.littlewardrobes.ui.theme.colorSchemeFor
@@ -45,7 +47,8 @@ class MainActivity : ComponentActivity() {
             photoRequest = PhotoReminderNotification.childIdOf(intent)
             sizeRequest = SizeReminderNotification.requestOf(intent)
         }
-        val appearanceStore = (application as LittleWardrobesApp).container.appearanceStore
+        val container = (application as LittleWardrobesApp).container
+        val appearanceStore = container.appearanceStore
         // Read the stored theme before the first frame (a few-byte file), so the app never
         // starts in the wrong theme and then flips.
         val initial = runBlocking { appearanceStore.settings.first() }
@@ -53,6 +56,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val settings by appearanceStore.settings.collectAsStateWithLifecycle(initialValue = initial)
+            val canChange by container.access.canChange.collectAsStateWithLifecycle(initialValue = true)
             val darkTheme = settings.themeMode.isDark(systemPrefersDark())
 
             // System bar icons and the window behind Compose follow the app's theme, not only
@@ -69,12 +73,14 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(settings.themeMode) { applyNightModeToSystem(settings.themeMode) }
 
             LittleWardrobesTheme(themeMode = settings.themeMode, dynamicColor = settings.dynamicColor) {
-                AppHome(
-                    photoRequest = photoRequest,
-                    onPhotoRequestHandled = { photoRequest = null },
-                    sizeRequest = sizeRequest,
-                    onSizeRequestHandled = { sizeRequest = null },
-                )
+                CompositionLocalProvider(LocalCanChange provides canChange) {
+                    AppHome(
+                        photoRequest = photoRequest,
+                        onPhotoRequestHandled = { photoRequest = null },
+                        sizeRequest = sizeRequest,
+                        onSizeRequestHandled = { sizeRequest = null },
+                    )
+                }
             }
         }
     }

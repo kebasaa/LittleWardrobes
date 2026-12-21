@@ -2,8 +2,10 @@ package io.github.kebasaa.littlewardrobes.data.sync.protocol
 
 import androidx.room.withTransaction
 import io.github.kebasaa.littlewardrobes.data.db.AppDatabase
+import io.github.kebasaa.littlewardrobes.data.db.DeviceRole
 import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
 import io.github.kebasaa.littlewardrobes.data.db.SyncPeerEntity
+import io.github.kebasaa.littlewardrobes.data.db.Tables
 import io.github.kebasaa.littlewardrobes.data.media.MediaFiles
 import io.github.kebasaa.littlewardrobes.data.merge.ChangeBatch
 import io.github.kebasaa.littlewardrobes.data.merge.ChangeSource
@@ -72,8 +74,22 @@ class SyncData(
     /** How far this phone has read the log of [peerId]. */
     suspend fun readUpTo(peerId: String): Long = database.syncPeerDao().findById(peerId)?.lastSeq ?: 0
 
-    /** The changes for [peerId] after [after]: its own are left out. */
-    suspend fun changesFor(peerId: String, after: Long, limit: Int): ChangeBatch = changes.read(after, peerId, limit)
+    /**
+     * The changes for [peerId] after [after]: its own are left out. A phone with viewing only sends nothing but its
+     * own `Device` row, for its name (SYNC-15); the other phones would not take anything else from it anyway.
+     */
+    suspend fun changesFor(peerId: String, after: Long, limit: Int): ChangeBatch {
+        val batch = changes.read(after, peerId, limit)
+        if (!isViewer()) return batch
+        val own = batch.rows.filter { it.table == Tables.DEVICE && it.row.id == deviceId() }
+        return batch.copy(rows = own, erased = emptyList())
+    }
+
+    /** Whether this phone has viewing only. */
+    private suspend fun isViewer(): Boolean {
+        val own = database.deviceDao().findById(deviceId()) ?: return false
+        return own.sync.deletedAt == null && own.role == DeviceRole.VIEWER
+    }
 
     /** How many entries this phone's log has after [seq]: what a sync that has read up to there still gets. */
     suspend fun entriesAfter(seq: Long): Int = withContext(Dispatchers.IO) {
@@ -102,8 +118,9 @@ class SyncData(
         return withContext(Dispatchers.IO) { assets.filter { media.find(it.sha256) == null } }
     }
 
-    /** The file with [sha256], if it is the file of a live asset here; nothing else is given out. */
+    /** The file with [sha256], if it is the file of a live asset here; nothing else is given out; a viewer gives none. */
     suspend fun fileToSend(sha256: String): File? {
+        if (isViewer()) return null
         val asset = database.mediaAssetDao().findById(FixedIds.mediaAsset(sha256)) ?: return null
         if (asset.sync.deletedAt != null || asset.sha256 != sha256) return null
         return withContext(Dispatchers.IO) { media.find(sha256) }

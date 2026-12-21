@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
+import io.github.kebasaa.littlewardrobes.data.db.DeviceRole
 import io.github.kebasaa.littlewardrobes.data.sync.pairing.DeviceNames
 import io.github.kebasaa.littlewardrobes.data.sync.peers.PairedDevice
 import io.github.kebasaa.littlewardrobes.data.sync.peers.PeerRepository
@@ -25,11 +26,13 @@ import kotlinx.coroutines.launch
  * @property thisPhone the name of this phone in the household's list.
  * @property others the other phones that are paired.
  * @property replaced the entry of the phone that this one was before a restore, while it is still paired.
+ * @property thisRole what this phone may do (SYNC-15).
  */
 data class HouseholdUi(
     val thisPhone: String,
     val others: List<PairedDevice>,
     val replaced: PairedDevice?,
+    val thisRole: DeviceRole = DeviceRole.FULL,
 )
 
 /** The phones of the household (SYNC-04, SYNC-06). */
@@ -48,6 +51,7 @@ class HouseholdViewModel(
             thisPhone = me?.name ?: defaultName(),
             others = others,
             replaced = others.firstOrNull { it.id == replacedId },
+            thisRole = me?.role ?: DeviceRole.FULL,
         )
     }
         .flowOn(Dispatchers.IO)
@@ -63,6 +67,11 @@ class HouseholdViewModel(
 
     fun remove(id: String) {
         viewModelScope.launch { peers.revoke(id) }
+    }
+
+    /** Full access or viewing only for the phone [id] (SYNC-15). */
+    fun setRole(id: String, role: DeviceRole) {
+        viewModelScope.launch { peers.setRole(id, role) }
     }
 
     companion object {

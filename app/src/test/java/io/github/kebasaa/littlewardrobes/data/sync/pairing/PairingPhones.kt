@@ -2,6 +2,7 @@ package io.github.kebasaa.littlewardrobes.data.sync.pairing
 
 import io.github.kebasaa.littlewardrobes.data.db.DatabaseSyncStore
 import io.github.kebasaa.littlewardrobes.data.db.DeviceEntity
+import io.github.kebasaa.littlewardrobes.data.db.DeviceRole
 import io.github.kebasaa.littlewardrobes.data.db.HouseholdEntity
 import io.github.kebasaa.littlewardrobes.data.db.SyncPeerEntity
 import io.github.kebasaa.littlewardrobes.data.merge.SyncPhone
@@ -72,6 +73,7 @@ fun SyncPhones.pairingPhone(name: String): PairingPhone {
  *
  * @param beforeJoin runs once the code is shown.
  * @param inviterWaits the inviting phone goes on waiting after the attempt: its window is closed then.
+ * @param role what the invitation lets the joining phone do.
  */
 suspend fun pair(
     inviter: PairingPhone,
@@ -79,8 +81,9 @@ suspend fun pair(
     scanned: (PairingCode) -> PairingCode = { it },
     beforeJoin: () -> Unit = {},
     inviterWaits: Boolean = false,
+    role: DeviceRole = DeviceRole.FULL,
 ): Pair<PairingResult, PairingResult> = coroutineScope {
-    val invitation = inviter.pairing.invite()
+    val invitation = inviter.pairing.invite(role)
     val hosting = async(Dispatchers.IO) { invitation.awaitJoiner() }
     beforeJoin()
     val joined = joiner.pairing.join(scanned(invitation.code))
@@ -93,4 +96,5 @@ fun PairingCode.with(
     deviceId: String = this.deviceId,
     secret: ByteArray = this.secret,
     addresses: List<InetAddress> = this.addresses,
-): PairingCode = PairingCode(version, householdId, deviceId, addresses, port, secret)
+    role: DeviceRole = this.role,
+): PairingCode = PairingCode(version, householdId, deviceId, addresses, port, secret, role)

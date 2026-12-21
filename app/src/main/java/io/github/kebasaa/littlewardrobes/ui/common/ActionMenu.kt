@@ -16,13 +16,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import io.github.kebasaa.littlewardrobes.R
 
-/** Something the parents can do with a row or a group of rows, e.g. with a size, a category or a line. */
+/**
+ * Something the parents can do with a row or a group of rows, e.g. with a size, a category or a line. Each one
+ * changes something, so a phone with viewing only shows none ([LocalCanChange]).
+ */
 data class MenuAction(@param:StringRes val label: Int, val onClick: () -> Unit)
 
-/** The button with three dots for [actions]. Nothing is shown if there are none. */
+/** The button with three dots for [actions]. Nothing is shown if there are none, or on a phone with viewing only. */
 @Composable
 fun ActionMenu(actions: List<MenuAction>, contentDescription: String) {
-    if (actions.isEmpty()) return
+    if (actions.isEmpty() || !LocalCanChange.current) return
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
@@ -32,9 +35,10 @@ fun ActionMenu(actions: List<MenuAction>, contentDescription: String) {
     }
 }
 
-/** The open menu with [actions], beside whatever it is placed in. */
+/** The open menu with [actions], beside whatever it is placed in. Nothing on a phone with viewing only. */
 @Composable
 internal fun ActionsDropdown(actions: List<MenuAction>, expanded: Boolean, onDismiss: () -> Unit) {
+    if (!LocalCanChange.current) return
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         actions.forEach { action ->
             DropdownMenuItem(

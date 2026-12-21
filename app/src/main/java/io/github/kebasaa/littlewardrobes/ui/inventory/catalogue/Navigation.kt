@@ -6,6 +6,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryPlace
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
+import io.github.kebasaa.littlewardrobes.ui.common.ChangeScreen
 import io.github.kebasaa.littlewardrobes.ui.inventory.AddItemsRoute
 import kotlinx.serialization.Serializable
 
@@ -33,24 +34,28 @@ internal fun NavGraphBuilder.catalogueGraph(navController: NavController) {
     composable<AddItemsRoute> { entry ->
         val route = entry.toRoute<AddItemsRoute>()
         val openForm = { form: OwnItemRoute -> navController.navigate(form) { launchSingleTop = true } }
-        AddItemsScreen(
-            childId = route.childId,
-            place = placeOf(route.sizeKey, route.season),
-            onOwnItem = { name -> openForm(OwnItemRoute(route.childId, route.sizeKey, route.season, name)) },
-            onEditItem = { itemId ->
-                openForm(OwnItemRoute(route.childId, route.sizeKey, route.season, itemId = itemId))
-            },
-            onBack = { navController.navigateUp() },
-        )
+        ChangeScreen(onBack = { navController.navigateUp() }) {
+            AddItemsScreen(
+                childId = route.childId,
+                place = placeOf(route.sizeKey, route.season),
+                onOwnItem = { name -> openForm(OwnItemRoute(route.childId, route.sizeKey, route.season, name)) },
+                onEditItem = { itemId ->
+                    openForm(OwnItemRoute(route.childId, route.sizeKey, route.season, itemId = itemId))
+                },
+                onBack = { navController.navigateUp() },
+            )
+        }
     }
     composable<OwnItemRoute> { entry ->
         val route = entry.toRoute<OwnItemRoute>()
-        OwnItemScreen(
-            childId = route.childId,
-            place = placeOf(route.sizeKey, route.season),
-            itemId = route.itemId,
-            initialName = route.name,
-            onBack = { navController.navigateUp() },
-        )
+        ChangeScreen(onBack = { navController.navigateUp() }) {
+            OwnItemScreen(
+                childId = route.childId,
+                place = placeOf(route.sizeKey, route.season),
+                itemId = route.itemId,
+                initialName = route.name,
+                onBack = { navController.navigateUp() },
+            )
+        }
     }
 }

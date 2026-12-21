@@ -18,6 +18,7 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.MeasurementDetails
 import io.github.kebasaa.littlewardrobes.data.repo.MeasurementEntry
 import io.github.kebasaa.littlewardrobes.data.repo.details
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.common.NoteText
 import io.github.kebasaa.littlewardrobes.ui.common.media.MediaGallery
 import io.github.kebasaa.littlewardrobes.ui.common.media.asGalleryItem
@@ -98,7 +99,7 @@ private fun spokenValues(details: MeasurementDetails): String {
  *
  * @param spokenHeadline what TalkBack reads for [headline].
  * @param source where the value comes from, if that is not plain.
- * @param onClick null if there is nothing to open.
+ * @param onClick null if there is nothing to open. It opens a form, so not on a phone with viewing only.
  */
 @Composable
 internal fun HistoryRow(
@@ -113,10 +114,11 @@ internal fun HistoryRow(
 ) {
     val shownNote = note?.takeIf { it.isNotBlank() }
     val description = listOfNotNull(spokenHeadline, detail, source, shownNote).joinToString(", ")
+    val click = onClick?.takeIf { LocalCanChange.current }
     Column(
         modifier
             .fillMaxWidth()
-            .then(if (onClick == null) Modifier else Modifier.clickable(onClickLabel = onClickLabel, onClick = onClick))
+            .then(if (click == null) Modifier else Modifier.clickable(onClickLabel = onClickLabel, onClick = click))
             // One label for the whole row.
             .semantics(mergeDescendants = true) { contentDescription = description }
             .heightIn(min = 64.dp)

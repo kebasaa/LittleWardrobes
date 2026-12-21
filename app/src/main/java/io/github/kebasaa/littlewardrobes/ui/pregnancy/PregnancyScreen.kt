@@ -49,6 +49,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
 import io.github.kebasaa.littlewardrobes.ui.common.AddButton
 import io.github.kebasaa.littlewardrobes.ui.common.EstimateText
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.common.Removal
 import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
 import io.github.kebasaa.littlewardrobes.ui.common.media.GalleryItem
@@ -85,14 +86,18 @@ internal fun PregnancyScreen(
         viewModel(key = "pregnancy:$pregnancyId", factory = PregnancyViewModel.factory(pregnancyId)),
 ) {
     val current by viewModel.state.collectAsStateWithLifecycle()
+    // A phone with viewing only adds, edits and reopens nothing here.
+    val canChange = LocalCanChange.current
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.pregnancy_title)) },
                 navigationIcon = navigationIcon,
                 actions = {
-                    IconButton(onClick = { onOpen(PregnancyFormRoute(pregnancyId)) }) {
-                        Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.pregnancy_edit))
+                    if (canChange) {
+                        IconButton(onClick = { onOpen(PregnancyFormRoute(pregnancyId)) }) {
+                            Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.pregnancy_edit))
+                        }
                     }
                     actions()
                 },
@@ -111,10 +116,11 @@ internal fun PregnancyScreen(
             val addEntry = { onOpen(PregnancyEntryRoute(pregnancyId)) }
             PregnancyContent(
                 state = state,
-                onAddEntry = addEntry,
-                onOpenEntry = { onOpen(PregnancyEntryRoute(pregnancyId, it)) },
+                onAddEntry = addEntry.takeIf { canChange },
+                onOpenEntry = { entryId: String -> onOpen(PregnancyEntryRoute(pregnancyId, entryId)) }
+                    .takeIf { canChange },
                 onChoosePhoto = viewModel::choosePhoto,
-                onReopen = viewModel::reopen,
+                onReopen = (viewModel::reopen).takeIf { canChange },
                 cards = cards,
                 end = end,
             )
@@ -137,10 +143,10 @@ private val PregnancyProfile.isOngoing: Boolean get() = pregnancy.status == Preg
 @Composable
 private fun PregnancyContent(
     state: PregnancyPageState,
-    onAddEntry: () -> Unit,
-    onOpenEntry: (entryId: String) -> Unit,
+    onAddEntry: (() -> Unit)?,
+    onOpenEntry: ((entryId: String) -> Unit)?,
     onChoosePhoto: (babyNumber: Int, assetId: String?) -> Unit,
-    onReopen: () -> Unit,
+    onReopen: (() -> Unit)?,
     cards: @Composable ColumnScope.(PregnancyProfile) -> Unit,
     end: @Composable (PregnancyProfile) -> Unit,
 ) {
@@ -167,9 +173,9 @@ private fun PregnancyContent(
             item(key = "title") { PregnancySectionTitle(stringResource(R.string.pregnancy_entries)) }
             // The latest on top, like the other histories of the app.
             items(state.entries.asReversed(), key = { it.id }) { entry ->
-                EntryRow(entry, profile, onOpen = { onOpenEntry(entry.id) })
+                EntryRow(entry, profile, onOpen = onOpenEntry?.let { open -> { open(entry.id) } })
             }
-            if (!profile.isOngoing) {
+            if (!profile.isOngoing && onAddEntry != null) {
                 item(key = "add") {
                     OutlinedButton(
                         onClick = onAddEntry,
@@ -193,7 +199,7 @@ private fun PregnancyHeader(
     profile: PregnancyProfile,
     pictures: List<GalleryItem>,
     onChoosePhoto: (babyNumber: Int, assetId: String?) -> Unit,
-    onReopen: () -> Unit,
+    onReopen: (() -> Unit)?,
 ) {
     val pregnancy = profile.pregnancy
     val dueDate = pregnancy.dueDate
@@ -232,7 +238,7 @@ private fun PregnancyHeader(
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
-        if (pregnancy.status == PregnancyStatus.CLOSED) {
+        if (pregnancy.status == PregnancyStatus.CLOSED && onReopen != null) {
             OutlinedButton(
                 onClick = onReopen,
                 modifier = Modifier
@@ -278,8 +284,9 @@ private fun AllPictures(pictures: List<GalleryItem>) {
     }
 }
 
+/** @param onAddEntry null on a phone with viewing only: there is no button then. */
 @Composable
-private fun NoEntries(isOngoing: Boolean, onAddEntry: () -> Unit) {
+private fun NoEntries(isOngoing: Boolean, onAddEntry: (() -> Unit)?) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -300,36 +307,43 @@ private fun NoEntries(isOngoing: Boolean, onAddEntry: () -> Unit) {
                 textAlign = TextAlign.Center,
             )
         }
-        Spacer(Modifier.height(16.dp))
-        if (isOngoing) {
-            Button(onClick = onAddEntry, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.pregnancy_entry_add))
-            }
-        } else {
-            OutlinedButton(onClick = onAddEntry, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.pregnancy_entry_add))
+        if (onAddEntry != null) {
+            Spacer(Modifier.height(16.dp))
+            if (isOngoing) {
+                Button(onClick = onAddEntry, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.pregnancy_entry_add))
+                }
+            } else {
+                OutlinedButton(onClick = onAddEntry, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.pregnancy_entry_add))
+                }
             }
         }
     }
 }
 
-/** Only what was filled in, as it was entered; the gestational age is the app's estimate. */
+/**
+ * Only what was filled in, as it was entered; the gestational age is the app's estimate.
+ *
+ * @param onOpen opens the form; null on a phone with viewing only, where the row shows everything already.
+ */
 @Composable
-private fun EntryRow(entry: PregnancyEntry, profile: PregnancyProfile, onOpen: () -> Unit) {
+private fun EntryRow(entry: PregnancyEntry, profile: PregnancyProfile, onOpen: (() -> Unit)?) {
     val details = entry.details
     val colors = MaterialTheme.colorScheme
     val kind = stringResource(details.kind.label)
     val date = formatDate(details.date)
+    val open = if (onOpen == null) {
+        Modifier
+    } else {
+        Modifier.clickable(onClickLabel = stringResource(R.string.pregnancy_open), role = Role.Button, onClick = onOpen)
+    }
     Column {
         Column(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(
-                    onClickLabel = stringResource(R.string.pregnancy_open),
-                    role = Role.Button,
-                    onClick = onOpen,
-                )
+                .then(open)
                 .heightIn(min = 56.dp)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {

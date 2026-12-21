@@ -24,16 +24,17 @@ import androidx.compose.ui.unit.dp
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 
 /**
  * "The baby is born" on the page of an ongoing pregnancy: one quiet row, the same in every week. The app
- * does not know better than the parents when it is needed.
+ * does not know better than the parents when it is needed. Not on a phone with viewing only.
  *
  * @param onOpen shows the screen of a route.
  */
 @Composable
 internal fun BirthCard(profile: PregnancyProfile, onOpen: (route: Any) -> Unit, modifier: Modifier = Modifier) {
-    if (profile.pregnancy.status != PregnancyStatus.ONGOING) return
+    if (profile.pregnancy.status != PregnancyStatus.ONGOING || !LocalCanChange.current) return
     OutlinedCard(
         modifier
             .fillMaxWidth()

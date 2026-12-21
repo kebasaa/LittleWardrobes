@@ -38,6 +38,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.TransferRepository
 import io.github.kebasaa.littlewardrobes.data.repo.base.LocalDevice
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
 import io.github.kebasaa.littlewardrobes.data.sync.discovery.HouseholdDiscovery
+import io.github.kebasaa.littlewardrobes.data.sync.access.Access
 import io.github.kebasaa.littlewardrobes.data.sync.identity.DeviceIdentity
 import io.github.kebasaa.littlewardrobes.data.sync.pairing.DeviceNames
 import io.github.kebasaa.littlewardrobes.data.sync.pairing.Pairing
@@ -211,6 +212,9 @@ class AppContainer(context: Context) {
     val peers: PeerRepository by lazy {
         PeerRepository(database, tables, writer, DatabaseSyncStore(database, localDevice.clock), merge, localDevice::id)
     }
+
+    /** Full access or viewing only (SYNC-15): one flag for the screens and the sync. */
+    val access: Access by lazy { Access(database, localDevice::id) }
 
     /** Photos and videos that a sync has just brought: a thumbnail shown without its file loads again. */
     val mediaArrivals: MediaArrivals by lazy { MediaArrivals() }

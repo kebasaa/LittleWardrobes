@@ -44,9 +44,11 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.db.DeviceRole
 import io.github.kebasaa.littlewardrobes.data.sync.peers.PairedDevice
 import io.github.kebasaa.littlewardrobes.data.sync.peers.PeerRepository
 import io.github.kebasaa.littlewardrobes.ui.common.ActionMenu
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.common.MenuAction
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
 import io.github.kebasaa.littlewardrobes.ui.sync.status.SyncStatusSection
@@ -105,6 +107,7 @@ private fun Household(
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
+        if (shown.thisRole == DeviceRole.VIEWER) Paragraph(stringResource(R.string.sync_role_this_phone_viewer))
         if (shown.others.isEmpty()) {
             Text(
                 text = stringResource(R.string.sync_this_phone_not_paired),
@@ -129,7 +132,12 @@ private fun Household(
             Paragraph(stringResource(R.string.sync_paired_none))
         }
         shown.others.forEach { device ->
-            DeviceRow(device, onRename = { renaming = device.id }, onRemove = { removing = device.id })
+            DeviceRow(
+                device = device,
+                onRename = { renaming = device.id },
+                onRemove = { removing = device.id },
+                onRole = { role -> viewModel.setRole(device.id, role) },
+            )
         }
         SyncStatusSection(onReview = onReview)
 
@@ -139,8 +147,11 @@ private fun Household(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Button(onClick = onInvite, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.sync_invite_button))
+            // A phone with viewing only cannot invite (SYNC-15).
+            if (LocalCanChange.current) {
+                Button(onClick = onInvite, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.sync_invite_button))
+                }
             }
             OutlinedButton(onClick = onJoin, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.sync_join_button))
@@ -188,7 +199,12 @@ private fun Household(
 }
 
 @Composable
-private fun DeviceRow(device: PairedDevice, onRename: () -> Unit, onRemove: () -> Unit) {
+private fun DeviceRow(
+    device: PairedDevice,
+    onRename: () -> Unit,
+    onRemove: () -> Unit,
+    onRole: (DeviceRole) -> Unit,
+) {
     val since = device.pairedAt.atZone(ZoneId.systemDefault()).toLocalDate()
         .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
     Row(
@@ -210,9 +226,26 @@ private fun DeviceRow(device: PairedDevice, onRename: () -> Unit, onRemove: () -
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (device.role == DeviceRole.VIEWER) {
+                Text(
+                    text = stringResource(R.string.sync_role_viewer),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        // On a phone with viewing only, the menu is not shown at all (ActionMenu).
+        val roleAction = if (device.role == DeviceRole.VIEWER) {
+            MenuAction(R.string.sync_role_give_full) { onRole(DeviceRole.FULL) }
+        } else {
+            MenuAction(R.string.sync_role_make_viewer) { onRole(DeviceRole.VIEWER) }
         }
         ActionMenu(
-            actions = listOf(MenuAction(R.string.sync_rename, onRename), MenuAction(R.string.sync_remove, onRemove)),
+            actions = listOf(
+                MenuAction(R.string.sync_rename, onRename),
+                roleAction,
+                MenuAction(R.string.sync_remove, onRemove),
+            ),
             contentDescription = stringResource(R.string.sync_device_menu, device.name),
         )
     }

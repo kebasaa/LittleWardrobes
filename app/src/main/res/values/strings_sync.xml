@@ -206,4 +206,17 @@
     <!-- %1$d: the number of the baby -->
     <string name="sync_value_baby">baby %1$d of a pregnancy</string>
     <string name="sync_value_no_pregnancy">no pregnancy</string>
+
+    <!-- Viewing only (SYNC-15) -->
+    <string name="sync_role_invite_question">What may the other phone do?</string>
+    <string name="sync_role_full">Full access</string>
+    <string name="sync_role_full_text">Add, change and delete everything, like this phone.</string>
+    <string name="sync_role_viewer">Viewing only</string>
+    <string name="sync_role_viewer_text">See everything and sync, but change nothing. For grandparents or a babysitter. You can change this later in Household sync.</string>
+    <string name="sync_role_cannot_invite">This phone is for viewing only and cannot add phones. A phone with full access can.</string>
+    <string name="sync_role_join_has_records">This code is for viewing only, and this phone has records of its own. They would stay on this phone and reach no one. Export them first and delete them here, or ask for a code with full access.</string>
+    <string name="sync_role_export_first">Export first</string>
+    <string name="sync_role_this_phone_viewer">This phone is for viewing only: it shows what the household has, but cannot change it.</string>
+    <string name="sync_role_give_full">Give full access</string>
+    <string name="sync_role_make_viewer">Make viewing only</string>
 </resources>

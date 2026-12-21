@@ -1,6 +1,7 @@
 package io.github.kebasaa.littlewardrobes.ui.sync.pairing
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -23,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -30,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.db.DeviceRole
 import io.github.kebasaa.littlewardrobes.data.sync.pairing.PairingProblem
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
 
@@ -52,6 +56,7 @@ fun InviteScreen(onBack: () -> Unit, viewModel: InviteViewModel = viewModel(fact
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             when (val shown = state) {
+                InviteState.Choosing -> RoleChoice(onChoose = viewModel::choose)
                 InviteState.Starting -> {
                     CircularProgressIndicator()
                     Text(stringResource(R.string.sync_invite_starting))
@@ -62,6 +67,7 @@ fun InviteScreen(onBack: () -> Unit, viewModel: InviteViewModel = viewModel(fact
                 InviteState.CannotStart -> {
                     Retry(stringResource(R.string.sync_invite_cannot_start), R.string.sync_try_again, viewModel::start)
                 }
+                InviteState.ViewingOnly -> Message(stringResource(R.string.sync_role_cannot_invite))
                 is InviteState.Showing -> ShownCode(shown, onCancel = leave)
                 is InviteState.Paired -> {
                     Message(stringResource(R.string.sync_paired_with, shown.name))
@@ -71,6 +77,28 @@ fun InviteScreen(onBack: () -> Unit, viewModel: InviteViewModel = viewModel(fact
                 }
                 is InviteState.Ended -> Retry(problemText(shown.problem), R.string.sync_new_code, viewModel::start)
             }
+        }
+    }
+}
+
+/** Full access or viewing only, each with what it means (SYNC-15). */
+@Composable
+private fun RoleChoice(onChoose: (DeviceRole) -> Unit) {
+    Text(stringResource(R.string.sync_role_invite_question), style = MaterialTheme.typography.titleLarge)
+    RoleOption(R.string.sync_role_full, R.string.sync_role_full_text) { onChoose(DeviceRole.FULL) }
+    RoleOption(R.string.sync_role_viewer, R.string.sync_role_viewer_text) { onChoose(DeviceRole.VIEWER) }
+}
+
+@Composable
+private fun RoleOption(@StringRes title: Int, @StringRes text: Int, onClick: () -> Unit) {
+    OutlinedCard(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = stringResource(text),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -143,5 +171,6 @@ internal fun problemText(problem: PairingProblem): String = stringResource(
         PairingProblem.VERSION -> R.string.sync_problem_version
         PairingProblem.SAME_DEVICE -> R.string.sync_problem_same_device
         PairingProblem.INTERRUPTED -> R.string.sync_problem_interrupted
+        PairingProblem.VIEWER_HAS_RECORDS -> R.string.sync_role_join_has_records
     },
 )

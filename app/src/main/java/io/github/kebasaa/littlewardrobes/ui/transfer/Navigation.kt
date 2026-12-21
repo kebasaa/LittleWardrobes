@@ -5,6 +5,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import io.github.kebasaa.littlewardrobes.ui.children.ChildFormRoute
+import io.github.kebasaa.littlewardrobes.ui.common.ChangeScreen
 import io.github.kebasaa.littlewardrobes.ui.inventory.TransferRoute
 
 /**
@@ -14,10 +15,12 @@ import io.github.kebasaa.littlewardrobes.ui.inventory.TransferRoute
  */
 fun NavGraphBuilder.transferGraph(navController: NavController) {
     composable<TransferRoute> { entry ->
-        TransferScreen(
-            route = entry.toRoute<TransferRoute>(),
-            onAddChild = { navController.navigate(ChildFormRoute()) { launchSingleTop = true } },
-            onBack = { navController.navigateUp() },
-        )
+        ChangeScreen(onBack = { navController.navigateUp() }) {
+            TransferScreen(
+                route = entry.toRoute<TransferRoute>(),
+                onAddChild = { navController.navigate(ChildFormRoute()) { launchSingleTop = true } },
+                onBack = { navController.navigateUp() },
+            )
+        }
     }
 }

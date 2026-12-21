@@ -48,6 +48,7 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.SeriesPhoto
 import io.github.kebasaa.littlewardrobes.data.repo.TimelineEventRepository
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.common.Removal
 import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
 import io.github.kebasaa.littlewardrobes.ui.common.launchChange
@@ -178,7 +179,10 @@ private fun PhotoSeries(
                 modifier = Modifier.weight(1f),
             )
             SymbolButton(R.drawable.ic_notifications, R.string.photos_reminder_open, onClick = onOpenReminder)
-            SymbolButton(R.drawable.ic_edit, R.string.photos_form_edit, onClick = { onEdit(photo.eventId) })
+            // The reminder is this phone's own; the form is not for a phone with viewing only.
+            if (LocalCanChange.current) {
+                SymbolButton(R.drawable.ic_edit, R.string.photos_form_edit, onClick = { onEdit(photo.eventId) })
+            }
             ProfilePictureMenu(GalleryItem(photo.asset, linkId = photo.linkId), messages)
         }
         HorizontalPager(

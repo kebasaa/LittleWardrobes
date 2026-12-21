@@ -47,11 +47,12 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.media.isVideo
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 
 /**
  * [items] one at a time on the whole screen, uncropped: swipe to the next, pinch or double-tap to
  * zoom in, e.g. to read a photographed report. Videos are played by [VideoPlayer]. A saved photo can be
- * made the profile picture ([ProfilePictureMenu]).
+ * made the profile picture ([ProfilePictureMenu]). A phone with viewing only offers neither that nor "Remove".
  */
 @Composable
 fun MediaViewer(
@@ -87,7 +88,7 @@ fun MediaViewer(
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    if (onRemove != null) {
+                    if (onRemove != null && LocalCanChange.current) {
                         IconButton(onClick = { onRemove(item) }) {
                             Icon(painterResource(R.drawable.ic_media_delete), stringResource(R.string.media_remove))
                         }

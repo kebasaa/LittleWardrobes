@@ -5,6 +5,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import io.github.kebasaa.littlewardrobes.ui.common.ChangeScreen
 import io.github.kebasaa.littlewardrobes.ui.inventory.inventoryLinks
 import kotlinx.serialization.Serializable
 
@@ -28,9 +29,11 @@ internal fun NavGraphBuilder.babyWardrobeGraph(navController: NavController) {
         )
     }
     composable<BabyOptionsRoute> { entry ->
-        BabyOptionsScreen(
-            childId = entry.toRoute<BabyOptionsRoute>().childId,
-            onBack = { navController.navigateUp() },
-        )
+        ChangeScreen(onBack = { navController.navigateUp() }) {
+            BabyOptionsScreen(
+                childId = entry.toRoute<BabyOptionsRoute>().childId,
+                onBack = { navController.navigateUp() },
+            )
+        }
     }
 }

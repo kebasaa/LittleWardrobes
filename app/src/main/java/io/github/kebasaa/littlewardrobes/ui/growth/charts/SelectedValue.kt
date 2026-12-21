@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.MeasurementEntry
 import io.github.kebasaa.littlewardrobes.ui.common.EstimateText
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.common.NoteText
 import io.github.kebasaa.littlewardrobes.ui.common.estimateText
 import io.github.kebasaa.littlewardrobes.ui.common.media.MediaGallery
@@ -105,13 +106,16 @@ internal fun SelectedValue(
                     }
                     if (note != null) NoteText(note, Modifier.padding(top = 4.dp))
                 }
-                IconButton(onClick = onOpen, modifier = Modifier.padding(horizontal = 4.dp)) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_edit),
-                        contentDescription = stringResource(
-                            if (entry == null) R.string.growth_chart_open_profile else R.string.growth_chart_open,
-                        ),
-                    )
+                // The form, which a phone with viewing only does not open.
+                if (LocalCanChange.current) {
+                    IconButton(onClick = onOpen, modifier = Modifier.padding(horizontal = 4.dp)) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_edit),
+                            contentDescription = stringResource(
+                                if (entry == null) R.string.growth_chart_open_profile else R.string.growth_chart_open,
+                            ),
+                        )
+                    }
                 }
             }
             // The photos of one value have nothing to do with those of the next.

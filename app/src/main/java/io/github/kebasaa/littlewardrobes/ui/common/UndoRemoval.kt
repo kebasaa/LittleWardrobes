@@ -51,8 +51,14 @@ internal fun UndoRemoval(
                 .padding(bottom = 80.dp),
         )
     }
+    val canChange = LocalCanChange.current
     LaunchedEffect(removal.id) {
         val id = removal.id ?: return@LaunchedEffect
+        // A phone with viewing only removes nothing, and undoes nothing.
+        if (!canChange) {
+            currentRemoval.onHandled()
+            return@LaunchedEffect
+        }
         val result = messages.showSnackbar(message, actionLabel = undo, duration = SnackbarDuration.Long)
         if (result == SnackbarResult.ActionPerformed) currentOnUndo(id)
         currentRemoval.onHandled()

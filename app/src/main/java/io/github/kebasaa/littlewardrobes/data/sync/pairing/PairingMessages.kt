@@ -15,7 +15,8 @@ import kotlinx.serialization.Serializable
  * 2. joining phone: [Proof], the HMAC of [PairingProof] (the secret itself is never sent);
  * 3. inviting phone: [Welcome] with its household and its own `Device` row, or [Refused];
  * 4. joining phone, which has stored them: [Joined] with its own `Device` row;
- * 5. inviting phone, which has stored it: [Finished].
+ * 5. inviting phone, which has stored it: [Finished], with that row as stored there, which has the role that the
+ *    invitation gave (SYNC-15).
  *
  * Rows go as the merge engine takes them, so both phones keep the same versions.
  */
@@ -39,7 +40,7 @@ internal sealed class PairingMessage {
 
     @Serializable
     @SerialName("finished")
-    data object Finished : PairingMessage()
+    data class Finished(val rows: List<SentRow> = emptyList()) : PairingMessage()
 
     @Serializable
     @SerialName("refused")

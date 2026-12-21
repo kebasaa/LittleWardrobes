@@ -66,6 +66,12 @@ class InventoryLinks(
     /** The same links on a screen inside `CustomiseHost`, which shows the dialogs. */
     internal fun customisedBy(customise: CustomiseViewModel): InventoryLinks =
         InventoryLinks(onStillNeeded, onAddItems, onTransfer, onEditItem, customise)
+
+    /**
+     * The links of a phone with viewing only (`LocalCanChange`): only to the "still needed" view. Without the
+     * others the screens offer no catalogue, no copying or moving and no menus.
+     */
+    internal fun viewingOnly(): InventoryLinks = InventoryLinks(onStillNeeded)
 }
 
 /** The links of [InventoryScreen] and [StillNeededScreen], wherever they are shown (also WP-5.5). */

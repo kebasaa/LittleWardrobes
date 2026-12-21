@@ -36,6 +36,7 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.InventoryLineDetails
 import io.github.kebasaa.littlewardrobes.data.repo.neutralMark
 import io.github.kebasaa.littlewardrobes.domain.transfer.NeutralMark
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.common.MenuAction
 import io.github.kebasaa.littlewardrobes.ui.common.NoteText
 
@@ -213,7 +214,7 @@ private fun LineDetails(
             }
         }
         if (note != null) NoteText(note, Modifier.padding(end = 16.dp, top = 4.dp, bottom = 4.dp))
-        if (actions.isNotEmpty()) {
+        if (actions.isNotEmpty() && LocalCanChange.current) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 actions.forEach { action ->
                     TextButton(onClick = action.onClick) { Text(stringResource(action.label)) }

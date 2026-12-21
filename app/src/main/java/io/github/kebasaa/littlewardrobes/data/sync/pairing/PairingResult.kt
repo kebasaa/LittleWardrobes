@@ -36,7 +36,16 @@ enum class PairingProblem {
 
     /** The connection broke off, or the other phone sent something unexpected. */
     INTERRUPTED,
+
+    /**
+     * The invitation was for viewing only, and this phone has records of its own (SYNC-15): they would stay on it
+     * and reach no one. Export them first, or join with full access.
+     */
+    VIEWER_HAS_RECORDS,
 }
 
 /** This phone is not in a Wi-Fi network (or a wired one) where another phone could reach it. */
 class NoLocalNetworkException : IOException("Not connected to a local network")
+
+/** This phone has viewing only and cannot invite another one (SYNC-15). */
+class ViewingOnlyException : IOException("Viewing only")

@@ -19,6 +19,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
 import io.github.kebasaa.littlewardrobes.ui.children.ChildFormRoute
 import io.github.kebasaa.littlewardrobes.ui.children.HomeViewModel
 import io.github.kebasaa.littlewardrobes.ui.children.ManageChildrenRoute
+import io.github.kebasaa.littlewardrobes.ui.common.ChangeScreen
 import io.github.kebasaa.littlewardrobes.ui.common.ChildSwitcher
 import io.github.kebasaa.littlewardrobes.ui.common.RemovalKind
 import io.github.kebasaa.littlewardrobes.ui.common.removalFrom
@@ -122,26 +123,32 @@ fun NavGraphBuilder.pregnancyGraph(
     }
     composable<PregnancyFormRoute> { entry ->
         val pregnancyId = entry.toRoute<PregnancyFormRoute>().pregnancyId
-        PregnancyFormScreen(
-            onBack = { navController.navigateUp() },
-            onCreated = { id -> onOpenProfile(ProfileKey(ProfileKind.PREGNANCY, id)) },
-            onClose = { if (pregnancyId != null) open(ClosePregnancyRoute(pregnancyId)) },
-            onEnterBirth = { if (pregnancyId != null) open(BirthRoute(pregnancyId)) },
-        )
+        ChangeScreen(onBack = { navController.navigateUp() }) {
+            PregnancyFormScreen(
+                onBack = { navController.navigateUp() },
+                onCreated = { id -> onOpenProfile(ProfileKey(ProfileKind.PREGNANCY, id)) },
+                onClose = { if (pregnancyId != null) open(ClosePregnancyRoute(pregnancyId)) },
+                onEnterBirth = { if (pregnancyId != null) open(BirthRoute(pregnancyId)) },
+            )
+        }
     }
     composable<ClosePregnancyRoute> {
-        ClosePregnancyScreen(
-            onBack = { navController.navigateUp() },
-            // Back to the page of the pregnancy. If it was the current profile, the app goes on to
-            // another one from there.
-            onClosed = { navController.popBackStack<PregnancyFormRoute>(inclusive = true) },
-        )
+        ChangeScreen(onBack = { navController.navigateUp() }) {
+            ClosePregnancyScreen(
+                onBack = { navController.navigateUp() },
+                // Back to the page of the pregnancy. If it was the current profile, the app goes on to
+                // another one from there.
+                onClosed = { navController.popBackStack<PregnancyFormRoute>(inclusive = true) },
+            )
+        }
     }
     composable<PregnancyEntryRoute> {
-        EntryFormScreen(
-            onBack = { navController.navigateUp() },
-            onRemoved = { navController.returnWithRemoval(RemovalKind.PREGNANCY_ENTRY, it) },
-        )
+        ChangeScreen(onBack = { navController.navigateUp() }) {
+            EntryFormScreen(
+                onBack = { navController.navigateUp() },
+                onRemoved = { navController.returnWithRemoval(RemovalKind.PREGNANCY_ENTRY, it) },
+            )
+        }
     }
     composable<PregnancyRecordsRoute> {
         PregnancyRecordsScreen(

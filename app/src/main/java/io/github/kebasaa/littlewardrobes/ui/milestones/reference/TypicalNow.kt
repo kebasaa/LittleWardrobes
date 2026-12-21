@@ -30,6 +30,7 @@ import io.github.kebasaa.littlewardrobes.domain.milestones.typicalMilestones
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
 import io.github.kebasaa.littlewardrobes.ui.common.ComparisonDisclaimer
 import io.github.kebasaa.littlewardrobes.ui.common.CorrectedAgeNote
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.milestones.MilestonesState
 
 /**
@@ -112,16 +113,24 @@ private fun OpenList(
     }
 }
 
-/** The name and the typical ages. A tap opens the form, as everywhere in the tab. */
+/**
+ * The name and the typical ages. A tap opens the form, as everywhere in the tab; not on a phone with viewing
+ * only.
+ */
 @Composable
 private fun TypicalLine(typical: TypicalMilestone, onOpen: (milestoneKey: String) -> Unit) {
     val resources = LocalResources.current
     val key = typical.milestone.key
+    val open = if (LocalCanChange.current) {
+        Modifier.clickable(onClickLabel = stringResource(R.string.milestones_open)) { onOpen(key) }
+    } else {
+        Modifier
+    }
     Column(
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = stringResource(R.string.milestones_open)) { onOpen(key) }
+            .then(open)
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {

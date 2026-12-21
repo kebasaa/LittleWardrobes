@@ -7,6 +7,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.ui.backup.ImportRoute
+import io.github.kebasaa.littlewardrobes.ui.common.ChangeScreen
 import io.github.kebasaa.littlewardrobes.ui.navigation.OverflowDestination
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyFormRoute
 import io.github.kebasaa.littlewardrobes.ui.sync.JoinRoute
@@ -64,17 +65,22 @@ fun NavGraphBuilder.childrenGraph(
         )
     }
     composable<ChildFormRoute> {
-        ChildFormScreen(
-            onBack = { navController.navigateUp() },
-            onCreated = onOpenProfile,
-            onOpen = { route -> navController.navigate(route) { launchSingleTop = true } },
-        )
+        ChangeScreen(onBack = { navController.navigateUp() }) {
+            ChildFormScreen(
+                onBack = { navController.navigateUp() },
+                onCreated = onOpenProfile,
+                onOpen = { route -> navController.navigate(route) { launchSingleTop = true } },
+            )
+        }
     }
+    // Everything on it is a change: editing, the order, restoring.
     composable<ManageChildrenRoute> {
-        ManageChildrenScreen(
-            onBack = { navController.navigateUp() },
-            onAddChild = addChild,
-            onEditChild = { navController.navigate(ChildFormRoute(it)) { launchSingleTop = true } },
-        )
+        ChangeScreen(onBack = { navController.navigateUp() }) {
+            ManageChildrenScreen(
+                onBack = { navController.navigateUp() },
+                onAddChild = addChild,
+                onEditChild = { navController.navigate(ChildFormRoute(it)) { launchSingleTop = true } },
+            )
+        }
     }
 }

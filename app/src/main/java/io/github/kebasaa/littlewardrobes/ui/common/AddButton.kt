@@ -16,9 +16,12 @@ import io.github.kebasaa.littlewardrobes.R
  *
  * It does not use the variant of Material 3 with `text` and `icon`: that one hides the text from TalkBack
  * (and from tests), which leaves a button without a name.
+ *
+ * Nothing is shown on a phone with viewing only ([LocalCanChange]).
  */
 @Composable
 internal fun AddButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    if (!LocalCanChange.current) return
     ExtendedFloatingActionButton(onClick = onClick, modifier = modifier) {
         Icon(painterResource(R.drawable.ic_add), contentDescription = null)
         Spacer(Modifier.width(12.dp))

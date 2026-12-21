@@ -41,6 +41,7 @@ import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.media.isVideo
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.ui.common.ChildAvatar
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.common.media.GalleryItem
 import io.github.kebasaa.littlewardrobes.ui.common.media.MediaThumbnail
 import kotlinx.coroutines.launch
@@ -51,7 +52,8 @@ import kotlinx.coroutines.launch
  * profile.
  *
  * @param pictures all of the pregnancy, oldest first. Videos among them are not offered.
- * @param onChoose gets the ID of the picture, or null to show the icon again.
+ * @param onChoose gets the ID of the picture, or null to show the icon again. Not offered on a phone with viewing
+ *   only.
  */
 @Composable
 internal fun BabyPhotos(
@@ -75,7 +77,7 @@ internal fun BabyPhotos(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 ChildAvatar(baby.photo, baby.gender, size = if (isOnlyOne) 112.dp else 88.dp)
                 val canChoose = choices.isNotEmpty() || baby.photo != null
-                if (canChoose && profile.pregnancy.status != PregnancyStatus.BORN) {
+                if (canChoose && profile.pregnancy.status != PregnancyStatus.BORN && LocalCanChange.current) {
                     TextButton(onClick = { choosingFor = baby.number }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(
                             when {

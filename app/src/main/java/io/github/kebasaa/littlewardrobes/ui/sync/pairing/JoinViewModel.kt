@@ -25,6 +25,9 @@ sealed interface JoinState {
     /** This phone has records of its own: join only if the user agrees. */
     data class Confirming(val code: PairingCode) : JoinState
 
+    /** The code is for viewing only, and this phone has records of its own: it cannot join so (SYNC-15). */
+    data object HasRecords : JoinState
+
     data object Joining : JoinState
 
     data class Paired(val name: String) : JoinState
@@ -45,10 +48,10 @@ class JoinViewModel(private val pairing: Pairing) : ViewModel() {
         val code = PairingCode.parse(text)
         when {
             code != null -> job = viewModelScope.launch {
-                if (pairing.needsConfirmation(code)) {
-                    mutableState.value = JoinState.Confirming(code)
-                } else {
-                    join(code)
+                when {
+                    pairing.cannotView(code) -> mutableState.value = JoinState.HasRecords
+                    pairing.needsConfirmation(code) -> mutableState.value = JoinState.Confirming(code)
+                    else -> join(code)
                 }
             }
             PairingCode.isNewerVersion(text) -> mutableState.value = JoinState.Failed(PairingProblem.VERSION)

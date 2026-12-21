@@ -58,6 +58,7 @@ import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneCatalogue
 import io.github.kebasaa.littlewardrobes.ui.common.ActionMenu
 import io.github.kebasaa.littlewardrobes.ui.common.AddButton
 import io.github.kebasaa.littlewardrobes.ui.common.CategoryHeader
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.common.MenuAction
 import io.github.kebasaa.littlewardrobes.ui.common.Removal
 import io.github.kebasaa.littlewardrobes.ui.common.SearchField
@@ -202,6 +203,8 @@ private fun BoxScope.ChildMilestones(
     val isSearching = query.isNotBlank()
     val isByDomain = isSearching || choice != MilestoneFilter.RECORDED
     val isWhole = !isSearching && choice == null
+    // A phone with viewing only records nothing: the rows only show.
+    val canChange = LocalCanChange.current
     // A search covers everything, whatever was chosen before.
     val groups: List<List<MilestoneEntry>> = remember(state, texts, query, choice) {
         val shown = if (isSearching) {
@@ -264,7 +267,8 @@ private fun BoxScope.ChildMilestones(
                     if (isSearching) {
                         NothingFound(
                             query = query.trim(),
-                            onOwnMilestone = { onOpen(OwnMilestoneRoute(child.id, name = query.trim())) },
+                            onOwnMilestone = { onOpen(OwnMilestoneRoute(child.id, name = query.trim())) }
+                                .takeIf { canChange },
                         )
                     } else {
                         Hint(stringResource(R.string.milestones_none_recorded))
@@ -289,7 +293,7 @@ private fun BoxScope.ChildMilestones(
                         actions = actionsFor(entry.type),
                         onClick = {
                             onOpen(MilestoneFormRoute(child.id, entry.type.definitionKey, entry.record?.id))
-                        },
+                        }.takeIf { canChange },
                     )
                 }
             }
@@ -374,7 +378,7 @@ private fun Hint(text: String) {
  * One milestone. A recorded one has a tick and says when; the others have no mark at all, so that
  * nothing looks like a task that is still open.
  *
- * @param onClick null for an archived one, which has only its [actions].
+ * @param onClick null for an archived one, which has only its [actions], and on a phone with viewing only.
  */
 @Composable
 private fun MilestoneRow(
@@ -424,8 +428,9 @@ private fun ArchivedButton(isOpen: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** @param onOwnMilestone null on a phone with viewing only: there is no button then. */
 @Composable
-private fun NothingFound(query: String, onOwnMilestone: () -> Unit) {
+private fun NothingFound(query: String, onOwnMilestone: (() -> Unit)?) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -438,8 +443,10 @@ private fun NothingFound(query: String, onOwnMilestone: () -> Unit) {
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
-        Button(onClick = onOwnMilestone, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.milestones_own_from_search), textAlign = TextAlign.Center)
+        if (onOwnMilestone != null) {
+            Button(onClick = onOwnMilestone, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.milestones_own_from_search), textAlign = TextAlign.Center)
+            }
         }
     }
 }

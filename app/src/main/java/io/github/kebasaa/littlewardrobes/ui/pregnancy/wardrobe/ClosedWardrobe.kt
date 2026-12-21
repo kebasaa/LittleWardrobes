@@ -28,6 +28,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.InventoryRepository
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.data.repo.TransferRepository
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.inventory.TransferRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.babyLabel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -46,13 +47,13 @@ import kotlinx.coroutines.flow.stateIn
  * a wardrobe by itself (PREG-11).
  *
  * Nothing is shown if there is nothing in the wardrobe, or nobody who could receive it: the next screen would
- * then tell the parents that they have no other child.
+ * then tell the parents that they have no other child, and nothing on a phone with viewing only.
  *
  * @param onOpen shows the screen of a route.
  */
 @Composable
 internal fun ClosedWardrobeEntry(profile: PregnancyProfile, onOpen: (route: Any) -> Unit) {
-    if (profile.pregnancy.status != PregnancyStatus.CLOSED) return
+    if (profile.pregnancy.status != PregnancyStatus.CLOSED || !LocalCanChange.current) return
     val pregnancyId = profile.pregnancy.id
     val viewModel: ClosedWardrobeViewModel =
         viewModel(key = "closed-wardrobe:$pregnancyId", factory = ClosedWardrobeViewModel.factory(pregnancyId))

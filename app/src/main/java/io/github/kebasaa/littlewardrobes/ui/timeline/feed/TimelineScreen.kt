@@ -60,6 +60,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.TimelineRepository
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneCatalogue
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.common.Removal
 import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
 import io.github.kebasaa.littlewardrobes.ui.common.launchChange
@@ -192,6 +193,8 @@ private fun ChildTimeline(
     val active = chosen intersect filters.toSet()
     val years = remember(state.entries, active) { state.entries.narrowedTo(active).byYear() }
     val yearNames = years.associate { it.year to headingText(it.year, state.child.birthDate, today) }
+    // A phone with viewing only opens only the photo series: every other entry opens in its form.
+    val canChange = LocalCanChange.current
 
     Column(Modifier.fillMaxSize()) {
         // One filter alone would show the same as none.
@@ -223,7 +226,7 @@ private fun ChildTimeline(
                     )
                 }
                 items(section.entries, key = { it.row.id }, contentType = { it.row.kind }) { entry ->
-                    val route = routeOf(entry, state)
+                    val route = routeOf(entry, state)?.takeIf { canChange || it is ChildPhotosRoute }
                     TimelineCard(
                         entry = entry,
                         state = state,

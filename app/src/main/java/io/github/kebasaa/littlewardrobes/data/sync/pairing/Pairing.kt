@@ -1,5 +1,6 @@
 package io.github.kebasaa.littlewardrobes.data.sync.pairing
 
+import io.github.kebasaa.littlewardrobes.data.db.DeviceRole
 import io.github.kebasaa.littlewardrobes.data.sync.peers.PairedDevice
 import io.github.kebasaa.littlewardrobes.data.sync.peers.PeerRepository
 import io.github.kebasaa.littlewardrobes.data.sync.transport.FrameConnection
@@ -32,6 +33,8 @@ import kotlinx.serialization.SerializationException
  *    nonce new from the inviting phone. A wrong proof closes the window.
  * 4. Both phones store each other ([PeerRepository]); the joining one takes the household of the inviting one.
  *    The first sync then brings everything else, also what the joining phone had (WP-9.4).
+ * 5. The inviting phone gives the joining one the role of the invitation (SYNC-15): it writes it into its row of
+ *    that phone and hands the row back. What the joining phone says of its own role counts nowhere.
  *
  * The secret is never sent and never stored; it is gone with the [Invitation].
  *
@@ -53,17 +56,18 @@ class Pairing(
     internal var lanAddresses: LanAddressSource = lanAddresses
 
     /**
-     * Opens a pairing window and makes its code. Throws [NoLocalNetworkException] if this phone is not in a Wi-Fi
-     * network, any other [IOException] if it cannot listen. Wait for the other phone with
-     * [Invitation.awaitJoiner].
+     * Opens a pairing window for a phone with [role] and makes its code. Throws [NoLocalNetworkException] if this
+     * phone is not in a Wi-Fi network, [ViewingOnlyException] if it has viewing only itself, any other [IOException]
+     * if it cannot listen. Wait for the other phone with [Invitation.awaitJoiner].
      */
-    suspend fun invite(): Invitation = withContext(Dispatchers.IO) {
+    suspend fun invite(role: DeviceRole = DeviceRole.FULL): Invitation = withContext(Dispatchers.IO) {
+        if (peers.isViewer()) throw ViewingOnlyException()
         val addresses = lanAddresses.addresses()
         if (addresses.isEmpty()) throw NoLocalNetworkException()
         val householdId = peers.householdId()
         val listener = transport.listen(PeerTrust { true })
         val secret = ByteArray(PairingCode.SECRET_BYTES).also { random.nextBytes(it) }
-        val code = PairingCode(PairingCode.VERSION, householdId, deviceId(), addresses, listener.port, secret)
+        val code = PairingCode(PairingCode.VERSION, householdId, deviceId(), addresses, listener.port, secret, role)
         Invitation(code, clock().plus(window), listener)
     }
 
@@ -74,6 +78,9 @@ class Pairing(
     suspend fun needsConfirmation(code: PairingCode): Boolean =
         withContext(Dispatchers.IO) { peers.isInOtherHousehold(code.householdId) }
 
+    /** Whether this phone cannot join with the viewing only of [code]: it has records of its own (SYNC-15). */
+    suspend fun cannotView(code: PairingCode): Boolean = code.role == DeviceRole.VIEWER && peers.hasOwnRecords()
+
     /** Joins the household of the phone that shows [code]. Cancelling the coroutine stops it. */
     suspend fun join(code: PairingCode): PairingResult {
         val closer = Closer()
@@ -82,6 +89,7 @@ class Pairing(
                 when {
                     code.version != PairingCode.VERSION -> PairingResult.Failed(PairingProblem.VERSION)
                     code.deviceId == deviceId() -> PairingResult.Failed(PairingProblem.SAME_DEVICE)
+                    cannotView(code) -> PairingResult.Failed(PairingProblem.VIEWER_HAS_RECORDS)
                     else -> try {
                         joinWith(code, closer)
                     } catch (e: Failure) {
@@ -106,7 +114,8 @@ class Pairing(
             val welcome = expect<PairingMessage.Welcome>(connection)
             val device = peers.joinHousehold(welcome.rows, householdId = code.householdId, deviceId = code.deviceId)
             connection.send(PairingMessage.serializer(), PairingMessage.Joined(peers.joinerRows(deviceName())))
-            expect<PairingMessage.Finished>(connection)
+            val finished = expect<PairingMessage.Finished>(connection)
+            peers.takeOwnRow(finished.rows)
             peers.notifyPaired(device.id)
             return PairingResult.Paired(device)
         } catch (e: IOException) {
@@ -222,7 +231,7 @@ class Pairing(
                 connection.send(PairingMessage.serializer(), PairingMessage.Welcome(peers.inviterRows(deviceName())))
                 val joined = connection.receive(PairingMessage.serializer()) as? PairingMessage.Joined
                     ?: return PairingResult.Failed(PairingProblem.INTERRUPTED)
-                val device = peers.acceptPeer(joined.rows, deviceId = connection.peerFingerprint)
+                val device = peers.acceptPeer(joined.rows, deviceId = connection.peerFingerprint, role = code.role)
                 finish(connection, device)
                 return PairingResult.Paired(device)
             } catch (e: IOException) {
@@ -235,9 +244,9 @@ class Pairing(
         }
 
         /** Both are stored here: a lost [PairingMessage.Finished] does not change that. */
-        private fun finish(connection: FrameConnection, device: PairedDevice) {
+        private suspend fun finish(connection: FrameConnection, device: PairedDevice) {
             try {
-                connection.send(PairingMessage.serializer(), PairingMessage.Finished)
+                connection.send(PairingMessage.serializer(), PairingMessage.Finished(peers.rowsOf(device.id)))
             } catch (e: IOException) {
                 // The joining phone has stored this one already; it only does not know that it is done.
             }

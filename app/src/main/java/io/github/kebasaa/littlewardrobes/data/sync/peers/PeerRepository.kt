@@ -3,6 +3,7 @@ package io.github.kebasaa.littlewardrobes.data.sync.peers
 import androidx.room.withTransaction
 import io.github.kebasaa.littlewardrobes.data.db.AppDatabase
 import io.github.kebasaa.littlewardrobes.data.db.DeviceEntity
+import io.github.kebasaa.littlewardrobes.data.db.DeviceRole
 import io.github.kebasaa.littlewardrobes.data.db.SyncPeerEntity
 import io.github.kebasaa.littlewardrobes.data.db.SyncedTables
 import io.github.kebasaa.littlewardrobes.data.db.Tables
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /** A phone of the household (a live `Device` row). Its [id] is the fingerprint of its certificate. */
 data class PairedDevice(
@@ -29,6 +31,8 @@ data class PairedDevice(
     val pairedAt: Instant,
     /** When the trust was withdrawn; null while it is paired. */
     val revokedAt: Instant? = null,
+    /** Full access or viewing only (SYNC-15). */
+    val role: DeviceRole = DeviceRole.FULL,
 )
 
 /**
@@ -84,10 +88,39 @@ class PeerRepository(
     /** The row of [id] as the household has it, also a removed phone; null if there is none. */
     suspend fun find(id: String): PairedDevice? = devices.findById(id)?.takeIf { it.sync.deletedAt == null }?.toPaired()
 
-    /** Gives the phone [id] another name. Returns false if there is no such phone or the name is blank. */
+    /**
+     * Gives the phone [id] another name. Returns false if there is no such phone or the name is blank, and on a
+     * phone with viewing only, which names only itself.
+     */
     suspend fun rename(id: String, name: String): Boolean {
         val clean = cleanName(name) ?: return false
+        if (id != localDeviceId() && isViewer()) return false
         return writer.update(tables.devices, id) { it.copy(name = clean) } != null
+    }
+
+    /**
+     * Gives the phone [id] full access or viewing only (SYNC-15). Only a phone with full access can, and not for
+     * itself: a household keeps at least the phone that decides. Returns false if it did not change.
+     *
+     * `roleSetAt` is what the phones go by (`MergeRepository`): it is made later than the one before, also if this
+     * phone's clock is behind the one of the phone that set it.
+     */
+    suspend fun setRole(id: String, role: DeviceRole): Boolean {
+        if (id == localDeviceId()) return false
+        return writer.transaction {
+            val row = devices.findById(id)
+            if (isViewer() || row == null || row.sync.deletedAt != null || row.revokedAt != null || row.role == role) {
+                false
+            } else {
+                writer.update(tables.devices, id) { it.copy(role = role, roleSetAt = laterThan(it.roleSetAt)) } != null
+            }
+        }
+    }
+
+    /** Whether this phone has viewing only. */
+    suspend fun isViewer(): Boolean {
+        val own = devices.findById(localDeviceId()) ?: return false
+        return own.sync.deletedAt == null && own.role == DeviceRole.VIEWER
     }
 
     /**
@@ -106,10 +139,10 @@ class PeerRepository(
     /**
      * Removes the phone [id] from the household (SYNC-06): from now on no phone of the household syncs with it,
      * once they have heard of it. Its row stays, and so does everything it brought. Returns false for this phone
-     * itself, and if [id] is unknown or removed already.
+     * itself, if [id] is unknown or removed already, and on a phone with viewing only.
      */
     suspend fun revoke(id: String): Boolean {
-        if (id == localDeviceId()) return false
+        if (id == localDeviceId() || isViewer()) return false
         return writer.transaction {
             val row = devices.findById(id)
             if (row == null || row.sync.deletedAt != null || row.revokedAt != null) {
@@ -124,6 +157,18 @@ class PeerRepository(
 
     /** The ID of this phone's household, made now if this phone has none yet. */
     internal suspend fun householdId(): String = syncStore.householdId()
+
+    /**
+     * Whether this phone has records of its own: anything but its household and the phones. A phone with them
+     * cannot join with viewing only (SYNC-15): they would stay on it and reach no one.
+     */
+    internal suspend fun hasOwnRecords(): Boolean = withContext(Dispatchers.IO) {
+        tables.all.map { it.name }.filter { it != Tables.HOUSEHOLD && it != Tables.DEVICE }.any { table ->
+            database.query("SELECT EXISTS(SELECT 1 FROM `$table` WHERE deletedAt IS NULL)", null).use { rows ->
+                rows.moveToFirst() && rows.getInt(0) == 1
+            }
+        }
+    }
 
     /** Whether this phone has a household of its own that is not [householdId]: then its records join another one. */
     internal suspend fun isInOtherHousehold(householdId: String): Boolean {
@@ -182,19 +227,46 @@ class PeerRepository(
      * Stores the `Device` row of a phone that has just been paired ([rows] from [inviterRows] or [joinerRows], with
      * the ID [deviceId] that its certificate has), and trusts it, also if it was removed before. Throws
      * [IllegalArgumentException] if [rows] are not that.
+     *
+     * @param role on the inviting phone, what the invitation gave (SYNC-15). Whatever role the joining phone's row
+     *   says is not taken: the role is written here, by this phone. Null on the joining phone, which takes the row
+     *   of the inviting one as it is.
      */
-    internal suspend fun acceptPeer(rows: List<SentRow>, deviceId: String): PairedDevice {
+    internal suspend fun acceptPeer(rows: List<SentRow>, deviceId: String, role: DeviceRole? = null): PairedDevice {
         val sent = rows.singleOrNull { it.table == Tables.DEVICE }
         require(sent != null && rows.size == 1 && sent.row.id == deviceId) { "Expected the device $deviceId" }
         val entity = tables.devices.rowOf(sent.row)
         require(entity.certificateFingerprint == deviceId && Fingerprints.isFingerprint(deviceId)) { "Not a device" }
         require(deviceId != localDeviceId()) { "This phone itself" }
         return database.withTransaction {
-            merge.apply(batchOf(sent))
+            if (role == null) {
+                merge.apply(batchOf(sent))
+            } else {
+                val here = devices.findById(deviceId)
+                val ownRole = entity.copy(role = here?.role ?: DeviceRole.FULL, roleSetAt = here?.roleSetAt)
+                merge.apply(batchOf(sent.copy(row = sent.row.copy(fields = tables.devices.versionOf(ownRole).fields))))
+                writer.update(tables.devices, deviceId) { it.copy(role = role, roleSetAt = laterThan(it.roleSetAt)) }
+            }
             trust(deviceId)
             savePeer(deviceId)
             devices.findById(deviceId)!!.toPaired()
         }
+    }
+
+    /** The row of the phone [deviceId] as this one has stored it, for that phone itself to take ([takeOwnRow]). */
+    internal suspend fun rowsOf(deviceId: String): List<SentRow> = database.withTransaction {
+        listOfNotNull(
+            devices.findById(deviceId)?.let { SentRow(Tables.DEVICE, tables.devices.versionOf(it), emptySet()) },
+        )
+    }
+
+    /**
+     * The joining phone takes its own row as the inviting one stored it ([rowsOf]), which has the role that the
+     * invitation gave. Rows of any other phone are left out.
+     */
+    internal suspend fun takeOwnRow(rows: List<SentRow>) {
+        val own = rows.filter { it.table == Tables.DEVICE && it.row.id == localDeviceId() }
+        if (own.size == 1) merge.apply(batchOf(own.single()))
     }
 
     /**
@@ -254,6 +326,9 @@ class PeerRepository(
         writer.update(tables.devices, id) { it.copy(revokedAt = null, pairedAt = paired) }
     }
 
+    /** Now, or just after [before] if this phone's clock is behind it. */
+    private fun laterThan(before: Instant?): Instant = before?.let { maxOf(now(), it.plusMillis(1)) } ?: now()
+
     /** A `SyncPeer` for [deviceId]; one that is there already is kept as it is. */
     private suspend fun savePeer(deviceId: String) {
         if (syncPeers.findById(deviceId) == null) syncPeers.save(SyncPeerEntity(deviceId))
@@ -261,7 +336,7 @@ class PeerRepository(
 
     private fun batchOf(row: SentRow) = ChangeBatch(listOf(row), erased = emptyList(), lastSeq = 0, isLast = false)
 
-    private fun DeviceEntity.toPaired() = PairedDevice(id, name, certificateFingerprint, pairedAt, revokedAt)
+    private fun DeviceEntity.toPaired() = PairedDevice(id, name, certificateFingerprint, pairedAt, revokedAt, role)
 
     companion object {
         /** Longer names are cut. */

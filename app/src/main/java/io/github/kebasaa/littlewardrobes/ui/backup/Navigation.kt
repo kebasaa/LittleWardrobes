@@ -4,6 +4,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import io.github.kebasaa.littlewardrobes.ui.backup.restore.ImportScreen
+import io.github.kebasaa.littlewardrobes.ui.common.ChangeScreen
 import io.github.kebasaa.littlewardrobes.ui.navigation.BackupRoute
 import kotlinx.serialization.Serializable
 
@@ -17,6 +18,8 @@ fun NavGraphBuilder.backupGraph(navController: NavController) {
         BackupScreen(onBack = { navController.navigateUp() })
     }
     composable<ImportRoute> {
-        ImportScreen(onBack = { navController.navigateUp() })
+        ChangeScreen(onBack = { navController.navigateUp() }) {
+            ImportScreen(onBack = { navController.navigateUp() })
+        }
     }
 }

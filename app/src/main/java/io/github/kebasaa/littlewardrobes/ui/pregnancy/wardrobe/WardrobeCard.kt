@@ -31,12 +31,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.ui.children.childLabel
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.inventory.StillNeededRoute
 
 /**
  * The wardrobes of the expected babies on the page of the pregnancy (PREG-13), one row for each baby.
  * It is one quiet row until the parents start one. Nothing is shown for a pregnancy that is closed or
- * completed by a birth.
+ * completed by a birth. A phone with viewing only shows only the wardrobes that have been started.
  *
  * @param onOpen shows the screen of a route.
  */
@@ -48,7 +49,9 @@ internal fun WardrobeCard(
     viewModel: WardrobeCardViewModel =
         viewModel(key = "wardrobes:$pregnancyId", factory = WardrobeCardViewModel.factory(pregnancyId)),
 ) {
-    val wardrobes by viewModel.wardrobes.collectAsStateWithLifecycle()
+    val all by viewModel.wardrobes.collectAsStateWithLifecycle()
+    val canChange = LocalCanChange.current
+    val wardrobes = if (canChange) all else all.filter { it.isStarted }
     if (wardrobes.isEmpty()) return
     val resources = LocalResources.current
     val today = rememberToday()

@@ -26,6 +26,7 @@ import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntity
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.pregnancyLabel
 import java.time.LocalDate
@@ -118,6 +119,7 @@ internal class BirthReminderViewModel(
 /**
  * Asks at most once a day around the due date whether the parents want to enter the birth (PREG-15, B11).
  * Never a notification, and never on top of anything but the first screens: a form could hold unsaved input.
+ * Never on a phone with viewing only, which does not enter the birth.
  *
  * @param isAtHome one of the first screens is shown.
  * @param isForSomethingElse the app was opened for something else, such as a photo reminder. Then it waits
@@ -131,6 +133,7 @@ internal fun BirthReminder(
     onEnter: (pregnancyId: String) -> Unit,
     viewModel: BirthReminderViewModel = viewModel(factory = BirthReminderViewModel.Factory),
 ) {
+    if (!LocalCanChange.current) return
     val isSkipped by rememberUpdatedState(isForSomethingElse)
     LifecycleResumeEffect(viewModel) {
         if (!isSkipped) viewModel.onAppOpened(LocalDate.now())

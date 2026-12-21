@@ -37,6 +37,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.InventoryRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.CustomiseHost
 import io.github.kebasaa.littlewardrobes.ui.inventory.essentials.EssentialsView
 import kotlinx.coroutines.Deferred
@@ -109,12 +110,15 @@ fun InventoryScreen(childId: String, links: InventoryLinks, modifier: Modifier =
         val viewModel: InventoryViewModel =
             viewModel(key = "inventory-$childId", factory = InventoryViewModel.factory(childId))
         val neededCount by viewModel.neededCount.collectAsStateWithLifecycle()
+        val canChange = LocalCanChange.current
         CustomiseHost(
             childId = childId,
             modifier = modifier.fillMaxSize(),
-            messagePadding = if (links.onAddItems == null) 0.dp else ADD_BUTTON_SPACE,
+            messagePadding = if (links.onAddItems == null || !canChange) 0.dp else ADD_BUTTON_SPACE,
         ) { customise ->
-            val ownLinks = remember(links, customise) { links.customisedBy(customise) }
+            val ownLinks = remember(links, customise, canChange) {
+                if (canChange) links.customisedBy(customise) else links.viewingOnly()
+            }
             val header: @Composable () -> Unit = {
                 InventoryHeader(
                     kind = kind,

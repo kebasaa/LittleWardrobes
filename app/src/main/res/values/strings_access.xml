@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A phone with viewing only (SYNC-15, WP-11.4): what it shows instead of a form. -->
+<resources>
+    <string name="access_viewing_only_title">Viewing only</string>
+    <string name="access_viewing_only_text">This phone is for viewing only. Changes are made on a phone of the household with full access.</string>
+</resources>

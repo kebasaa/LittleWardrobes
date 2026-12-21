@@ -16,10 +16,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.ui.common.AddButton
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 
-/** The floating button of the timeline, for what has no place in another section. */
+/** The floating button of the timeline, for what has no place in another section. Not on a phone with viewing only. */
 @Composable
 internal fun AddEntryButton(onAddPhoto: () -> Unit, onAddEvent: () -> Unit) {
+    if (!LocalCanChange.current) return
     var isOpen by remember { mutableStateOf(false) }
     val choose: (() -> Unit) -> Unit = { open ->
         isOpen = false

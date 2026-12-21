@@ -5,6 +5,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import io.github.kebasaa.littlewardrobes.ui.common.ChangeScreen
 import io.github.kebasaa.littlewardrobes.ui.common.RemovalKind
 import io.github.kebasaa.littlewardrobes.ui.common.removalFrom
 import io.github.kebasaa.littlewardrobes.ui.common.returnWithRemoval
@@ -73,17 +74,21 @@ fun NavGraphBuilder.timelineGraph(navController: NavController) {
         )
     }
     composable<ChildPhotoFormRoute> { entry ->
-        ChildPhotoFormScreen(
-            onBack = { navController.navigateUp() },
-            onRemoved = { navController.returnWithRemoval(RemovalKind.TIMELINE, it) },
-            onOpenReminder = { open(PhotoReminderRoute(entry.toRoute<ChildPhotoFormRoute>().childId)) },
-        )
+        ChangeScreen(onBack = { navController.navigateUp() }) {
+            ChildPhotoFormScreen(
+                onBack = { navController.navigateUp() },
+                onRemoved = { navController.returnWithRemoval(RemovalKind.TIMELINE, it) },
+                onOpenReminder = { open(PhotoReminderRoute(entry.toRoute<ChildPhotoFormRoute>().childId)) },
+            )
+        }
     }
     composable<EventFormRoute> {
-        EventFormScreen(
-            onBack = { navController.navigateUp() },
-            onRemoved = { navController.returnWithRemoval(RemovalKind.TIMELINE, it) },
-        )
+        ChangeScreen(onBack = { navController.navigateUp() }) {
+            EventFormScreen(
+                onBack = { navController.navigateUp() },
+                onRemoved = { navController.returnWithRemoval(RemovalKind.TIMELINE, it) },
+            )
+        }
     }
     composable<PhotoReminderRoute> { entry ->
         PhotoReminderScreen(

@@ -1,5 +1,6 @@
 package io.github.kebasaa.littlewardrobes.data.sync.pairing
 
+import io.github.kebasaa.littlewardrobes.data.db.DeviceRole
 import io.github.kebasaa.littlewardrobes.data.sync.identity.Fingerprints
 import java.net.InetAddress
 
@@ -8,12 +9,14 @@ import java.net.InetAddress
  * the inviting one, to check that it talks to it, and to prove that it scanned the code. Never data of the
  * household (SYNC-05).
  *
- * As text: `littlewardrobes:pair?v=1&h=<household>&d=<device>&a=<IPv4>[,<IPv4>…]&p=<port>&s=<secret>`, with the
- * device ID and the secret in lower-case hex.
+ * As text: `littlewardrobes:pair?v=1&h=<household>&d=<device>&a=<IPv4>[,<IPv4>…]&p=<port>&s=<secret>[&r=viewer]`,
+ * with the device ID and the secret in lower-case hex.
  *
  * @property deviceId the inviting phone's device ID, which is the fingerprint of its certificate.
  * @property addresses where it listens, its IPv4 addresses in the home network.
  * @property secret [SECRET_BYTES] random bytes for this one invitation. Never sent over the network.
+ * @property role what the joining phone may do (SYNC-15). It is in the code so that a phone that cannot join with
+ *   viewing only says so before it connects; the inviting phone writes the role itself and does not ask.
  */
 class PairingCode(
     val version: Int,
@@ -22,6 +25,7 @@ class PairingCode(
     val addresses: List<InetAddress>,
     val port: Int,
     val secret: ByteArray,
+    val role: DeviceRole = DeviceRole.FULL,
 ) {
     /** The text of the QR code. */
     fun text(): String = buildString {
@@ -32,6 +36,7 @@ class PairingCode(
         append("&a=").append(addresses.joinToString(",") { it.hostAddress.orEmpty() })
         append("&p=").append(port)
         append("&s=").append(Hex.encode(secret))
+        if (role == DeviceRole.VIEWER) append("&r=").append(VIEWER)
     }
 
     override fun equals(other: Any?): Boolean = other is PairingCode && other.text() == text()
@@ -39,7 +44,7 @@ class PairingCode(
     override fun hashCode(): Int = text().hashCode()
 
     /** Without the secret, which must not end up in a log. */
-    override fun toString(): String = "PairingCode(v$version, $deviceId, port $port)"
+    override fun toString(): String = "PairingCode(v$version, $deviceId, port $port, $role)"
 
     companion object {
         /** The version of the pairing protocol that this app speaks. */
@@ -49,6 +54,7 @@ class PairingCode(
         const val SECRET_BYTES = 16
 
         private const val PREFIX = "littlewardrobes:pair?"
+        private const val VIEWER = "viewer"
         private const val MAX_PORT = 65_535
         private const val MAX_ADDRESSES = 4
         private val householdPattern = Regex("[0-9A-Za-z-]{1,64}")
@@ -74,11 +80,16 @@ class PairingCode(
             val addresses = fields["a"]?.split(',')?.map { ipv4(it) ?: return null }
             val port = fields["p"]?.toIntOrNull()?.takeIf { it in 1..MAX_PORT }
             val secret = fields["s"]?.let { Hex.decode(it) }?.takeIf { it.size == SECRET_BYTES }
+            val role = when (fields["r"]) {
+                null -> DeviceRole.FULL
+                VIEWER -> DeviceRole.VIEWER
+                else -> return null
+            }
             if (version != VERSION || householdId == null || deviceId == null || port == null || secret == null) {
                 return null
             }
             if (addresses.isNullOrEmpty() || addresses.size > MAX_ADDRESSES) return null
-            return PairingCode(version, householdId, deviceId, addresses, port, secret)
+            return PairingCode(version, householdId, deviceId, addresses, port, secret, role)
         }
 
         /** The fields after the prefix; null if a field is there twice or has no value. */

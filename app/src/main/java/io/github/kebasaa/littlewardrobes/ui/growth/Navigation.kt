@@ -4,6 +4,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import io.github.kebasaa.littlewardrobes.ui.common.ChangeScreen
 import io.github.kebasaa.littlewardrobes.ui.common.RemovalKind
 import io.github.kebasaa.littlewardrobes.ui.common.removalFrom
 import io.github.kebasaa.littlewardrobes.ui.common.returnWithRemoval
@@ -41,10 +42,12 @@ fun NavGraphBuilder.growthGraph(navController: NavController) {
         )
     }
     composable<MeasurementFormRoute> {
-        MeasurementFormScreen(
-            onBack = { navController.navigateUp() },
-            onRemoved = { navController.returnWithRemoval(RemovalKind.GROWTH, it) },
-        )
+        ChangeScreen(onBack = { navController.navigateUp() }) {
+            MeasurementFormScreen(
+                onBack = { navController.navigateUp() },
+                onRemoved = { navController.returnWithRemoval(RemovalKind.GROWTH, it) },
+            )
+        }
     }
     composable<ClothingSizesRoute> { entry ->
         ClothingSizesScreen(
@@ -55,9 +58,11 @@ fun NavGraphBuilder.growthGraph(navController: NavController) {
         )
     }
     composable<SizeFormRoute> {
-        SizeFormScreen(
-            onBack = { navController.navigateUp() },
-            onRemoved = { navController.returnWithRemoval(RemovalKind.GROWTH, it) },
-        )
+        ChangeScreen(onBack = { navController.navigateUp() }) {
+            SizeFormScreen(
+                onBack = { navController.navigateUp() },
+                onRemoved = { navController.returnWithRemoval(RemovalKind.GROWTH, it) },
+            )
+        }
     }
 }

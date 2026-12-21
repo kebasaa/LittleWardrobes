@@ -138,12 +138,15 @@ private fun SwitcherSheet(
                     )
                 }
             }
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            ActionRow(R.drawable.ic_add, R.string.children_add) { closeAnd(onAddChild) }
-            if (onAddPregnancy != null) {
-                ActionRow(R.drawable.ic_add, R.string.pregnancy_add) { closeAnd(onAddPregnancy) }
+            // A phone with viewing only can only switch.
+            if (LocalCanChange.current) {
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                ActionRow(R.drawable.ic_add, R.string.children_add) { closeAnd(onAddChild) }
+                if (onAddPregnancy != null) {
+                    ActionRow(R.drawable.ic_add, R.string.pregnancy_add) { closeAnd(onAddPregnancy) }
+                }
+                ActionRow(R.drawable.ic_edit, R.string.children_manage) { closeAnd(onManageChildren) }
             }
-            ActionRow(R.drawable.ic_edit, R.string.children_manage) { closeAnd(onManageChildren) }
         }
     }
 }

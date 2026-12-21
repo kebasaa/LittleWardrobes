@@ -44,6 +44,7 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.data.repo.Profile
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.common.ProfileRow
 import io.github.kebasaa.littlewardrobes.ui.navigation.OverflowDestination
 import io.github.kebasaa.littlewardrobes.ui.navigation.OverflowMenu
@@ -89,23 +90,27 @@ fun WelcomeScreen(
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(32.dp))
-                Button(onClick = onAddChild, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.children_add))
-                }
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = onAddPregnancy, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.pregnancy_add))
-                }
-                Spacer(Modifier.height(8.dp))
-                TextButton(onClick = onImport, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.backup_import_welcome))
+                // A phone with viewing only waits for the sync.
+                val canChange = LocalCanChange.current
+                if (canChange) {
+                    Button(onClick = onAddChild, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.children_add))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = onAddPregnancy, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.pregnancy_add))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = onImport, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.backup_import_welcome))
+                    }
                 }
                 // A phone that joins a household gets its children with the first sync.
                 TextButton(onClick = onJoinHousehold, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.sync_join_button))
                 }
                 // Every child is archived: the way to bring one back.
-                if (state?.archived.orEmpty().isNotEmpty()) {
+                if (canChange && state?.archived.orEmpty().isNotEmpty()) {
                     TextButton(onClick = onManageChildren) { Text(stringResource(R.string.children_manage)) }
                 }
             }
@@ -150,8 +155,11 @@ fun ProfileSelectionScreen(
                 }
                 item(key = "add") {
                     Column(Modifier.padding(top = 8.dp)) {
-                        AddProfileButton(stringResource(R.string.children_add), onAddChild)
-                        AddProfileButton(stringResource(R.string.pregnancy_add), onAddPregnancy)
+                        val canChange = LocalCanChange.current
+                        if (canChange) {
+                            AddProfileButton(stringResource(R.string.children_add), onAddChild)
+                            AddProfileButton(stringResource(R.string.pregnancy_add), onAddPregnancy)
+                        }
                         // Scanning the code of another phone of the household: its children come with the sync.
                         TextButton(
                             onClick = onJoinHousehold,
@@ -161,13 +169,15 @@ fun ProfileSelectionScreen(
                         ) {
                             Text(stringResource(R.string.sync_join_button))
                         }
-                        TextButton(
-                            onClick = onManageChildren,
-                            modifier = Modifier
-                                .align(Alignment.CenterHorizontally)
-                                .heightIn(min = 48.dp),
-                        ) {
-                            Text(stringResource(R.string.children_manage))
+                        if (canChange) {
+                            TextButton(
+                                onClick = onManageChildren,
+                                modifier = Modifier
+                                    .align(Alignment.CenterHorizontally)
+                                    .heightIn(min = 48.dp),
+                            ) {
+                                Text(stringResource(R.string.children_manage))
+                            }
                         }
                     }
                 }

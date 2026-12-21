@@ -36,7 +36,11 @@ import io.github.kebasaa.littlewardrobes.ui.common.media.rememberCameraAccess
 
 /** "Join a household": scans the code that another phone shows (SYNC-04). */
 @Composable
-fun JoinScreen(onBack: () -> Unit, viewModel: JoinViewModel = viewModel(factory = JoinViewModel.Factory)) {
+fun JoinScreen(
+    onBack: () -> Unit,
+    onExport: () -> Unit,
+    viewModel: JoinViewModel = viewModel(factory = JoinViewModel.Factory),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     SecondaryScreenScaffold(title = stringResource(R.string.sync_join_title), onBack = onBack) { padding ->
         Column(
@@ -63,6 +67,20 @@ fun JoinScreen(onBack: () -> Unit, viewModel: JoinViewModel = viewModel(factory 
                         }
                         Button(onClick = viewModel::confirm, modifier = Modifier.heightIn(min = 48.dp)) {
                             Text(stringResource(R.string.sync_join_confirm))
+                        }
+                    }
+                }
+                JoinState.HasRecords -> {
+                    Message(stringResource(R.string.sync_role_join_has_records))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(onClick = viewModel::scanAgain, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.sync_scan_again))
+                        }
+                        Button(onClick = onExport, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.sync_role_export_first))
                         }
                     }
                 }

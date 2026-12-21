@@ -6,6 +6,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import io.github.kebasaa.littlewardrobes.data.db.MilestoneRecordEntity
+import io.github.kebasaa.littlewardrobes.ui.common.ChangeScreen
 import io.github.kebasaa.littlewardrobes.ui.common.RemovalKind
 import io.github.kebasaa.littlewardrobes.ui.common.removalFrom
 import io.github.kebasaa.littlewardrobes.ui.common.returnWithRemoval
@@ -57,21 +58,25 @@ fun NavGraphBuilder.milestonesGraph(navController: NavController) {
     }
     composable<MilestoneFormRoute> { entry ->
         val isNew = remember(entry) { entry.toRoute<MilestoneFormRoute>().recordId == null }
-        MilestoneFormScreen(
-            onBack = { navController.navigateUp() },
-            onRemoved = { recordId -> navController.returnWithRemoval(RemovalKind.MILESTONE, recordId) },
-            comparison = { milestone -> MilestoneComparison(milestone, isNew) },
-        )
+        ChangeScreen(onBack = { navController.navigateUp() }) {
+            MilestoneFormScreen(
+                onBack = { navController.navigateUp() },
+                onRemoved = { recordId -> navController.returnWithRemoval(RemovalKind.MILESTONE, recordId) },
+                comparison = { milestone -> MilestoneComparison(milestone, isNew) },
+            )
+        }
     }
     composable<OwnMilestoneRoute> {
-        OwnMilestoneScreen(
-            onBack = { navController.navigateUp() },
-            onAdded = { childId, milestoneId ->
-                navController.navigate(MilestoneFormRoute(childId, MilestoneRecordEntity.customKey(milestoneId))) {
-                    // Back leads to the list, not to the form of a milestone that exists by now.
-                    popUpTo<OwnMilestoneRoute> { inclusive = true }
-                }
-            },
-        )
+        ChangeScreen(onBack = { navController.navigateUp() }) {
+            OwnMilestoneScreen(
+                onBack = { navController.navigateUp() },
+                onAdded = { childId, milestoneId ->
+                    navController.navigate(MilestoneFormRoute(childId, MilestoneRecordEntity.customKey(milestoneId))) {
+                        // Back leads to the list, not to the form of a milestone that exists by now.
+                        popUpTo<OwnMilestoneRoute> { inclusive = true }
+                    }
+                },
+            )
+        }
     }
 }

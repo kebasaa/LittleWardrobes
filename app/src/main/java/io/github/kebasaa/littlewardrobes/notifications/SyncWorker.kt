@@ -51,8 +51,12 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
         return Result.success()
     }
 
-    private suspend fun toReview(container: AppContainer): Int =
+    /** None on a phone with viewing only (SYNC-15). */
+    private suspend fun toReview(container: AppContainer): Int = if (container.access.isViewer()) {
+        0
+    } else {
         container.syncConflicts.open.first().size + container.deletionQuestions.open.first().size
+    }
 
     companion object {
         private const val NAME = "household_sync"

@@ -48,6 +48,7 @@ import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlot
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.children.childLabel
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
 import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryLineHandler
@@ -178,7 +179,10 @@ fun StillNeededScreen(
                 NothingNeeded()
                 return@CustomiseHost
             }
-            val ownLinks = remember(links, customise) { links.customisedBy(customise) }
+            val canChange = LocalCanChange.current
+            val ownLinks = remember(links, customise, canChange) {
+                if (canChange) links.customisedBy(customise) else links.viewingOnly()
+            }
             val handler = InventoryLineHandler(
                 expandedId = expandedId,
                 onToggle = { id -> expandedId = if (expandedId == id) null else id },

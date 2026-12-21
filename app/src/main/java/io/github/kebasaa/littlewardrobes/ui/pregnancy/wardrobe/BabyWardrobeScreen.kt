@@ -21,6 +21,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.ui.children.childLabel
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.inventory.InventoryLinks
 import io.github.kebasaa.littlewardrobes.ui.inventory.InventoryScreen
 
@@ -64,8 +65,14 @@ internal fun BabyWardrobeScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = onOptions) {
-                        Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.pregnancy_wardrobe_options))
+                    // Gender, sizes and seasons of the baby, which a phone with viewing only does not change.
+                    if (LocalCanChange.current) {
+                        IconButton(onClick = onOptions) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_edit),
+                                contentDescription = stringResource(R.string.pregnancy_wardrobe_options),
+                            )
+                        }
                     }
                 },
             )

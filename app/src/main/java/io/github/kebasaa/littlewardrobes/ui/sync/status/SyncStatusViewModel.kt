@@ -83,9 +83,13 @@ internal class SyncStatusSource(private val container: AppContainer) {
     val activity: Flow<SyncActivity> = trusted.map { it.isNotEmpty() }.distinctUntilChanged()
         .flatMapLatest { isPaired -> if (isPaired) container.sync.state else flowOf(SyncActivity()) }
 
-    val toReview: Flow<Int> = combine(container.syncConflicts.open, container.deletionQuestions.open) { a, b ->
-        a.size + b.size
-    }.distinctUntilChanged()
+    /** None on a phone with viewing only, which decides nothing (SYNC-15). */
+    val toReview: Flow<Int> = combine(
+        container.syncConflicts.open,
+        container.deletionQuestions.open,
+        container.access.canChange,
+    ) { conflicts, deletions, canChange -> if (canChange) conflicts.size + deletions.size else 0 }
+        .distinctUntilChanged()
 
     val syncPeers: Flow<List<SyncPeerEntity>> = container.database.syncPeerDao().observeAll()
 

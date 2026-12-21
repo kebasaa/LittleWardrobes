@@ -54,6 +54,7 @@ import io.github.kebasaa.littlewardrobes.domain.children.AgeBasis
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.children.ChildFormRoute
 import io.github.kebasaa.littlewardrobes.ui.common.AddButton
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.common.Removal
 import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
 import io.github.kebasaa.littlewardrobes.ui.common.launchChange
@@ -282,14 +283,16 @@ private fun CurrentSize(
                     )
                 }
             }
-            FilledTonalButton(onClick = onNewSize, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.growth_size_new))
+            if (LocalCanChange.current) {
+                FilledTonalButton(onClick = onNewSize, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.growth_size_new))
+                }
             }
         }
     }
 }
 
-/** In place of a history without entries: says what belongs here and leads to the form. */
+/** In place of a history without entries: says what belongs here and leads to the form, if this phone may change. */
 @Composable
 internal fun EmptyHistory(
     title: String,
@@ -319,7 +322,10 @@ internal fun EmptyHistory(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(24.dp))
-        Button(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(button) }
+        // A phone with viewing only adds nothing.
+        if (LocalCanChange.current) {
+            Spacer(Modifier.height(24.dp))
+            Button(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(button) }
+        }
     }
 }

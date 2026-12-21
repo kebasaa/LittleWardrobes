@@ -3,6 +3,7 @@ package io.github.kebasaa.littlewardrobes.ui.sync
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import io.github.kebasaa.littlewardrobes.ui.navigation.BackupRoute
 import io.github.kebasaa.littlewardrobes.ui.navigation.HouseholdRoute
 import io.github.kebasaa.littlewardrobes.ui.sync.conflicts.ConflictsScreen
 import io.github.kebasaa.littlewardrobes.ui.sync.pairing.InviteScreen
@@ -35,7 +36,7 @@ fun NavGraphBuilder.householdGraph(navController: NavController) {
         InviteScreen(onBack = { navController.navigateUp() })
     }
     composable<JoinRoute> {
-        JoinScreen(onBack = { navController.navigateUp() })
+        JoinScreen(onBack = { navController.navigateUp() }, onExport = { navController.navigate(BackupRoute) })
     }
     composable<SyncConflictsRoute> {
         ConflictsScreen(onBack = { navController.navigateUp() })

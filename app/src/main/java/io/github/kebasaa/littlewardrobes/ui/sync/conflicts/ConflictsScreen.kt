@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
 
 /**
@@ -48,7 +49,8 @@ fun ConflictsScreen(
             shown == null -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
-            shown.isEmpty -> Text(
+            // A phone with viewing only decides nothing (SYNC-15).
+            shown.isEmpty || !LocalCanChange.current -> Text(
                 text = stringResource(R.string.sync_conflicts_none),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(padding).padding(16.dp),

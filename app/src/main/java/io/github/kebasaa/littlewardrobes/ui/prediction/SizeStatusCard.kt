@@ -37,11 +37,13 @@ import io.github.kebasaa.littlewardrobes.data.db.SizeSystem
 import io.github.kebasaa.littlewardrobes.data.repo.SizeStatus
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlot
 import io.github.kebasaa.littlewardrobes.ui.common.EstimateText
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.sizeLabel
 
 /**
  * What the wardrobe says about the size of the child, above the sizes: the card, the question about an
  * outgrown size if there is one, and the dialog to set the size. Takes no room if there is nothing to say.
+ * A phone with viewing only shows only the card, without the way to set the size.
  *
  * @param sizes all sizes, to choose from.
  * @param onStillNeeded shows everything that is still needed.
@@ -58,9 +60,16 @@ internal fun SizeStatusSection(
 ) {
     val status = state.status ?: return
     var choosing by rememberSaveable { mutableStateOf(false) }
+    val canChange = LocalCanChange.current
     Column {
-        SizeStatusCard(state, status, system, onSet = { choosing = true }, onStillNeeded = onStillNeeded)
-        state.question?.let { question ->
+        SizeStatusCard(
+            state = state,
+            status = status,
+            system = system,
+            onSet = { choosing = true }.takeIf { canChange },
+            onStillNeeded = onStillNeeded,
+        )
+        state.question?.takeIf { canChange }?.let { question ->
             OutgrownCard(
                 question = question,
                 isSetByParents = status.isSetByParents,
@@ -70,7 +79,7 @@ internal fun SizeStatusSection(
             )
         }
     }
-    if (choosing) {
+    if (choosing && canChange) {
         SetSizeDialog(
             status = status,
             sizes = sizes,
@@ -94,7 +103,7 @@ private fun SizeStatusCard(
     state: SizeStatusState,
     status: SizeStatus,
     system: SizeSystem,
-    onSet: () -> Unit,
+    onSet: (() -> Unit)?,
     onStillNeeded: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -130,12 +139,14 @@ private fun SizeStatusCard(
                         )
                     }
                 }
-                IconButton(onClick = onSet, modifier = Modifier.padding(horizontal = 4.dp)) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_edit),
-                        contentDescription = stringResource(R.string.prediction_set),
-                        tint = colors.onSurfaceVariant,
-                    )
+                if (onSet != null) {
+                    IconButton(onClick = onSet, modifier = Modifier.padding(horizontal = 4.dp)) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_edit),
+                            contentDescription = stringResource(R.string.prediction_set),
+                            tint = colors.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             val needed = neededText(state, status, system)

@@ -31,6 +31,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.ui.children.HomeViewModel
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyRoute
 import io.github.kebasaa.littlewardrobes.ui.sync.status.SyncIndicator
 import io.github.kebasaa.littlewardrobes.ui.sync.status.SyncWhileOpen
@@ -160,7 +161,8 @@ fun OverflowMenu(onSelect: (OverflowDestination) -> Unit, onRemoveProfile: (() -
                     },
                 )
             }
-            if (onRemoveProfile != null) {
+            // Not on a phone with viewing only.
+            if (onRemoveProfile != null && LocalCanChange.current) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.menu_remove_child)) },
                     onClick = {

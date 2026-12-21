@@ -50,6 +50,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.beganAsPregnancy
 import io.github.kebasaa.littlewardrobes.ui.children.childLabel
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
 import io.github.kebasaa.littlewardrobes.ui.common.ChildAvatar
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -104,14 +105,14 @@ class ProfilePictureViewModel(private val pictures: ProfilePictureRepository) : 
 
 /**
  * The menu of an opened photo, to make it the profile picture (CHD-08, PREG-14). Nothing for a video, a
- * report, or a photo that is not saved with its record yet.
+ * report, or a photo that is not saved with its record yet, and nothing on a phone with viewing only.
  *
  * @param messages gets the confirmation.
  */
 @Composable
 internal fun ProfilePictureMenu(item: GalleryItem, messages: SnackbarHostState) {
     val linkId = item.linkId
-    if (linkId == null || item.role != MediaRole.PICTURE || item.asset.isVideo) return
+    if (linkId == null || item.role != MediaRole.PICTURE || item.asset.isVideo || !LocalCanChange.current) return
 
     val viewModel: ProfilePictureViewModel = viewModel(factory = ProfilePictureViewModel.Factory)
     val resources = LocalResources.current

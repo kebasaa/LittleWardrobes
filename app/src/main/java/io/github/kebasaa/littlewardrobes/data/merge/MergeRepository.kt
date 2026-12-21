@@ -3,6 +3,7 @@ package io.github.kebasaa.littlewardrobes.data.merge
 import androidx.room.withTransaction
 import io.github.kebasaa.littlewardrobes.data.db.AppDatabase
 import io.github.kebasaa.littlewardrobes.data.db.ChangeLogEntity
+import io.github.kebasaa.littlewardrobes.data.db.DeviceRole
 import io.github.kebasaa.littlewardrobes.data.db.MediaLinkEntity
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.db.SyncConflictEntity
@@ -59,10 +60,12 @@ class MergeRepository(
      *   ([allowedFrom]). Null for what a pairing has checked already.
      */
     suspend fun apply(batch: ChangeBatch, from: String? = null): MergeReport = database.withTransaction {
-        val rows = if (from == null) batch.rows else allowedFrom(batch.rows, from)
+        val fromViewer = from != null && from in viewers()
+        val rows = if (from == null) batch.rows else allowedFrom(batch.rows, from, fromViewer)
         val plan = plan(inThisHousehold(rows), isFile = false, bringBackDeleted = false)
         store(plan)
-        batch.erased.forEach { noteDeletion(it) }
+        // A phone with viewing only deletes nothing.
+        if (!fromViewer) batch.erased.forEach { noteDeletion(it) }
         plan.report()
     }
 
@@ -127,12 +130,13 @@ class MergeRepository(
         val mine = incoming.associate { it.key to tableOf(it.table).findVersion(it.row.id) }
         val new = incoming.filter { mine[it.key] == null }
         val deletedHere = findDeletedHere(new.flatMap { it.profiles + it.key }.toSet())
+        val viewers = if (incoming.any { it.table == Tables.DEVICE }) viewers() else emptySet()
 
         fun planned(sent: SentRow): PlannedRow {
             val here = mine[sent.key]
             val merged = when {
                 here == null -> MergedRow(sent.row, emptyList())
-                sent.table == Tables.DEVICE -> pairingKept(here, sent.row, mergeRows(here, sent.row))
+                sent.table == Tables.DEVICE -> pairingKept(here, sent.row, mergeRows(here, sent.row), viewers)
                 else -> mergeRows(here, sent.row, MergeRules.of(sent.table))
             }
             return PlannedRow(sent, here, merged)
@@ -279,20 +283,41 @@ class MergeRepository(
      * - A `Device` row is the phone with that certificate: one whose fingerprint is not its ID is left out.
      * - Only this household's row is taken, and not its removal: another household, or an older one, would take
      *   its place (`HouseholdDao.findCurrent`), and then no phone of the household would sync with this one.
+     * - Its role (`role`, `roleSetAt`) is never taken from the phone itself either (SYNC-15).
+     * - Of a phone with viewing only ([fromViewer]), nothing but the name in its own row: no record, no other phone,
+     *   no deletion. This holds for rows it passes on from others too, and whatever their clocks say.
      */
-    private suspend fun allowedFrom(rows: List<SentRow>, from: String): List<SentRow> {
+    private suspend fun allowedFrom(rows: List<SentRow>, from: String, fromViewer: Boolean): List<SentRow> {
         val household = database.householdDao().findCurrent()?.id
         return rows.mapNotNull { sent ->
             when (sent.table) {
-                Tables.HOUSEHOLD -> sent.takeIf { it.row.id == household && it.row.deletedAt == null }
+                Tables.HOUSEHOLD -> sent.takeIf { !fromViewer && it.row.id == household && it.row.deletedAt == null }
                 Tables.DEVICE -> when {
                     sent.row.text(CERTIFICATE_FINGERPRINT) != sent.row.id -> null
-                    sent.row.id != from -> sent
-                    else -> tables.devices.findVersion(from)?.let { here -> sent.copy(row = sent.row.trustOf(here)) }
+                    sent.row.id != from -> sent.takeUnless { fromViewer }
+                    else -> tables.devices.findVersion(from)?.let { here ->
+                        sent.copy(row = if (fromViewer) sent.row.nameOf(here) else sent.row.trustOf(here))
+                    }
                 }
-                else -> sent
+                else -> sent.takeUnless { fromViewer }
             }
         }
+    }
+
+    /** The phones with viewing only, as this phone knows them (SYNC-15). */
+    private fun viewers(): Set<String> =
+        database.query("SELECT id FROM Device WHERE role = ? AND deletedAt IS NULL", arrayOf<Any?>(VIEWER))
+            .use { rows -> buildSet { while (rows.moveToNext()) add(rows.getString(0)) } }
+
+    /** [here] with nothing of this version but its name. */
+    private fun RowVersion.nameOf(here: RowVersion): RowVersion {
+        val name = fields[NAME] ?: return here
+        val clock = clocks[NAME] ?: return here
+        return here.copy(
+            updatedAt = maxOf(here.updatedAt, clock),
+            fields = here.fields + (NAME to name),
+            clocks = here.clocks + (NAME to clock),
+        )
     }
 
     /**
@@ -300,8 +325,11 @@ class MergeRepository(
      * removal and the last pairing that any phone made count, and the phone is paired if it was paired after it was
      * removed. A removal therefore holds against every change that is not a pairing, whatever its clock says; and
      * pairing a removed phone again (`PeerRepository.trust`) reaches all phones. Never a conflict.
+     *
+     * The role goes by `roleSetAt` the same way: the later one counts (SYNC-15). One that a phone with viewing only
+     * set ([viewers], by the clock of the field) does not count; without any, the phone has full access.
      */
-    private fun pairingKept(here: RowVersion, sent: RowVersion, merged: MergedRow): MergedRow {
+    private fun pairingKept(here: RowVersion, sent: RowVersion, merged: MergedRow, viewers: Set<String>): MergedRow {
         val versions = listOf(here, sent)
         fun latest(field: String): Pair<Instant, JsonElement>? = versions
             .mapNotNull { version -> version.instant(field)?.let { it to checkNotNull(version.fields[field]) } }
@@ -309,16 +337,21 @@ class MergeRepository(
         val removed = latest(REVOKED_AT)
         val paired = latest(PAIRED_AT)
         val revokedAt = removed?.takeIf { paired == null || it.first >= paired.first }
-        val conflicts = merged.conflicts.filter { it.field !in TRUST_FIELDS }
+        val role = versions
+            .filter { it.clocks[ROLE_SET_AT]?.deviceId !in viewers }
+            .mapNotNull { version -> version.instant(ROLE_SET_AT)?.let { version to it } }
+            .maxByOrNull { it.second }
+            ?.first
+        val conflicts = merged.conflicts.filter { it.field !in TRUST_FIELDS + ROLE_FIELDS }
         val row = merged.row
-        if (row.instant(REVOKED_AT) == revokedAt?.first && row.instant(PAIRED_AT) == paired?.first) {
-            return MergedRow(row, conflicts)
-        }
         val fields = row.fields.toMutableMap()
         fields[REVOKED_AT] = revokedAt?.second ?: JsonNull
         paired?.let { fields[PAIRED_AT] = it.second }
+        fields[ROLE] = role?.fields?.get(ROLE) ?: JsonPrimitive(DeviceRole.FULL.name)
+        fields[ROLE_SET_AT] = role?.fields?.get(ROLE_SET_AT) ?: JsonNull
+        if (fields == row.fields) return MergedRow(row, conflicts)
         val clocks = row.clocks.toMutableMap()
-        for (field in TRUST_FIELDS) {
+        for (field in TRUST_FIELDS + ROLE_FIELDS) {
             listOfNotNull(here.clocks[field], sent.clocks[field]).maxOrNull()?.let { clocks[field] = it }
         }
         return MergedRow(row.copy(fields = fields, clocks = clocks), conflicts)
@@ -327,11 +360,11 @@ class MergeRepository(
     private fun RowVersion.instant(field: String): Instant? =
         text(field)?.let { runCatching { Instant.parse(it) }.getOrNull() }
 
-    /** This version with the fields of [here] that say whether the phone is paired. */
+    /** This version with the fields of [here] that say whether the phone is paired, and its role. */
     private fun RowVersion.trustOf(here: RowVersion): RowVersion {
         val fields = fields.toMutableMap()
         val clocks = clocks.toMutableMap()
-        for (field in TRUST_FIELDS) {
+        for (field in TRUST_FIELDS + ROLE_FIELDS) {
             here.fields[field]?.let { fields[field] = it } ?: fields.remove(field)
             here.clocks[field]?.let { clocks[field] = it } ?: clocks.remove(field)
         }
@@ -435,6 +468,14 @@ class MergeRepository(
 
         /** The fields of a `Device` row that say whether it is paired. */
         private val TRUST_FIELDS = listOf(REVOKED_AT, PAIRED_AT)
+
+        private const val ROLE = "role"
+        private const val ROLE_SET_AT = "roleSetAt"
+        private const val NAME = "name"
+        private val VIEWER = DeviceRole.VIEWER.name
+
+        /** The fields of a `Device` row that say what the phone may do. */
+        private val ROLE_FIELDS = listOf(ROLE, ROLE_SET_AT)
 
         /**
          * All rows of another database, also the removed ones, for [preview] and [importRows]. For the database of

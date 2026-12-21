@@ -7,12 +7,14 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
+import io.github.kebasaa.littlewardrobes.data.db.DeviceRole
 import io.github.kebasaa.littlewardrobes.data.sync.pairing.NoLocalNetworkException
 import io.github.kebasaa.littlewardrobes.data.sync.pairing.Pairing
 import io.github.kebasaa.littlewardrobes.data.sync.pairing.PairingProblem
 import io.github.kebasaa.littlewardrobes.data.sync.pairing.PairingResult
 import io.github.kebasaa.littlewardrobes.data.sync.pairing.QrCodes
 import io.github.kebasaa.littlewardrobes.data.sync.pairing.QrMatrix
+import io.github.kebasaa.littlewardrobes.data.sync.pairing.ViewingOnlyException
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
@@ -28,12 +30,18 @@ import kotlinx.coroutines.withContext
 
 /** What the screen "Add a phone" shows. */
 sealed interface InviteState {
+    /** What the other phone may do: chosen before the code is shown (SYNC-15). */
+    data object Choosing : InviteState
+
     data object Starting : InviteState
 
     /** Not in a Wi-Fi network. */
     data object NoNetwork : InviteState
 
     data object CannotStart : InviteState
+
+    /** This phone has viewing only and cannot invite. */
+    data object ViewingOnly : InviteState
 
     /** The code, until another phone has used it or [secondsLeft] are over. */
     data class Showing(val qr: QrMatrix, val expiresAt: Instant, val secondsLeft: Long) : InviteState
@@ -48,13 +56,18 @@ class InviteViewModel(
     private val pairing: Pairing,
     private val clock: () -> Instant = Instant::now,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow<InviteState>(InviteState.Starting)
+    private val mutableState = MutableStateFlow<InviteState>(InviteState.Choosing)
     val state: StateFlow<InviteState> = mutableState.asStateFlow()
 
     private var invitation: Pairing.Invitation? = null
     private var job: Job? = null
 
-    init {
+    /** The role of the last window, for a new code after one that ended. */
+    private var role = DeviceRole.FULL
+
+    /** Opens a window for a phone with [role] (SYNC-15). */
+    fun choose(role: DeviceRole) {
+        this.role = role
         start()
     }
 
@@ -65,9 +78,12 @@ class InviteViewModel(
         job = viewModelScope.launch {
             mutableState.value = InviteState.Starting
             val opened = try {
-                pairing.invite()
+                pairing.invite(role)
             } catch (e: NoLocalNetworkException) {
                 mutableState.value = InviteState.NoNetwork
+                return@launch
+            } catch (e: ViewingOnlyException) {
+                mutableState.value = InviteState.ViewingOnly
                 return@launch
             } catch (e: IOException) {
                 mutableState.value = InviteState.CannotStart
