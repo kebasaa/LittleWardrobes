@@ -5,9 +5,7 @@ import io.github.kebasaa.littlewardrobes.data.sync.discovery.HouseholdDiscovery
 import io.github.kebasaa.littlewardrobes.data.sync.discovery.PeerAddress
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** How the sync finds the other phones and is found by them: DNS-SD in the app ([DiscoveryNetwork]), fixed in tests. */
@@ -20,9 +18,6 @@ interface PeerNetwork {
      * is tried where it was last seen; one never seen has no addresses.
      */
     suspend fun find(deviceIds: Set<String>, waitMillis: Long): Map<String, List<PeerAddress>>
-
-    /** The phones of the household on the network, a new list whenever it changes; while it is collected. */
-    fun watch(): Flow<Map<String, List<PeerAddress>>>
 }
 
 /** [PeerNetwork] with `HouseholdDiscovery` (WP-9.3). */
@@ -56,10 +51,6 @@ class DiscoveryNetwork(private val discovery: HouseholdDiscovery) : PeerNetwork 
         return deviceIds.associateWith { id ->
             (addressesOf(found, id) + listOfNotNull(discovery.lastSeen(id))).distinct()
         }
-    }
-
-    override fun watch(): Flow<Map<String, List<PeerAddress>>> = discovery.peers().map { peers ->
-        peers.map { it.deviceId }.distinct().associateWith { addressesOf(peers, it) }
     }
 
     private fun addressesOf(peers: List<DiscoveredPeer>, deviceId: String): List<PeerAddress> =

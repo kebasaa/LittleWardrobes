@@ -20,6 +20,6 @@ class LittleWardrobesApp : Application() {
         MediaCleanupWorker.schedule(this)
         PhotoReminderWorker.schedule(this)
         SizeReminderWorker.start(this)
-        SyncWorker.schedule(this)
+        SyncWorker.followSetting(this, container)
     }
 }

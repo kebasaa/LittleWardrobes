@@ -47,6 +47,7 @@ import io.github.kebasaa.littlewardrobes.data.sync.protocol.DiscoveryNetwork
 import io.github.kebasaa.littlewardrobes.data.sync.protocol.HouseholdSync
 import io.github.kebasaa.littlewardrobes.data.sync.protocol.MediaArrivals
 import io.github.kebasaa.littlewardrobes.data.sync.protocol.SyncConflicts
+import io.github.kebasaa.littlewardrobes.data.sync.protocol.SyncSettings
 import io.github.kebasaa.littlewardrobes.data.sync.protocol.SyncData
 import io.github.kebasaa.littlewardrobes.data.sync.transport.TlsTransport
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
@@ -239,6 +240,9 @@ class AppContainer(context: Context) {
 
     /** What two phones changed at the same time, for the parents to review. */
     val syncConflicts: SyncConflicts by lazy { SyncConflicts(database, tables, writer) }
+
+    /** "Sync once a day", a choice of this phone. */
+    val syncSettings: SyncSettings by lazy { SyncSettings.create(appContext) }
 
     /** Pairing another phone with a QR code. */
     val pairing: Pairing by lazy {

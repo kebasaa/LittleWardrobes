@@ -6,10 +6,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,6 +33,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.sync.protocol.SyncProblem
+import io.github.kebasaa.littlewardrobes.data.sync.protocol.SyncProgress
+import io.github.kebasaa.littlewardrobes.data.sync.protocol.SyncStep
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -37,8 +44,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * Keeps the household sync running while the app is on screen (work_plan.md B8 "Triggers and status"): listening,
- * syncing as soon as a phone of the household is found, and every 15 minutes. Nothing while no phone is paired.
+ * While the app is on screen, this phone answers the other phones of the household that sync with it (work_plan.md
+ * B8 "Triggers and status"). It starts no sync itself. Nothing while no phone is paired.
  */
 @Composable
 fun SyncWhileOpen() {
@@ -127,6 +134,14 @@ fun SyncStatusSection(
                 ) {
                     Text(stringResource(if (shown.isSyncing) R.string.sync_running else R.string.sync_now))
                 }
+                if (shown.canStop) {
+                    OutlinedButton(
+                        onClick = viewModel::stop,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.sync_stop))
+                    }
+                }
                 shown.result?.let { result ->
                     Text(
                         text = stringResource(
@@ -134,6 +149,7 @@ fun SyncStatusSection(
                                 SyncNowResult.DONE -> R.string.sync_now_done
                                 SyncNowResult.NOT_FOUND -> R.string.sync_now_not_found
                                 SyncNowResult.FAILED -> R.string.sync_now_failed
+                                SyncNowResult.STOPPED -> R.string.sync_now_stopped
                             },
                         ),
                         style = MaterialTheme.typography.bodyMedium,
@@ -145,7 +161,31 @@ fun SyncStatusSection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            DailySyncRow(isOn = shown.isDaily, onChange = viewModel::setDailySync)
         }
+    }
+}
+
+/** "Sync once a day", with the whole row as the switch. */
+@Composable
+private fun DailySyncRow(isOn: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .toggleable(value = isOn, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 16.dp)) {
+            Text(stringResource(R.string.sync_daily_title), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = stringResource(R.string.sync_daily_text),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = isOn, onCheckedChange = null)
     }
 }
 
@@ -160,8 +200,10 @@ private fun PeerStatusRow(status: PeerStatus) {
             .padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
         Text(status.device.name, style = MaterialTheme.typography.bodyLarge)
+        val progress = status.progress
         Text(
             text = when {
+                status.isRunning && progress != null -> progressText(progress)
                 status.isRunning -> stringResource(R.string.sync_running)
                 last != null -> stringResource(R.string.sync_last, last)
                 else -> stringResource(R.string.sync_never)
@@ -169,6 +211,17 @@ private fun PeerStatusRow(status: PeerStatus) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (status.isRunning) {
+            val total = progress?.total
+            if (progress != null && total != null && total > 0) {
+                LinearProgressIndicator(
+                    progress = { progress.done.toFloat() / total },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                )
+            } else {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
+            }
+        }
         status.problem?.takeUnless { status.isRunning }?.let { problem ->
             Text(
                 text = stringResource(problemText(problem)),
@@ -177,6 +230,14 @@ private fun PeerStatusRow(status: PeerStatus) {
             )
         }
     }
+}
+
+/** "Changes: 120 received", "12 of 40 photos and videos", "Sending: 30". */
+@Composable
+private fun progressText(progress: SyncProgress): String = when (progress.step) {
+    SyncStep.CHANGES -> stringResource(R.string.sync_progress_changes, progress.done)
+    SyncStep.MEDIA -> stringResource(R.string.sync_progress_media, progress.done, progress.total ?: progress.done)
+    SyncStep.SENDING -> stringResource(R.string.sync_progress_sending, progress.done)
 }
 
 private fun problemText(problem: SyncProblem): Int = when (problem) {

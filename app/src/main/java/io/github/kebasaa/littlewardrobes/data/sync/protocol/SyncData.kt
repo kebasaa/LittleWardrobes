@@ -66,6 +66,9 @@ class SyncData(
         return row.sync.deletedAt == null && row.revokedAt == null && row.certificateFingerprint == peerId
     }
 
+    /** Whether a sync with [peerId] has ended well before. */
+    suspend fun hasSynced(peerId: String): Boolean = database.syncPeerDao().findById(peerId)?.lastSyncAt != null
+
     /** How far this phone has read the log of [peerId]. */
     suspend fun readUpTo(peerId: String): Long = database.syncPeerDao().findById(peerId)?.lastSeq ?: 0
 

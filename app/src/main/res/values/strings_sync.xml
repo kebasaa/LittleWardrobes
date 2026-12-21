@@ -58,7 +58,7 @@
     <string name="sync_scan_again">Scan again</string>
 
     <!-- The end of a pairing, on either phone -->
-    <string name="sync_paired_with">Paired with %1$s. The phones now sync when they are on the same Wi-Fi.</string>
+    <string name="sync_paired_with">Paired with %1$s. The phones sync now, and again whenever you tap Sync now in Household sync, with both on the same Wi-Fi.</string>
     <string name="sync_problem_expired">The code has run out. Show a new one on the other phone.</string>
     <string name="sync_problem_wrong_code">The code did not fit, so it was closed for safety. Show a new code and scan it again.</string>
     <string name="sync_problem_unreachable">The other phone cannot be reached. Are both phones on the same Wi-Fi, and is the code still shown?</string>
@@ -78,14 +78,24 @@
     <!-- %1$s: date and time, such as Dec 21, 2026, 10:15 -->
     <string name="sync_last">Last synced %1$s</string>
     <string name="sync_never">Not synced yet</string>
-    <string name="sync_status_hint">The phones sync by themselves while Little Wardrobes is open on one of them, and now and then in the background, when they are on the same Wi-Fi.</string>
+    <string name="sync_status_hint">The phones sync when you tap Sync now. Open Little Wardrobes on the other phone too, on the same Wi-Fi: a phone answers while the app is open on it.</string>
+    <string name="sync_stop">Stop</string>
+    <!-- %1$d: how many changes have come so far -->
+    <string name="sync_progress_changes">Changes: %1$d received</string>
+    <!-- %1$d of %2$d -->
+    <string name="sync_progress_media">%1$d of %2$d photos and videos</string>
+    <!-- %1$d: how many changes and files have gone so far -->
+    <string name="sync_progress_sending">Sending: %1$d</string>
+    <string name="sync_daily_title">Sync once a day</string>
+    <string name="sync_daily_text">On the home Wi-Fi, with the phones of the household that answer then. Each phone decides this for itself.</string>
     <string name="sync_problem_not_found">Not found on this Wi-Fi.</string>
     <string name="sync_problem_broken_off">The last sync broke off. The next one goes on from there.</string>
     <string name="sync_problem_other_household">That phone is in another household now. Pair it again to sync.</string>
     <string name="sync_problem_not_paired">That phone has removed this one from the household. Pair them again to sync.</string>
     <string name="sync_now_done">Synced.</string>
     <string name="sync_now_not_found">No phone of the household was found on this Wi-Fi. Open Little Wardrobes on the other phone too, on the same Wi-Fi, and try again.</string>
-    <string name="sync_now_failed">Not every phone could be synced with. See below.</string>
+    <string name="sync_now_failed">Not every phone could be synced with. See above.</string>
+    <string name="sync_now_stopped">Stopped. The next sync goes on where this one stopped.</string>
     <plurals name="sync_review_count">
         <item quantity="one">%d thing to review after syncing</item>
         <item quantity="other">%d things to review after syncing</item>

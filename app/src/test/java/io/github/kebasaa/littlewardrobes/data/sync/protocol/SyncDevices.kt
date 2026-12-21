@@ -14,9 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -85,8 +83,6 @@ class LoopbackNetwork : PeerNetwork {
 
     override suspend fun find(deviceIds: Set<String>, waitMillis: Long): Map<String, List<PeerAddress>> =
         deviceIds.associateWith { id -> listOfNotNull(devices.firstOrNull { it.id == id }?.address()) }
-
-    override fun watch(): Flow<Map<String, List<PeerAddress>>> = flow { awaitCancellation() }
 }
 
 /**

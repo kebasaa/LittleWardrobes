@@ -13,8 +13,10 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +27,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
@@ -53,10 +56,12 @@ enum class SyncProblem {
  *
  * @property running the device IDs of the phones it is syncing with right now.
  * @property problems of the last attempt with each phone, until a sync with it works.
+ * @property progress how far each running sync is.
  */
 data class SyncActivity(
     val running: Set<String> = emptySet(),
     val problems: Map<String, SyncProblem> = emptyMap(),
+    val progress: Map<String, SyncProgress> = emptyMap(),
 )
 
 /** What "Sync now" did. */
@@ -72,15 +77,19 @@ data class SyncRound(
 
 /**
  * The household sync of this phone (work_plan.md B8 "Protocol", "Triggers and status"; SYNC-09, SYNC-13): the
- * listener that other phones connect to, and syncs with the phones found on the Wi-Fi.
+ * listener that other phones connect to, and "Sync now" with the phones found on the Wi-Fi.
  *
- * - The TLS listener runs while someone needs it ([whileListening]): the app while it is open ([whileOpen]), the
- *   background worker while it runs. It listens on [port] if it is free, else on any port, and is advertised with
- *   DNS-SD. With a fixed port, the address where a phone was last seen still works when discovery finds nothing.
+ * - A sync starts only by hand ([syncNow]), with the daily sync if the parents turned it on (`SyncWorker`), and
+ *   right after a pairing with the new phone. Never just because a phone is found (user decision, 2026-12-21).
+ * - The phone that is called has to answer, so the TLS listener runs while someone needs it ([whileListening]):
+ *   the app while it is on screen and a phone is paired ([whileOpen]), "Sync now" and the daily sync while they run.
+ *   It listens on [port] if it is free, else on any port, and is advertised with DNS-SD. With a fixed port, the
+ *   address where a phone was last seen still works when discovery finds nothing.
  * - It accepts only the paired phones that are not removed, pinned by their certificates.
  * - One sync with a phone at a time. If two phones call each other at the same moment, the one with the smaller
  *   device ID keeps its call and the other answers it.
- * - Right after a pairing, the new phone is synced with.
+ * - Each running sync says how far it is ([SyncActivity.progress]) and can be stopped ([stop]); the next one goes
+ *   on where it stopped.
  *
  * @param scope lives as long as the app.
  * @param afterSync runs after each sync that brought something.
@@ -99,6 +108,7 @@ class HouseholdSync(
     private val activity = MutableStateFlow(SyncActivity())
     private val listeners = MutableStateFlow(0)
     private val locks = ConcurrentHashMap<String, Mutex>()
+    private val jobs = ConcurrentHashMap<String, Job>()
 
     /** What it is doing now. */
     val state: StateFlow<SyncActivity> = activity.asStateFlow()
@@ -131,24 +141,26 @@ class HouseholdSync(
     }
 
     /**
-     * While the app is open, until cancelled: listening, a sync with each phone of the household as soon as it is
-     * found on the Wi-Fi, and another one every [REPEAT_MILLIS]. Nothing runs while no other phone is paired.
+     * While the app is on screen, until cancelled: listening, so that the other phones of the household can sync
+     * with this one. The only sync it starts is the first one with a phone that has just been paired, in case
+     * [PeerRepository.newlyPaired] came before this object existed. Nothing runs while no other phone is paired.
      */
     suspend fun whileOpen(): Nothing {
-        peers.trusted.map { it.isNotEmpty() }.distinctUntilChanged().collectLatest { isPaired ->
-            if (isPaired) {
-                whileListening {
-                    coroutineScope {
-                        launch { syncWhenFound() }
-                        while (true) {
-                            syncNow()
-                            delay(REPEAT_MILLIS)
-                        }
-                    }
+        peers.trusted.map { list -> list.map { it.id }.toSet() }.distinctUntilChanged().collectLatest { ids ->
+            if (ids.isEmpty()) return@collectLatest
+            whileListening {
+                for (id in ids) {
+                    if (!data.hasSynced(id)) syncNow(only = id)
                 }
+                awaitCancellation()
             }
         }
         awaitCancellation()
+    }
+
+    /** Stops the syncs that are running, both ways. The next sync with each phone goes on where it stopped. */
+    fun stop() {
+        jobs.values.forEach { it.cancel() }
     }
 
     /**
@@ -179,30 +191,13 @@ class HouseholdSync(
                 ?: return noted(device.id, SyncProblem.NOT_FOUND)
             return running(device.id) {
                 connection.closingOnCancel {
-                    val session = SyncSession(connection, data, batchSize)
+                    val session = SyncSession(connection, data, batchSize, onProgress = progressOf(device.id))
                     val isDone = session.call()
                     if (isDone && session.received > 0) afterSync()
                 }
             }
         } finally {
             lock.unlock()
-        }
-    }
-
-    private suspend fun syncWhenFound() {
-        while (true) {
-            // Discovery cannot run now, e.g. without Wi-Fi: again later.
-            orOnFailure({}) {
-                var known = emptySet<String>()
-                network.watch().collect { found ->
-                    val trusted = peers.trusted.first().associateBy { it.id }
-                    for (id in found.keys - known) {
-                        trusted[id]?.let { device -> syncWith(device, found[id].orEmpty()) }
-                    }
-                    known = found.keys
-                }
-            }
-            delay(RETRY_MILLIS)
         }
     }
 
@@ -253,7 +248,7 @@ class HouseholdSync(
 
     private suspend fun answer(connection: FrameConnection, peer: String) {
         connection.closingOnCancel<Unit> {
-            val session = SyncSession(connection, data, batchSize)
+            val session = SyncSession(connection, data, batchSize, onProgress = progressOf(peer))
             try {
                 session.awaitHello()
             } catch (e: SyncRefusedException) {
@@ -280,8 +275,10 @@ class HouseholdSync(
 
     private fun lockOf(peer: String): Mutex = locks.getOrPut(peer) { Mutex() }
 
-    /** Runs [block] as the sync with [peer] and returns its problem, if any. */
+    /** Runs [block] as the sync with [peer] and returns its problem, if any. [stop] cancels it. */
     private suspend fun running(peer: String, block: suspend () -> Unit): SyncProblem? {
+        val job = currentCoroutineContext().job
+        jobs[peer] = job
         activity.update { it.copy(running = it.running + peer) }
         val problem = try {
             orOnFailure<SyncProblem?>({ (it as? SyncRefusedException)?.reason?.problem ?: SyncProblem.BROKEN_OFF }) {
@@ -289,9 +286,14 @@ class HouseholdSync(
                 null
             }
         } finally {
-            activity.update { it.copy(running = it.running - peer) }
+            jobs.remove(peer, job)
+            activity.update { it.copy(running = it.running - peer, progress = it.progress - peer) }
         }
         return noted(peer, problem)
+    }
+
+    private fun progressOf(peer: String): (SyncProgress) -> Unit = { progress ->
+        activity.update { it.copy(progress = it.progress + (peer to progress)) }
     }
 
     private fun noted(peer: String, problem: SyncProblem?): SyncProblem? {
@@ -320,9 +322,6 @@ class HouseholdSync(
 
         /** How long "Sync now" looks for the phones on the Wi-Fi. */
         const val FIND_MILLIS = 8_000L
-
-        /** While the app is open, a sync is started this often too. */
-        const val REPEAT_MILLIS = 15 * 60 * 1_000L
 
         private const val RETRY_MILLIS = 30_000L
 

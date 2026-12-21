@@ -20,6 +20,24 @@ class SyncProtocolException(message: String) : IOException(message)
 /** One phone did not sync with the other one, see [reason]. */
 class SyncRefusedException(val reason: Refusal) : IOException("Sync refused: $reason")
 
+/** What a sync is doing (SYNC-13). */
+enum class SyncStep {
+    /** Receiving the changes of the other phone. */
+    CHANGES,
+
+    /** Receiving the photos and videos that are missing here. */
+    MEDIA,
+
+    /** Sending this phone's changes and files. */
+    SENDING,
+}
+
+/**
+ * How far a sync is: [done] of [total] in [step]; [total] is null where it is not known beforehand (the changes:
+ * only the other phone knows how many it has).
+ */
+data class SyncProgress(val step: SyncStep, val done: Int, val total: Int? = null)
+
 /**
  * One sync over a [connection] with another phone of the household, both ways (work_plan.md B8 "Protocol"; the
  * messages: [SyncMessage]). Either phone may connect: [call] on the one that did, [awaitHello] and then [answer] or
@@ -34,12 +52,14 @@ class SyncRefusedException(val reason: Refusal) : IOException("Sync refused: $re
  * means the sync did not finish.
  *
  * @param batchSize how many entries of the log one part may have at most.
+ * @param onProgress after each step forward.
  */
 class SyncSession(
     private val connection: FrameConnection,
     private val data: SyncData,
     private val batchSize: Int = DEFAULT_BATCH,
     private val maxFrameBytes: Int = TlsTransport.DEFAULT_MAX_FRAME_BYTES,
+    private val onProgress: (SyncProgress) -> Unit = {},
 ) {
     /** The device ID of the other phone, as its certificate says. */
     val peer: String = connection.peerFingerprint
@@ -111,31 +131,48 @@ class SyncSession(
     /** Takes all changes and missing files of the other phone, then says [endWith]. */
     private suspend fun take(endWith: SyncMessage) {
         var after = data.readUpTo(peer)
+        var rows = 0
+        onProgress(SyncProgress(SyncStep.CHANGES, rows))
         do {
             send(SyncMessage.Pull(after, batchSize))
             val answer = receive()
             val batch = (answer as? SyncMessage.Changes)?.batch ?: throw unexpected(answer)
             data.take(peer, batch)
             received += batch.rows.size
+            rows += batch.rows.size
             after = batch.lastSeq
+            onProgress(SyncProgress(SyncStep.CHANGES, rows))
         } while (!batch.isLast)
         data.finish()
-        for (asset in data.missingMedia()) {
+        val missing = data.missingMedia()
+        if (missing.isNotEmpty()) onProgress(SyncProgress(SyncStep.MEDIA, 0, missing.size))
+        missing.forEachIndexed { index, asset ->
             if (receiveFile(asset)) received++
+            onProgress(SyncProgress(SyncStep.MEDIA, index + 1, missing.size))
         }
         send(endWith)
     }
 
     /** Gives the other phone what it asks for, until it says [until]. */
     private suspend fun give(until: SyncMessage) {
+        var sent = 0
+        onProgress(SyncProgress(SyncStep.SENDING, sent))
         while (true) {
             currentCoroutineContext().ensureActive()
             when (val asked = receive()) {
-                is SyncMessage.Pull -> send(SyncMessage.Changes(changesFitting(asked.after, asked.limit)))
-                is SyncMessage.MediaRequest -> sendFile(asked.sha256, data.fileToSend(asked.sha256))
+                is SyncMessage.Pull -> {
+                    val batch = changesFitting(asked.after, asked.limit)
+                    send(SyncMessage.Changes(batch))
+                    sent += batch.rows.size
+                }
+                is SyncMessage.MediaRequest -> {
+                    sendFile(asked.sha256, data.fileToSend(asked.sha256))
+                    sent++
+                }
                 until -> return
                 else -> throw unexpected(asked)
             }
+            onProgress(SyncProgress(SyncStep.SENDING, sent))
         }
     }
 

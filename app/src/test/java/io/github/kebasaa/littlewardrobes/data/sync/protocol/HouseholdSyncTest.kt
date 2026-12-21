@@ -6,6 +6,7 @@ import io.github.kebasaa.littlewardrobes.data.sync.pairing.PairingPhone
 import io.github.kebasaa.littlewardrobes.data.sync.pairing.pair
 import io.github.kebasaa.littlewardrobes.data.sync.transport.PeerTrust
 import java.io.IOException
+import java.util.Collections
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -156,6 +157,30 @@ class HouseholdSyncTest {
         assertTrue(rest < ben.data.changesFor(anna.id, after = 0, limit = 10_000).rows.size)
         assertSame(anna, ben)
         assertTrue((0 until 10).all { anna.phone.child("child-$it") != null })
+    }
+
+    @Test
+    fun aSyncSaysHowFarItIs() = runBlocking {
+        val (anna, ben) = pairedTwo()
+        anna.phone.addChild("mia", "Mia")
+        anna.phone.addPhoto("first photo")
+        anna.phone.addPhoto("second photo")
+        val steps = Collections.synchronizedList(mutableListOf<SyncProgress>())
+
+        anna.listening {
+            val port = checkNotNull(anna.sync.listeningPort.value)
+            withContext(Dispatchers.IO) {
+                ben.transport.connect(PairingPhone.LOOPBACK, port, PeerTrust.only(anna.id)).use { connection ->
+                    assertTrue(SyncSession(connection, ben.data, onProgress = { steps += it }).call())
+                }
+            }
+        }
+
+        val shown = steps.toList()
+        assertTrue(shown.toString(), shown.any { it.step == SyncStep.CHANGES && it.done > 0 && it.total == null })
+        val media = shown.filter { it.step == SyncStep.MEDIA }
+        assertEquals((0..2).map { SyncProgress(SyncStep.MEDIA, it, 2) }, media)
+        assertTrue(shown.toString(), shown.last().step == SyncStep.SENDING)
     }
 
     @Test

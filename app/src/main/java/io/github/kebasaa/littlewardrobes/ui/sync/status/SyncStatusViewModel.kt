@@ -12,9 +12,11 @@ import io.github.kebasaa.littlewardrobes.data.db.SyncPeerEntity
 import io.github.kebasaa.littlewardrobes.data.sync.peers.PairedDevice
 import io.github.kebasaa.littlewardrobes.data.sync.protocol.SyncActivity
 import io.github.kebasaa.littlewardrobes.data.sync.protocol.SyncProblem
+import io.github.kebasaa.littlewardrobes.data.sync.protocol.SyncProgress
 import io.github.kebasaa.littlewardrobes.data.sync.protocol.SyncRound
 import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,29 +29,35 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** How the sync with one phone of the household stands. */
+/** How the sync with one phone of the household stands; [progress] while it runs. */
 data class PeerStatus(
     val device: PairedDevice,
     val lastSyncAt: Instant?,
     val isRunning: Boolean,
     val problem: SyncProblem?,
+    val progress: SyncProgress? = null,
 )
 
 /** What "Sync now" did, for the message under it. */
-enum class SyncNowResult { DONE, NOT_FOUND, FAILED }
+enum class SyncNowResult { DONE, NOT_FOUND, FAILED, STOPPED }
 
 /**
  * The sync part of the Household screen (SYNC-13).
  *
  * @property toReview conflicts and deletions to look at.
  * @property isSyncing "Sync now" is running.
+ * @property isDaily "Sync once a day" is on.
  */
 data class SyncStatusUi(
     val peers: List<PeerStatus>,
     val toReview: Int,
     val isSyncing: Boolean,
     val result: SyncNowResult?,
-)
+    val isDaily: Boolean = false,
+) {
+    /** A sync is running, started here or by another phone: it can be stopped. */
+    val canStop: Boolean get() = isSyncing || peers.any { it.isRunning }
+}
 
 /** What the top bar shows. */
 sealed interface SyncIndicatorState {
@@ -79,22 +87,28 @@ internal class SyncStatusSource(private val container: AppContainer) {
     }.distinctUntilChanged()
 
     val syncPeers: Flow<List<SyncPeerEntity>> = container.database.syncPeerDao().observeAll()
+
+    val isDaily: Flow<Boolean> = container.syncSettings.isDaily
 }
 
 /** The status in the Household screen, and "Sync now". */
 class SyncStatusViewModel internal constructor(
     private val source: SyncStatusSource,
     private val runSync: suspend () -> SyncRound,
+    private val stopSyncs: () -> Unit,
+    private val setDaily: suspend (Boolean) -> Unit,
 ) : ViewModel() {
     private val isSyncing = MutableStateFlow(false)
     private val result = MutableStateFlow<SyncNowResult?>(null)
+    private var syncJob: Job? = null
 
     val ui: StateFlow<SyncStatusUi?> = combine(
         combine(source.trusted, source.syncPeers, source.activity) { d, r, a -> peerStatus(d, r, a) },
         source.toReview,
         isSyncing,
         result,
-    ) { peers, toReview, syncing, last -> SyncStatusUi(peers, toReview, syncing, last) }
+        source.isDaily,
+    ) { peers, toReview, syncing, last, isDaily -> SyncStatusUi(peers, toReview, syncing, last, isDaily) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MILLIS), initialValue = null)
 
     /** Syncs with every phone of the household that can be found. */
@@ -102,7 +116,7 @@ class SyncStatusViewModel internal constructor(
         if (isSyncing.value) return
         isSyncing.value = true
         result.value = null
-        viewModelScope.launch {
+        syncJob = viewModelScope.launch {
             try {
                 val round = runSync()
                 result.value = when {
@@ -117,6 +131,20 @@ class SyncStatusViewModel internal constructor(
         }
     }
 
+    /** Stops the syncs that are running; the next one goes on where they stopped. */
+    fun stop() {
+        val running = syncJob?.takeIf { it.isActive }
+        if (running != null) {
+            running.cancel()
+            result.value = SyncNowResult.STOPPED
+        }
+        stopSyncs()
+    }
+
+    fun setDailySync(on: Boolean) {
+        viewModelScope.launch { setDaily(on) }
+    }
+
     private fun peerStatus(devices: List<PairedDevice>, rows: List<SyncPeerEntity>, activity: SyncActivity) =
         devices.map { device ->
             PeerStatus(
@@ -124,6 +152,7 @@ class SyncStatusViewModel internal constructor(
                 lastSyncAt = rows.firstOrNull { it.deviceId == device.id }?.lastSyncAt,
                 isRunning = device.id in activity.running,
                 problem = activity.problems[device.id],
+                progress = activity.progress[device.id],
             )
         }
 
@@ -133,7 +162,12 @@ class SyncStatusViewModel internal constructor(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as LittleWardrobesApp).container
-                SyncStatusViewModel(SyncStatusSource(container), runSync = { container.sync.syncNow() })
+                SyncStatusViewModel(
+                    source = SyncStatusSource(container),
+                    runSync = { container.sync.syncNow() },
+                    stopSyncs = { container.sync.stop() },
+                    setDaily = container.syncSettings::setDaily,
+                )
             }
         }
     }

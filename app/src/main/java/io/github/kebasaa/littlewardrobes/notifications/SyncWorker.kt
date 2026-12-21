@@ -17,14 +17,18 @@ import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
- * The automatic sync in the background (SYNC-09, work_plan.md B8 "Triggers and status"): about once an hour, only
- * on an unmetered network (the home Wi-Fi). It syncs with the phones of the household that it finds, and listens a
- * little longer so that a phone looking at the same time can call. While the app is open, it syncs by itself
- * (`HouseholdSync.whileOpen`).
+ * "Sync once a day" (SYNC-09, work_plan.md B8 "Triggers and status"): only if the parents turned it on for this
+ * phone (`SyncSettings`, off by default), about once a day on an unmetered network (the home Wi-Fi). It syncs with
+ * the phones of the household that it finds then, and listens a little longer so that a phone looking at the same
+ * time can call.
  *
  * If the sync left something new to review, a quiet notification says so, without saying what.
  */
@@ -32,7 +36,9 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
 
     override suspend fun doWork(): Result {
         val container = (applicationContext as LittleWardrobesApp).container
-        if (container.peers.trusted.first().isEmpty()) return Result.success()
+        if (!container.syncSettings.isDaily.first() || container.peers.trusted.first().isEmpty()) {
+            return Result.success()
+        }
         val before = toReview(container)
         container.sync.whileListening {
             container.sync.syncNow()
@@ -47,20 +53,29 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
 
     companion object {
         private const val NAME = "household_sync"
-        private const val HOURS = 1L
+        private const val DAYS = 1L
         private const val LISTEN_MILLIS = 45_000L
 
         /**
-         * Plans the runs, once; on every app start. Does nothing in tests, see `MediaCleanupWorker.schedule`. Without
-         * a paired phone a run ends at once.
+         * Plans the daily runs while the setting is on and takes them back when it is turned off, from the start of
+         * the app on. Does nothing in tests, see `MediaCleanupWorker.schedule`. Without a paired phone a run ends at
+         * once.
          */
-        fun schedule(context: Context) {
+        fun followSetting(context: Context, container: AppContainer) {
             if (!WorkManager.isInitialized()) return
-            val request = PeriodicWorkRequestBuilder<SyncWorker>(HOURS, TimeUnit.HOURS)
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.UNMETERED).build())
-                .build()
-            WorkManager.getInstance(context)
-                .enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+            val workManager = WorkManager.getInstance(context)
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                container.syncSettings.isDaily.collect { isOn ->
+                    if (isOn) {
+                        val request = PeriodicWorkRequestBuilder<SyncWorker>(DAYS, TimeUnit.DAYS)
+                            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.UNMETERED).build())
+                            .build()
+                        workManager.enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+                    } else {
+                        workManager.cancelUniqueWork(NAME)
+                    }
+                }
+            }
         }
     }
 }
