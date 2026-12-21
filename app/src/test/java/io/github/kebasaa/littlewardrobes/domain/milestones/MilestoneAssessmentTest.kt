@@ -4,6 +4,7 @@ import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.MilestoneDomain
 import io.github.kebasaa.littlewardrobes.data.db.ReferenceSex
 import io.github.kebasaa.littlewardrobes.data.repo.Achieved
+import io.github.kebasaa.littlewardrobes.domain.children.AgeBasis
 import io.github.kebasaa.littlewardrobes.reference.milestones.Milestone
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneCatalogue
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneReference
@@ -137,5 +138,34 @@ class MilestoneAssessmentTest {
 
     private companion object {
         const val KEY = "gross.sit_alone"
+    }
+
+    // A child born ten weeks early (GRO-07)
+
+    private val early = AgeBasis(birth, correctedFrom = birth.plusWeeks(10))
+
+    @Test
+    fun aChildBornEarlyIsComparedByTheCorrectedAge() {
+        val date = birth.plusWeeks(10).plusDays(183)
+        val laterWindow = windowOf(7.0, 12.0)
+        // 6.0 corrected months, 8.3 actual ones.
+        assertEquals(MilestoneAge(6.0, 6.0), milestoneAge(Achieved.OnDate(date), early))
+        assertEquals(AgeComparison.EARLIER, laterWindow.compare(milestoneAge(Achieved.OnDate(date), early)!!))
+        assertEquals(AgeComparison.WITHIN, laterWindow.compare(milestoneAge(Achieved.OnDate(date), birth)!!))
+        // Before the due date nothing is compared.
+        assertNull(milestoneAge(Achieved.OnDate(birth.plusWeeks(9)), early))
+    }
+
+    @Test
+    fun anApproximateAgeOfAChildBornEarlyIsMovedBack() {
+        // Ten weeks are 2.3 months.
+        assertEquals(MilestoneAge(6.7, 7.7), milestoneAge(Achieved.AtAge(9), early))
+        assertEquals(MilestoneAge(6.7, 9.7), milestoneAge(Achieved.AtAge(9, 11), early))
+        assertEquals(MilestoneAge(0.0, 0.7), milestoneAge(Achieved.AtAge(2), early))
+        // All of it before the due date.
+        assertNull(milestoneAge(Achieved.AtAge(0), early))
+        // From a corrected age of 24 months on, the actual age counts again.
+        assertEquals(MilestoneAge(30.0, 31.0), milestoneAge(Achieved.AtAge(30), early))
+        assertEquals(0.0, correctedShiftMonths(AgeBasis(birth), 9.0), 0.0)
     }
 }

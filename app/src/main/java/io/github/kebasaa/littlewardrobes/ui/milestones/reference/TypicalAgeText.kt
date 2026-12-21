@@ -5,12 +5,15 @@ import androidx.annotation.StringRes
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.Achieved
 import io.github.kebasaa.littlewardrobes.domain.children.Age
+import io.github.kebasaa.littlewardrobes.domain.children.AgeBasis
 import io.github.kebasaa.littlewardrobes.domain.children.ageOn
 import io.github.kebasaa.littlewardrobes.domain.children.completedMonths
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
 import io.github.kebasaa.littlewardrobes.domain.growth.growthAgeInDays
 import io.github.kebasaa.littlewardrobes.domain.milestones.AgeComparison
 import io.github.kebasaa.littlewardrobes.domain.milestones.ageInMonths
+import io.github.kebasaa.littlewardrobes.domain.milestones.correctedShiftMonths
+import io.github.kebasaa.littlewardrobes.domain.milestones.milestoneAge
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneReference
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneSex
 import io.github.kebasaa.littlewardrobes.ui.children.ageText
@@ -90,22 +93,59 @@ internal fun yourChildText(
     achieved: Achieved,
     birthDate: LocalDate,
     inTenths: Boolean,
-): String? {
-    val age = when (achieved) {
-        is Achieved.OnDate -> dayAgeText(resources, birthDate, achieved.date, inTenths) ?: return null
+): String? = yourChildText(resources, achieved, AgeBasis(birthDate), inTenths)
+
+/**
+ * As above; for a child whose corrected age is used it says the corrected age and the actual one (GRO-07):
+ * "Your child: 6.6 months, corrected age (actual age 9.2 months)".
+ */
+internal fun yourChildText(resources: Resources, achieved: Achieved, basis: AgeBasis, inTenths: Boolean): String? {
+    val actual = when (achieved) {
+        is Achieved.OnDate -> dayAgeText(resources, basis.birthDate, achieved.date, inTenths) ?: return null
         is Achieved.AtAge -> approximateAgeText(resources, achieved.fromMonths, achieved.toMonths)
     }
-    return resources.getString(R.string.milestones_typical_your_child, age)
+    val corrected = correctedAgeText(resources, achieved, basis, inTenths)
+        ?: return resources.getString(R.string.milestones_typical_your_child, actual)
+    return resources.getString(R.string.corrected_age_your_child, corrected, actual)
 }
 
-private fun dayAgeText(resources: Resources, birthDate: LocalDate, date: LocalDate, inTenths: Boolean): String? {
-    val days = growthAgeInDays(birthDate, date) ?: return null
-    val age = ageOn(birthDate, date) ?: return null
+/** The corrected age at [achieved]; null if the actual age counts then, or before the due date. */
+private fun correctedAgeText(resources: Resources, achieved: Achieved, basis: AgeBasis, inTenths: Boolean): String? =
+    when (achieved) {
+        is Achieved.OnDate -> if (basis.isCorrectedOn(achieved.date) && !basis.isBeforeDueDate(achieved.date)) {
+            dayAgeText(resources, checkNotNull(basis.correctedFrom), achieved.date, inTenths, fromDueDate = true)
+        } else {
+            null
+        }
+        is Achieved.AtAge -> if (correctedShiftMonths(basis, achieved.fromMonths.toDouble()) == 0.0) {
+            null
+        } else {
+            milestoneAge(achieved, basis)?.let { age ->
+                resources.getString(
+                    R.string.milestones_typical_from_to,
+                    formatNumber(age.fromMonths),
+                    formatNumber(age.untilMonths),
+                )
+            }
+        }
+    }
+
+/** @param fromDueDate [start] is a due date, so its day is not "the day of birth". */
+private fun dayAgeText(
+    resources: Resources,
+    start: LocalDate,
+    date: LocalDate,
+    inTenths: Boolean,
+    fromDueDate: Boolean = false,
+): String? {
+    val days = growthAgeInDays(start, date) ?: return null
+    val age = ageOn(start, date) ?: return null
     return when {
-        days == 0 -> resources.getString(R.string.milestones_typical_day_of_birth)
+        days == 0 && !fromDueDate -> resources.getString(R.string.milestones_typical_day_of_birth)
+        days == 0 -> resources.getQuantityString(R.plurals.child_age_days, 0, 0)
         age is Age.Days || age is Age.Weeks -> ageText(resources, age)
         else -> {
-            val completed = completedMonths(birthDate, date)
+            val completed = completedMonths(start, date)
             val text = if (inTenths) {
                 resources.getString(R.string.milestones_typical_months, formatNumber(ageInMonths(days)))
             } else {

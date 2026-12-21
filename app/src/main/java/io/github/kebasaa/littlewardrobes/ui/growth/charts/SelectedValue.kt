@@ -29,7 +29,9 @@ import io.github.kebasaa.littlewardrobes.ui.common.NoteText
 import io.github.kebasaa.littlewardrobes.ui.common.estimateText
 import io.github.kebasaa.littlewardrobes.ui.common.media.MediaGallery
 import io.github.kebasaa.littlewardrobes.ui.common.media.asGalleryItem
+import io.github.kebasaa.littlewardrobes.domain.children.AgeBasis
 import io.github.kebasaa.littlewardrobes.ui.growth.dateAndAge
+import io.github.kebasaa.littlewardrobes.ui.growth.dateAndCorrectedAge
 import io.github.kebasaa.littlewardrobes.ui.growth.formatDate
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.valueText
 import java.time.LocalDate
@@ -48,11 +50,14 @@ internal fun SelectedValue(
     birthDate: LocalDate?,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    basis: AgeBasis? = null,
 ) {
     val quantity = chart.request.indicator.quantity
     val value = valueText(quantity, dot.value)
     val date = if (entry == null) {
         stringResource(R.string.growth_date_age, formatDate(dot.date), stringResource(R.string.growth_at_birth))
+    } else if (dot.corrected && basis != null) {
+        dateAndCorrectedAge(dot.date, basis)
     } else {
         dateAndAge(dot.date, birthDate)
     }

@@ -5,6 +5,7 @@ import android.content.res.Resources
 import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.Achieved
+import io.github.kebasaa.littlewardrobes.domain.children.AgeBasis
 import io.github.kebasaa.littlewardrobes.domain.milestones.AgeComparison
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneReference
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneSex
@@ -116,4 +117,28 @@ class TypicalAgeTextTest {
 
     private fun Resources.rawText(id: Int): String =
         if (getResourceTypeName(id) == "plurals") getQuantityText(id, 5).toString() else getText(id).toString()
+
+    @Test
+    fun aChildBornEarlyHasTheCorrectedAgeAndTheActualOne() {
+        val dueDate = birth.plusWeeks(10)
+        val early = AgeBasis(birth, correctedFrom = dueDate)
+        assertEquals(
+            "Your child: 5 months, corrected age (actual age 8 months)",
+            yourChildText(resources, Achieved.OnDate(dueDate.plusDays(183)), early, inTenths = false),
+        )
+        assertEquals(
+            "Your child: 6.7 to 7.7 months, corrected age (actual age about 9 months)",
+            yourChildText(resources, Achieved.AtAge(9), early, inTenths = true),
+        )
+        // Before the due date only the actual age.
+        assertEquals(
+            "Your child: 4 weeks",
+            yourChildText(resources, Achieved.OnDate(birth.plusWeeks(4)), early, inTenths = false),
+        )
+        // On the due date the corrected age is 0 days, not the day of birth.
+        assertEquals(
+            "Your child: 0 days, corrected age (actual age 2 months)",
+            yourChildText(resources, Achieved.OnDate(dueDate), early, inTenths = false),
+        )
+    }
 }

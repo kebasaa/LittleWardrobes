@@ -62,6 +62,7 @@ import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex
 import io.github.kebasaa.littlewardrobes.domain.growth.growthSexes
 import io.github.kebasaa.littlewardrobes.ui.children.ChildFormRoute
 import io.github.kebasaa.littlewardrobes.ui.common.ComparisonDisclaimer
+import io.github.kebasaa.littlewardrobes.ui.common.CorrectedAgeNote
 import io.github.kebasaa.littlewardrobes.ui.growth.GrowthState
 import io.github.kebasaa.littlewardrobes.ui.growth.MeasurementFormRoute
 import kotlinx.coroutines.Deferred
@@ -107,10 +108,11 @@ fun GrowthCharts(
     viewModel: GrowthChartsViewModel = viewModel(factory = GrowthChartsViewModel.Factory),
 ) {
     val child = state.child
-    val dots = remember(child, state.measurements) {
+    val basis = state.ageBasis
+    val dots = remember(child, state.measurements, basis) {
         val measurements = state.measurements.map { it.measurement }
         GrowthIndicator.entries
-            .associateWith { growthDots(child, measurements, it) }
+            .associateWith { growthDots(child, measurements, it, basis) }
             .filterValues { it.isNotEmpty() }
     }
     if (dots.isEmpty()) return
@@ -185,6 +187,7 @@ fun GrowthCharts(
                     dot = selected,
                     entry = entry,
                     birthDate = child.birthDate,
+                    basis = basis,
                     onOpen = {
                         onOpen(
                             if (selected.measurementId == null) {
@@ -203,7 +206,8 @@ fun GrowthCharts(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp),
         )
-        ComparisonDisclaimer()
+        if (basis != null && basis.isCorrected) CorrectedAgeNote(basis)
+        ComparisonDisclaimer(corrected = basis?.isCorrected == true)
     }
 }
 

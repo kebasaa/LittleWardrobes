@@ -6,11 +6,11 @@ import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.MeasurementEntity
 import io.github.kebasaa.littlewardrobes.data.repo.MeasurementDetails
 import io.github.kebasaa.littlewardrobes.data.repo.details
+import io.github.kebasaa.littlewardrobes.domain.children.AgeBasis
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthIndicator
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthPoint
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex
-import io.github.kebasaa.littlewardrobes.domain.growth.growthAgeInDays
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.Quantity
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.birthDetails
 import java.time.LocalDate
@@ -58,6 +58,8 @@ internal data class GrowthDot(
     val ageDays: Int,
     /** In cm or kg. */
     val value: Double,
+    /** [ageDays] is the corrected age (GRO-07). */
+    val corrected: Boolean = false,
 ) {
     /** The age as it is drawn: in the WHO's months. */
     val months: Double get() = monthsOf(ageDays)
@@ -72,26 +74,34 @@ internal fun monthsOf(ageDays: Int): Double = ageDays / GrowthReference.DAYS_PER
  * The child's values for [indicator], the earliest first, starting with the birth weight or
  * the birth length (GRO-01). Measurements without this value, or dated before the birth, are left out.
  *
+ * For a child born early the ages are corrected ages until 2 years ([AgeBasis], GRO-07). The values from before
+ * the due date, the birth weight and length among them, have no place on the WHO's curves and are left out too;
+ * the list of measurements shows them as entered.
+ *
  * @param measurements newest first, as `MeasurementRepository` gives them.
+ * @param basis from when the ages count; the date of birth if null.
  */
 internal fun growthDots(
     child: ChildEntity,
     measurements: List<MeasurementEntity>,
     indicator: GrowthIndicator,
+    basis: AgeBasis? = null,
 ): List<GrowthDot> {
     val birthDate = child.birthDate ?: return emptyList()
+    val ages = basis ?: AgeBasis(birthDate)
     fun drawable(details: MeasurementDetails): Double? =
         indicator.quantity.of(details)?.takeIf { it > 0 && it.isFinite() }
 
-    val atBirth = child.birthDetails?.let { drawable(it) }
-        ?.let { GrowthDot(measurementId = null, date = birthDate, ageDays = 0, value = it) }
+    val atBirth = child.birthDetails?.let { drawable(it) }?.let { value ->
+        ages.ageDaysOn(birthDate)?.let { GrowthDot(measurementId = null, date = birthDate, ageDays = it, value = value) }
+    }
     val measured = measurements.mapNotNull { measurement ->
         val value = drawable(measurement.details)
-        val ageDays = growthAgeInDays(birthDate, measurement.date)
+        val ageDays = ages.ageDaysOn(measurement.date)
         if (value == null || ageDays == null) {
             null
         } else {
-            GrowthDot(measurement.id, measurement.date, ageDays, value)
+            GrowthDot(measurement.id, measurement.date, ageDays, value, corrected = ages.isCorrectedOn(measurement.date))
         }
     }
     return (listOfNotNull(atBirth) + measured.asReversed()).sortedBy { it.ageDays }

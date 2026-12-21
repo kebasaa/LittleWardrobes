@@ -13,6 +13,15 @@ interface PregnancyDao : SyncedDao<PregnancyEntity> {
     @Query("SELECT * FROM Pregnancy WHERE id = :id AND deletedAt IS NULL")
     fun observeById(id: String): Flow<PregnancyEntity?>
 
+    /** The pregnancy that a child is linked to, if it is not removed (for the corrected age, GRO-07). */
+    @Query(
+        """
+        SELECT Pregnancy.* FROM Pregnancy JOIN Child ON Child.pregnancyId = Pregnancy.id
+        WHERE Child.id = :childId AND Pregnancy.deletedAt IS NULL
+        """,
+    )
+    fun observeOfChild(childId: String): Flow<PregnancyEntity?>
+
     @Query("SELECT * FROM Pregnancy WHERE status = :status AND deletedAt IS NULL ORDER BY sortOrder, createdAt")
     fun observeByStatus(status: PregnancyStatus): Flow<List<PregnancyEntity>>
 

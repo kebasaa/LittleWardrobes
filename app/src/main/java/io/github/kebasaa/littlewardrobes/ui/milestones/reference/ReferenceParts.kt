@@ -30,32 +30,54 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
+import io.github.kebasaa.littlewardrobes.domain.children.AgeBasis
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneCatalogue
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneNames
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 
-/** Gives the reference ages to the two places that show them. */
-internal class MilestoneReferenceViewModel(loading: Deferred<MilestoneCatalogue>) : ViewModel() {
+/** Gives the reference ages, and the age of the child to compare with them, to the two places that show them. */
+internal class MilestoneReferenceViewModel(
+    loading: Deferred<MilestoneCatalogue>,
+    private val children: ChildRepository,
+) : ViewModel() {
     /** Null until the files have been read, which the screens around have usually waited for already. */
     val catalogue: StateFlow<MilestoneCatalogue?> = flow<MilestoneCatalogue?> { emit(loading.await()) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
 
+    /** From when the child's age counts, corrected or not (GRO-07); null without a date of birth. */
+    fun ageBasis(childId: String): Flow<AgeBasis?> = children.ageBasis(childId)
+
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                MilestoneReferenceViewModel((this[APPLICATION_KEY] as LittleWardrobesApp).container.milestoneCatalogue)
+                val container = (this[APPLICATION_KEY] as LittleWardrobesApp).container
+                MilestoneReferenceViewModel(container.milestoneCatalogue, container.children)
             }
         }
     }
+}
+
+/**
+ * The [AgeBasis] of a child, or null while it is loading and for a child without a date of birth. Nothing is
+ * compared until it is there, so no comparison by the actual age flashes up for a child born early.
+ */
+@Composable
+internal fun rememberAgeBasis(viewModel: MilestoneReferenceViewModel, childId: String): AgeBasis? {
+    val flow = remember(viewModel, childId) { viewModel.ageBasis(childId) }
+    val basis by flow.collectAsStateWithLifecycle(initialValue = null)
+    return basis
 }
 
 @Composable

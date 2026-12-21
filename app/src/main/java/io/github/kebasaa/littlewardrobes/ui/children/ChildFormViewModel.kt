@@ -27,6 +27,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.PregnancyDetails
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
+import io.github.kebasaa.littlewardrobes.domain.children.gestationAtBirth
 import io.github.kebasaa.littlewardrobes.domain.pregnancy.PREGNANCY_DAYS
 import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import java.time.LocalDate
@@ -64,6 +65,10 @@ data class ChildForm(
     val photoAssetId: String? = null,
     val sizeSystem: SizeSystem = SizeSystem.EU,
     val fourSeasons: Boolean = false,
+    /** The due date of a child born early, if the pregnancy record has none (GRO-07). */
+    @Serializable(with = LocalDateSerializer::class) val dueDate: LocalDate? = null,
+    /** The switch for the corrected age; null until the parents touch it, which means on. */
+    val correctedAge: Boolean? = null,
 ) {
     fun isInFuture(today: LocalDate): Boolean = birthDate != null && birthDate.isAfter(today)
 
@@ -72,6 +77,10 @@ data class ChildForm(
 
     /** The two that have to be filled in are, with a birth that has happened. */
     fun hasRequired(today: LocalDate): Boolean = birthDate != null && !isInFuture(today) && gender != null
+
+    /** The due date cannot be right with this date of birth: [gestationAtBirth] does not take it. */
+    val isDueDateWrong: Boolean
+        get() = birthDate != null && dueDate != null && gestationAtBirth(birthDate, dueDate) == null
 
     /** Something was entered that [toPregnancyDetails] leaves out. */
     val hasMoreThanAPregnancy: Boolean
@@ -84,10 +93,15 @@ data class ChildForm(
         genders = if (gender == null || gender == Gender.NEUTRAL) emptyMap() else mapOf(1 to gender),
     )
 
-    /** The child to save; null as long as something is missing or wrong. */
-    fun toDetails(today: LocalDate): ChildDetails? {
+    /**
+     * The child to save; null as long as something is missing or wrong.
+     *
+     * @param ownDueDate the form shows [dueDate]: the pregnancy record has none.
+     */
+    fun toDetails(today: LocalDate, ownDueDate: Boolean = true): ChildDetails? {
         if (birthDate == null || gender == null) return null
         if (!hasRequired(today) || !birth.isValid) return null
+        if (ownDueDate && isDueDateWrong) return null
         return ChildDetails(
             birthDate = birthDate,
             gender = gender,
@@ -98,6 +112,8 @@ data class ChildForm(
             photoAssetId = photoAssetId,
             sizeSystem = sizeSystem,
             fourSeasons = fourSeasons,
+            dueDate = dueDate,
+            correctedAge = correctedAge,
         )
     }
 }
@@ -148,6 +164,13 @@ class ChildFormViewModel(
             val photo = draft?.form?.photoAssetId
             if (photo == null) flowOf(null) else children.photo(photo)
         }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = null)
+
+    /**
+     * The due date in the record of the pregnancy the child was born from; null without one. It counts in place of
+     * the form's own (GRO-07).
+     */
+    val pregnancyDueDate: StateFlow<LocalDate?> = (childId?.let { children.pregnancyDueDate(it) } ?: flowOf(null))
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = null)
 
     init {
@@ -214,7 +237,7 @@ class ChildFormViewModel(
             }
             return
         }
-        val details = form.toDetails(today)
+        val details = form.toDetails(today, ownDueDate = pregnancyDueDate.value == null)
         if (details == null) {
             failedSaves++
             return
@@ -269,6 +292,8 @@ private fun ChildEntity.toForm() = ChildForm(
     photoAssetId = photoAssetId,
     sizeSystem = sizeSystem,
     fourSeasons = fourSeasons,
+    dueDate = dueDate,
+    correctedAge = correctedAge,
 )
 
 private fun ChildEntity.toDetails(birthDate: LocalDate) = ChildDetails(
@@ -281,4 +306,6 @@ private fun ChildEntity.toDetails(birthDate: LocalDate) = ChildDetails(
     photoAssetId = photoAssetId,
     sizeSystem = sizeSystem,
     fourSeasons = fourSeasons,
+    dueDate = dueDate,
+    correctedAge = correctedAge,
 )

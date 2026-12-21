@@ -122,6 +122,13 @@ private fun SizeStatusCard(
                             color = colors.onSurfaceVariant,
                         )
                     }
+                    if (status.byCorrectedAge) {
+                        Text(
+                            text = stringResource(R.string.corrected_age_sizes),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
                 }
                 IconButton(onClick = onSet, modifier = Modifier.padding(horizontal = 4.dp)) {
                     Icon(

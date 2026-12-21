@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The corrected age of a child born early (GRO-07, REF-06, WP-11.2). Informational wording only. -->
+<resources>
+    <!-- Child form -->
+    <string name="corrected_age_due_date">Due date</string>
+    <string name="corrected_age_due_date_none">Not entered</string>
+    <string name="corrected_age_due_date_hint">Only for a baby born early (before 37 weeks): the due date gives the corrected age.</string>
+    <string name="corrected_age_due_date_wrong">This due date does not fit the date of birth: it can be up to 20 weeks after the birth and up to 5 weeks before it.</string>
+    <string name="corrected_age_due_date_remove">Remove the due date</string>
+    <!-- %1$s: a date -->
+    <string name="corrected_age_due_date_from_pregnancy">Due date from the pregnancy record: %1$s</string>
+    <string name="corrected_age_switch">Use corrected age</string>
+    <!-- %1$s: e.g. "32 weeks + 4 days" -->
+    <string name="corrected_age_switch_summary">Born at %1$s. Until 2 years, the growth curves, the milestones and the clothing sizes count the age from the due date.</string>
+    <string name="corrected_age_switch_summary_off">The actual age is used everywhere.</string>
+
+    <!-- %1$s: date, %2$s: actual age, %3$s: corrected age. "Nov 3, 2026 · 9 months (corrected age 7 months)" -->
+    <string name="corrected_age_date_age">%1$s · %2$s (corrected age %3$s)</string>
+    <!-- %1$s: e.g. "32 weeks + 4 days". Below a chart or a comparison. -->
+    <string name="corrected_age_note">Corrected age: born at %1$s, the age is counted from the due date until 2 years. Values from before the due date are not compared.</string>
+    <!-- Added to the disclaimer wherever the corrected age is used -->
+    <string name="corrected_age_disclaimer">For a child born early, the corrected age is used until 2 years, as is usual for growth charts.</string>
+    <!-- Milestones: %1$s the corrected age, %2$s the actual age -->
+    <string name="corrected_age_your_child">Your child: %1$s, corrected age (actual age %2$s)</string>
+    <!-- Size status card -->
+    <string name="corrected_age_sizes">By corrected age</string>
+</resources>

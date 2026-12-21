@@ -45,10 +45,12 @@ import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.SizeSystem
+import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ClothingSizeRepository
 import io.github.kebasaa.littlewardrobes.data.repo.MeasurementEntry
 import io.github.kebasaa.littlewardrobes.data.repo.MeasurementRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
+import io.github.kebasaa.littlewardrobes.domain.children.AgeBasis
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.children.ChildFormRoute
 import io.github.kebasaa.littlewardrobes.ui.common.AddButton
@@ -76,12 +78,15 @@ data class GrowthState(
     val measurements: List<MeasurementEntry>,
     /** The latest size the parents recorded, null if they recorded none. */
     val currentSize: RecordedSize?,
+    /** From when the age counts on the charts: the due date of a child born early (GRO-07). */
+    val ageBasis: AgeBasis? = child.birthDate?.let { AgeBasis(it) },
 )
 
 /** The growth of the current child; follows the child switcher. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class GrowthViewModel(
     profiles: ProfileRepository,
+    children: ChildRepository,
     private val measurements: MeasurementRepository,
     sizes: ClothingSizeRepository,
     slots: Deferred<SizeSlots>,
@@ -92,11 +97,16 @@ class GrowthViewModel(
             if (child == null) {
                 flowOf<GrowthState?>(null)
             } else {
-                combine(measurements.history(child.id), sizes.history(child.id)) { history, records ->
+                combine(
+                    measurements.history(child.id),
+                    sizes.history(child.id),
+                    children.ageBasis(child.id),
+                ) { history, records, basis ->
                     GrowthState(
                         child = child,
                         measurements = history,
                         currentSize = records.firstOrNull()?.let { RecordedSize(it, slots.await()[it.sizeKey]) },
+                        ageBasis = basis,
                     )
                 }
             }
@@ -111,6 +121,7 @@ class GrowthViewModel(
                 val container = (this[APPLICATION_KEY] as LittleWardrobesApp).container
                 GrowthViewModel(
                     profiles = container.profiles,
+                    children = container.children,
                     measurements = container.measurements,
                     sizes = container.clothingSizes,
                     slots = container.sizeSlots,

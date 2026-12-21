@@ -9,6 +9,8 @@ import io.github.kebasaa.littlewardrobes.data.db.MeasurementEntity
 import io.github.kebasaa.littlewardrobes.data.db.SizeOverrideEntity
 import io.github.kebasaa.littlewardrobes.data.db.SyncedTables
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
+import io.github.kebasaa.littlewardrobes.domain.children.AgeBasis
+import io.github.kebasaa.littlewardrobes.domain.children.ageBasis
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
 import io.github.kebasaa.littlewardrobes.domain.ids.uuidV7
@@ -55,6 +57,8 @@ data class SizeStatus(
     val next: SizeSlot?,
     /** Null for a child who has outgrown the largest size: [current] is the largest one then. */
     val prediction: SizePrediction?,
+    /** The ages are corrected ones, counted from the due date of a child born early (GRO-07). */
+    val byCorrectedAge: Boolean = false,
 ) {
     /** The parents set [current] themselves (PRED-06). */
     val isSetByParents: Boolean get() = prediction?.basis is SizeBasis.SetByParents
@@ -110,23 +114,38 @@ class SizeRepository(
         database.measurementDao().observeByChild(childId),
         recordDao.observeByChild(childId),
         overrideDao.observeByChild(childId),
-    ) { child, measurements, records, overrides ->
-        child?.let { historyOf(it, measurements, records, overrides) }
+        database.pregnancyDao().observeOfChild(childId),
+    ) { child, measurements, records, overrides, pregnancy ->
+        child?.let {
+            val corrected = it.ageBasis(pregnancy?.dueDate)
+                ?.takeIf { basis -> basis.isCorrectedOn(today) && !basis.isBeforeDueDate(today) }
+            historyOf(it, corrected, measurements, records, overrides) to (corrected != null)
+        }
     }
         .distinctUntilChanged()
-        .map { history -> history?.let { statusOf(it, today, warningWeeks) } }
+        .map { found ->
+            found?.let { (history, byCorrectedAge) ->
+                statusOf(history, today, warningWeeks)?.copy(byCorrectedAge = byCorrectedAge)
+            }
+        }
         .flowOn(Dispatchers.Default)
 
+    /**
+     * @param corrected the child's [AgeBasis] if the corrected age counts today (GRO-07). The prediction then counts
+     *   every age from the due date, so a child born early is compared with children of its corrected age; the
+     *   length at birth is left out, as it was not measured at a corrected age of 0.
+     */
     private fun historyOf(
         child: ChildEntity,
+        corrected: AgeBasis?,
         measurements: List<MeasurementEntity>,
         records: List<ClothingSizeRecordEntity>,
         overrides: List<SizeOverrideEntity>,
     ) = SizeHistory(
-        birthDate = child.birthDate,
+        birthDate = corrected?.correctedFrom ?: child.birthDate,
         gender = child.gender,
         referenceSex = child.referenceSex,
-        birthLengthCm = child.birthLengthCm,
+        birthLengthCm = if (corrected != null) null else child.birthLengthCm,
         heights = measurements.map { DatedHeight(it.date, it.heightCm) },
         recordedSizes = records.map { DatedSize(it.date, it.sizeKey) },
         overrides = overrides.filter { it.countsBeside(records) }.map { DatedSize(it.validFrom, it.sizeKey) },

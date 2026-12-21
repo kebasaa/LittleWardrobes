@@ -9,6 +9,8 @@ import io.github.kebasaa.littlewardrobes.data.db.ReferenceSex
 import io.github.kebasaa.littlewardrobes.data.db.SizeSystem
 import io.github.kebasaa.littlewardrobes.data.db.SyncedTables
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
+import io.github.kebasaa.littlewardrobes.domain.children.AgeBasis
+import io.github.kebasaa.littlewardrobes.domain.children.ageBasis
 import io.github.kebasaa.littlewardrobes.domain.ids.uuidV7
 import java.time.Instant
 import java.time.LocalDate
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 
 /** What the parents enter about a child (CHD-02…CHD-05). */
@@ -31,6 +34,10 @@ data class ChildDetails(
     val photoAssetId: String? = null,
     val sizeSystem: SizeSystem = SizeSystem.EU,
     val fourSeasons: Boolean = false,
+    /** Only used without a due date in the pregnancy record (GRO-07). */
+    @Serializable(with = LocalDateSerializer::class) val dueDate: LocalDate? = null,
+    /** The parents' switch for the corrected age; null: on for a child born early. */
+    val correctedAge: Boolean? = null,
 )
 
 /** The child profiles (CHD-01). Expected babies belong to the pregnancies (B11), not here. */
@@ -46,6 +53,19 @@ class ChildRepository(
 
     /** Null if there is no such child, or no longer. */
     fun child(id: String): Flow<ChildEntity?> = database.childDao().observeById(id)
+
+    /**
+     * From when the child's age counts where it is compared with others (GRO-07): with the due date of its pregnancy,
+     * else its own. Null without a date of birth, or without such a child.
+     */
+    fun ageBasis(childId: String): Flow<AgeBasis?> =
+        combine(child(childId), database.pregnancyDao().observeOfChild(childId)) { child, pregnancy ->
+            child?.ageBasis(pregnancy?.dueDate)
+        }.distinctUntilChanged()
+
+    /** The due date of the pregnancy a child is linked to; null without one, or if it has none. */
+    fun pregnancyDueDate(childId: String): Flow<LocalDate?> =
+        database.pregnancyDao().observeOfChild(childId).map { it?.dueDate }.distinctUntilChanged()
 
     /** The photo the parents chose, else null (CHD-08). */
     fun picture(childId: String): Flow<MediaAssetEntity?> = database.pictureDao().observeByChild(childId)
@@ -82,6 +102,8 @@ class ChildRepository(
                 photoAssetId = details.photoAssetId,
                 sizeSystem = details.sizeSystem,
                 fourSeasons = details.fourSeasons,
+                dueDate = details.dueDate,
+                correctedAge = details.correctedAge,
                 sortOrder = last + 1,
             ),
         )
@@ -106,6 +128,8 @@ class ChildRepository(
                 photoAssetId = merged({ it.photoAssetId }, child.photoAssetId),
                 sizeSystem = merged({ it.sizeSystem }, child.sizeSystem),
                 fourSeasons = merged({ it.fourSeasons }, child.fourSeasons),
+                dueDate = merged({ it.dueDate }, child.dueDate),
+                correctedAge = merged({ it.correctedAge }, child.correctedAge),
             )
         }
     }

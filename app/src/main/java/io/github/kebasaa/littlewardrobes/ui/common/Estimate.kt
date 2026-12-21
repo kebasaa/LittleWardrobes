@@ -34,11 +34,16 @@ fun EstimateText(
     )
 }
 
-/** Belongs on every screen that compares a child with others (work_plan.md B6). */
+/**
+ * Belongs on every screen that compares a child with others (work_plan.md B6).
+ *
+ * @param corrected the comparison uses the corrected age of a child born early (GRO-07); the text says so.
+ */
 @Composable
-fun ComparisonDisclaimer(modifier: Modifier = Modifier) {
+fun ComparisonDisclaimer(modifier: Modifier = Modifier, corrected: Boolean = false) {
+    val disclaimer = stringResource(R.string.common_comparison_disclaimer)
     Text(
-        text = stringResource(R.string.common_comparison_disclaimer),
+        text = if (corrected) "$disclaimer ${stringResource(R.string.corrected_age_disclaimer)}" else disclaimer,
         modifier = modifier,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

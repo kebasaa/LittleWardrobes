@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.MeasurementEntity
+import io.github.kebasaa.littlewardrobes.domain.children.AgeBasis
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthIndicator.HEIGHT_FOR_AGE
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthIndicator.WEIGHT_FOR_AGE
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
@@ -11,7 +12,9 @@ import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex.BOY
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex.GIRL
 import io.github.kebasaa.littlewardrobes.reference.growth.GrowthReferenceLoader
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -228,4 +231,28 @@ class GrowthChartTest {
         assertEquals(12.0, dot(365, 70.0).months, 0.01)
         assertEquals(GrowthReference.DAYS_PER_MONTH, 1 / monthsOf(1), 1e-9)
     }
+
+    /** Born ten weeks early (GRO-07). */
+    @Test
+    fun aChildBornEarlyIsDrawnByTheCorrectedAge() {
+        val early = AgeBasis(birth, correctedFrom = birth.plusDays(70))
+        val newestFirst = listOf(measured("b", 120, weight = 4.6), measured("a", 33, weight = 2.1))
+        // The birth weight and the weight before the due date have no place on the WHO's curves.
+        assertEquals(
+            listOf(GrowthDot("b", birth.plusDays(120), 50, 4.6, corrected = true)),
+            growthDots(child, newestFirst, WEIGHT_FOR_AGE, early),
+        )
+        // From a corrected age of 2 years on the actual age counts.
+        val later = birth.plusDays(70).plusYears(2)
+        val atTwo = MeasurementEntity("c", childId = "anna", date = later, weightKg = 12.0)
+        val dot = growthDots(child, listOf(atTwo), WEIGHT_FOR_AGE, early).last()
+        assertEquals(ChronoUnit.DAYS.between(birth, later).toInt(), dot.ageDays)
+        assertFalse(dot.corrected)
+        // Without the correction nothing changes.
+        assertEquals(
+            growthDots(child, newestFirst, WEIGHT_FOR_AGE),
+            growthDots(child, newestFirst, WEIGHT_FOR_AGE, AgeBasis(birth)),
+        )
+    }
 }
+

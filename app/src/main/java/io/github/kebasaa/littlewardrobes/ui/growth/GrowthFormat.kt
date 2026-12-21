@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.domain.children.Age
+import io.github.kebasaa.littlewardrobes.domain.children.AgeBasis
 import io.github.kebasaa.littlewardrobes.domain.children.ageOn
 import io.github.kebasaa.littlewardrobes.ui.children.ageText
 import java.text.NumberFormat
@@ -54,6 +55,23 @@ fun formatDate(date: LocalDate): String = date.format(DateTimeFormatter.ofLocali
 fun ageAt(resources: Resources, birthDate: LocalDate?, date: LocalDate): String? {
     val age = birthDate?.let { ageOn(it, date) } ?: return null
     return if (age == Age.Days(0)) resources.getString(R.string.growth_day_of_birth) else ageText(resources, age)
+}
+
+/**
+ * "Nov 3, 2026 · 9 months (corrected age 7 months)": the actual age first, then the corrected one that the
+ * comparison uses (GRO-07).
+ */
+@Composable
+internal fun dateAndCorrectedAge(date: LocalDate, basis: AgeBasis): String {
+    val resources = LocalResources.current
+    val actual = ageAt(resources, basis.birthDate, date)
+    val corrected = basis.ageFor(date)?.let { ageText(resources, it) }
+    val day = formatDate(date)
+    return when {
+        actual == null -> day
+        corrected == null -> stringResource(R.string.growth_date_age, day, actual)
+        else -> stringResource(R.string.corrected_age_date_age, day, actual, corrected)
+    }
 }
 
 /** "Nov 3, 2026 · 9 months" */

@@ -30,6 +30,7 @@ import io.github.kebasaa.littlewardrobes.domain.milestones.referencesFor
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneReference
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
 import io.github.kebasaa.littlewardrobes.ui.common.ComparisonDisclaimer
+import io.github.kebasaa.littlewardrobes.ui.common.CorrectedAgeNote
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.MilestoneToCompare
 
 /**
@@ -48,7 +49,7 @@ internal fun MilestoneComparison(
     viewModel: MilestoneReferenceViewModel = viewModel(factory = MilestoneReferenceViewModel.Factory),
 ) {
     val child = milestone.child
-    val birthDate = child.birthDate ?: return
+    val basis = rememberAgeBasis(viewModel, child.id) ?: return
     val catalogue by viewModel.catalogue.collectAsStateWithLifecycle()
     val references = remember(catalogue, child, milestone.milestoneKey) {
         catalogue?.referencesFor(milestone.milestoneKey, child.gender, child.referenceSex).orEmpty()
@@ -61,8 +62,8 @@ internal fun MilestoneComparison(
     val shown = if (isNew && milestone.achieved == suggested) {
         null
     } else {
-        val age = milestoneAge(milestone.achieved, birthDate)
-        val text = yourChildText(resources, milestone.achieved, birthDate, inTenths = hasWindow)
+        val age = milestoneAge(milestone.achieved, basis)
+        val text = yourChildText(resources, milestone.achieved, basis, inTenths = hasWindow)
         if (age == null || text == null) null else ShownAge(age, text)
     }
 
@@ -88,7 +89,8 @@ internal fun MilestoneComparison(
                     Text(shown.text, style = MaterialTheme.typography.bodyMedium)
                 }
                 references.forEach { SourceValue(it, shown) }
-                ComparisonDisclaimer()
+                if (basis.isCorrected) CorrectedAgeNote(basis)
+                ComparisonDisclaimer(corrected = basis.isCorrected)
             }
             SourceNotes(
                 label = stringResource(R.string.milestones_typical_about_sources),

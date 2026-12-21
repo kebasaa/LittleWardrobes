@@ -3,8 +3,9 @@ package io.github.kebasaa.littlewardrobes.domain.milestones
 import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.ReferenceSex
 import io.github.kebasaa.littlewardrobes.data.repo.Achieved
+import io.github.kebasaa.littlewardrobes.domain.children.AgeBasis
+import io.github.kebasaa.littlewardrobes.domain.children.CORRECTED_UNTIL_MONTHS
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
-import io.github.kebasaa.littlewardrobes.domain.growth.growthAgeInDays
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneCatalogue
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneReference
 import java.time.LocalDate
@@ -33,13 +34,42 @@ data class MilestoneAge(
 fun ageInMonths(days: Int): Double = (days * 10 / GrowthReference.DAYS_PER_MONTH).roundToInt() / 10.0
 
 /** Null for a date before the birth. */
-fun milestoneAge(achieved: Achieved, birthDate: LocalDate): MilestoneAge? = when (achieved) {
-    is Achieved.OnDate -> growthAgeInDays(birthDate, achieved.date)
+fun milestoneAge(achieved: Achieved, birthDate: LocalDate): MilestoneAge? = milestoneAge(achieved, AgeBasis(birthDate))
+
+/**
+ * The age at a milestone as it is compared, in corrected months for a child born early (GRO-07). Null for a date
+ * before the birth, and for a corrected age before the due date: then nothing is compared.
+ *
+ * An approximate age is entered in actual months, as parents count them. While the corrected age is used it is moved
+ * back by the weeks the child was born early, and what lies before the due date is cut off.
+ */
+fun milestoneAge(achieved: Achieved, basis: AgeBasis): MilestoneAge? = when (achieved) {
+    is Achieved.OnDate -> basis.ageDaysOn(achieved.date)
         ?.let { ageInMonths(it) }
         ?.let { MilestoneAge(it, it) }
-    is Achieved.AtAge ->
-        MilestoneAge(achieved.fromMonths.toDouble(), (achieved.toMonths ?: achieved.fromMonths) + 1.0)
+    is Achieved.AtAge -> {
+        val from = achieved.fromMonths.toDouble()
+        val until = (achieved.toMonths ?: achieved.fromMonths) + 1.0
+        val shift = correctedShiftMonths(basis, from)
+        when {
+            shift == 0.0 -> MilestoneAge(from, until)
+            until - shift <= 0.0 -> null
+            else -> MilestoneAge(maxOf(0.0, tenths(from - shift)), tenths(until - shift))
+        }
+    }
 }
+
+/**
+ * By how many months an approximate age in actual months is moved back: the weeks the child was born early, while
+ * the corrected age at [actualMonths] is under [CORRECTED_UNTIL_MONTHS] months; else 0.
+ */
+fun correctedShiftMonths(basis: AgeBasis, actualMonths: Double): Double {
+    if (!basis.isCorrected) return 0.0
+    val shift = basis.daysEarly / GrowthReference.DAYS_PER_MONTH
+    return if (actualMonths - shift < CORRECTED_UNTIL_MONTHS) shift else 0.0
+}
+
+private fun tenths(months: Double): Double = (months * 10).roundToInt() / 10.0
 
 /**
  * Where an age lies in relation to a window. An approximate age can lie across an edge of it. Then

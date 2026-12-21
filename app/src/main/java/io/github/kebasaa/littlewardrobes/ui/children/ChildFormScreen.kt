@@ -105,6 +105,7 @@ fun ChildFormScreen(
     ) { padding ->
         val form = viewModel.form ?: return@SecondaryScreenScaffold
         val picture by viewModel.picture.collectAsStateWithLifecycle()
+        val pregnancyDueDate by viewModel.pregnancyDueDate.collectAsStateWithLifecycle()
         val scroll = rememberScrollState()
         val today = rememberToday()
         var addingPhoto by remember { mutableStateOf(false) }
@@ -126,6 +127,7 @@ fun ChildFormScreen(
             ChildFormFields(
                 form = form,
                 picture = picture,
+                pregnancyDueDate = pregnancyDueDate,
                 today = today,
                 isNew = viewModel.isNew,
                 showErrors = viewModel.failedSaves > 0,
@@ -163,6 +165,7 @@ fun ChildFormScreen(
 private fun ChildFormFields(
     form: ChildForm,
     picture: MediaAssetEntity?,
+    pregnancyDueDate: LocalDate?,
     today: LocalDate,
     isNew: Boolean,
     showErrors: Boolean,
@@ -210,6 +213,7 @@ private fun ChildFormFields(
             modifier = Modifier.onGloballyPositioned { onBirthValuesPlaced(it.positionInParent().y.roundToInt()) },
             hint = if (isNew) stringResource(R.string.child_form_birth_values_later) else null,
         )
+        CorrectedAgeFields(form, pregnancyDueDate, onEdit)
     }
 
     val showMore = !isDueDate && (!isNew || expanded)
@@ -405,7 +409,7 @@ internal fun latestDate(isNew: Boolean, today: LocalDate): LocalDate = if (isNew
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun BirthDatePicker(
+internal fun BirthDatePicker(
     initial: LocalDate?,
     today: LocalDate,
     latest: LocalDate,

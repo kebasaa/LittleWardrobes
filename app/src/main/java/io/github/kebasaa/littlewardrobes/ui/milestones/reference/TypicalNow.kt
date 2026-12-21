@@ -22,13 +22,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kebasaa.littlewardrobes.R
-import io.github.kebasaa.littlewardrobes.domain.growth.growthAgeInDays
+import io.github.kebasaa.littlewardrobes.domain.children.AgeBasis
 import io.github.kebasaa.littlewardrobes.domain.milestones.TypicalMilestone
 import io.github.kebasaa.littlewardrobes.domain.milestones.ageInMonths
 import io.github.kebasaa.littlewardrobes.domain.milestones.referencesFor
 import io.github.kebasaa.littlewardrobes.domain.milestones.typicalMilestones
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
 import io.github.kebasaa.littlewardrobes.ui.common.ComparisonDisclaimer
+import io.github.kebasaa.littlewardrobes.ui.common.CorrectedAgeNote
 import io.github.kebasaa.littlewardrobes.ui.milestones.MilestonesState
 
 /**
@@ -47,8 +48,11 @@ internal fun TypicalNow(
     viewModel: MilestoneReferenceViewModel = viewModel(factory = MilestoneReferenceViewModel.Factory),
 ) {
     val child = state.child
-    val birthDate = child.birthDate ?: return
-    val days = growthAgeInDays(birthDate, rememberToday()) ?: return
+    val basis = rememberAgeBasis(viewModel, child.id) ?: return
+    // The corrected age for a child born early; nothing before the due date (GRO-07).
+    val today = rememberToday()
+    val days = basis.ageDaysOn(today) ?: return
+    val corrected = basis.takeIf { it.isCorrectedOn(today) }
     val catalogue by viewModel.catalogue.collectAsStateWithLifecycle()
     val typical: List<TypicalMilestone> = remember(catalogue, state, days) {
         catalogue?.let { known ->
@@ -76,13 +80,17 @@ internal fun TypicalNow(
                 onToggle = { isOpen = !isOpen },
                 style = MaterialTheme.typography.titleSmall,
             )
-            if (isOpen) OpenList(typical, onOpen)
+            if (isOpen) OpenList(typical, corrected, onOpen)
         }
     }
 }
 
 @Composable
-private fun OpenList(typical: List<TypicalMilestone>, onOpen: (milestoneKey: String) -> Unit) {
+private fun OpenList(
+    typical: List<TypicalMilestone>,
+    corrected: AgeBasis?,
+    onOpen: (milestoneKey: String) -> Unit,
+) {
     val names = rememberMilestoneNames()
     val sourceIds = typical.flatMap { it.references }.map { it.sourceId }.distinct()
     Column {
@@ -92,7 +100,8 @@ private fun OpenList(typical: List<TypicalMilestone>, onOpen: (milestoneKey: Str
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
         )
         typical.forEach { TypicalLine(it, onOpen) }
-        ComparisonDisclaimer(Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp))
+        if (corrected != null) CorrectedAgeNote(corrected, Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp))
+        ComparisonDisclaimer(Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp), corrected = corrected != null)
         SourceNotes(
             label = stringResource(
                 R.string.milestones_typical_sources,

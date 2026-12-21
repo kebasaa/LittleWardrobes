@@ -97,6 +97,27 @@ class SizeRepositoryTest {
         assertEquals(SizeBasis.Age, status()?.prediction?.basis)
     }
 
+    /** Born ten weeks early: 7 months old by the corrected age, 10 by the actual one (GRO-07). */
+    @Test
+    fun aChildBornEarlyGetsTheSizeOfItsCorrectedAge() = runBlocking {
+        val due = birth.plusWeeks(10)
+        phone.writer.add(
+            phone.tables.children,
+            ChildEntity(ANNA, birthDate = birth, gender = Gender.GIRL, dueDate = due),
+        )
+        val status = checkNotNull(status())
+        assertEquals("eu74", status.current.key)
+        assertTrue(status.byCorrectedAge)
+
+        phone.writer.update(phone.tables.children, ANNA) { it.copy(correctedAge = false) }
+        assertEquals("eu80", current())
+        assertFalse(checkNotNull(status()).byCorrectedAge)
+
+        // Before the due date the actual age counts.
+        phone.writer.update(phone.tables.children, ANNA) { it.copy(correctedAge = null) }
+        assertFalse(checkNotNull(status(due.minusDays(1))).byCorrectedAge)
+    }
+
     @Test
     fun aRecordedSizeCountsButNotOneFromANewerVersionOfTheApp() = runBlocking {
         addAnna()
