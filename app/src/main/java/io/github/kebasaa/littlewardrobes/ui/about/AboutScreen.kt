@@ -1,5 +1,6 @@
 package io.github.kebasaa.littlewardrobes.ui.about
 
+import android.content.ActivityNotFoundException
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -12,9 +13,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -62,6 +65,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             AboutParagraph(R.string.about_privacy_title, R.string.about_privacy)
+            PrivacyPolicyLink()
             AboutParagraph(R.string.about_license_title, R.string.about_license)
             AboutParagraph(R.string.about_sources_title, R.string.about_sources_intro)
             Sources()
@@ -82,6 +86,32 @@ private fun AboutParagraph(@StringRes title: Int, @StringRes body: Int) {
         Text(text = stringResource(body), style = MaterialTheme.typography.bodyMedium)
     }
 }
+
+/**
+ * The full privacy policy (PRIVACY.md in the repository), which Google Play links to as well. It opens in the
+ * browser; the app itself connects only to the household's phones.
+ */
+@Composable
+private fun PrivacyPolicyLink() {
+    val uriHandler = LocalUriHandler.current
+    TextButton(
+        onClick = {
+            // A phone without a browser has nothing to open it with.
+            try {
+                uriHandler.openUri(PRIVACY_POLICY_URL)
+            } catch (e: IllegalArgumentException) {
+                // Compose reports a missing browser this way.
+            } catch (e: ActivityNotFoundException) {
+                // Older versions of Compose let this through.
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(stringResource(R.string.about_privacy_policy))
+    }
+}
+
+internal const val PRIVACY_POLICY_URL = "https://github.com/kebasaa/LittleWardrobes/blob/main/PRIVACY.md"
 
 /**
  * The credits and notices of the reference data (work_plan.md B5, B6, B11), one paragraph each. The milestone

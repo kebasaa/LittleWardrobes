@@ -1,0 +1,130 @@
+# Publishing Little Wardrobes on Google Play
+
+What the Play Console asks for, with the answers that are true for this app (version 0.9, December 2026), and the steps only the developer can take. The answers follow the code; if the app changes (a new permission, a library that talks to the network), check them again. Google changes its forms now and then: what the Console shows wins over this file.
+
+## What the build gives you
+
+A published GitHub Release runs `.github/workflows/android-app.yml`, which builds and attaches:
+
+- `LittleWardrobes-<version>-release.apk`: for GitHub and for installing by hand;
+- `LittleWardrobes-<version>-release.aab`: the App Bundle that Google Play wants.
+
+Both are signed with the release key from the repository secrets (README, "Release signing"). Without those secrets neither is signed and the bundle is not attached.
+
+The `versionCode` in `app/build.gradle.kts` must go up with every upload to Play: Play refuses a bundle whose `versionCode` it has seen before, also in a test track.
+
+## Signing: one key for every channel
+
+Play re-signs every app it delivers with its "app signing key" (Play App Signing, required for new apps). You sign the bundle you upload with an "upload key".
+
+Recommended: **give Google the existing release key as the app signing key** ("Use existing app signing key from Java keystore" when you set up Play App Signing; the Console gives you the `pepk` tool and the command). Then the app from Play, from GitHub and from F-Droid (if F-Droid publishes the developer's own signed APK, `docs/f-droid.md`) all have the same signature. A phone can update from any of them without losing data.
+
+The workflow signs the bundle with that same key, so it is also the upload key. Google allows this but advises a separate upload key: if the release key ever leaked, someone could upload a bundle in your name, and you could no longer change the key that phones trust. A separate upload key can be reset by Google support if it is lost; the app signing key cannot. If you want a separate upload key later:
+
+1. Create it with `keytool`, as for the release key.
+2. In the Play Console: Setup → App signing → "Request upload key reset" (or register it when you first set up Play App Signing).
+3. Ask the supervisor for a workflow change that signs the bundle with it (new secrets; the APK stays signed with the release key).
+
+If you let Google create the app signing key instead, the app from Play has a different signature from the GitHub and F-Droid APKs: a phone then has to uninstall one to install the other, and loses its data unless it exported it first.
+
+## Your steps
+
+1. **Developer account.** Create a Google Play developer account at <https://play.google.com/console/signup> (one-time fee, USD 25). Choose a personal account. Google verifies your identity and, for a personal account, may ask to verify a phone number and address. The developer name and email are public on the store page.
+2. **Create the app.** Name "Little Wardrobes", default language English (United States), app, free. Free apps can never be made paid later.
+3. **Play App Signing.** Set it up as above, before the first upload.
+4. **Fill in "App content".** Answers below.
+5. **Store listing.** From `fastlane/metadata/android/en-US/`:
+   - title (`title.txt`, at most 30 characters);
+   - short description (`short_description.txt`, at most 80);
+   - full description (`full_description.txt`, at most 4000).
+
+   Images:
+   - an icon, 512 × 512 PNG: from `img/logo.png`;
+   - a feature graphic, 1024 × 500: a crop of `img/banner.png`;
+   - at least two phone screenshots, taken by hand on a phone or emulator.
+
+   Category: Parenting. Contact email: required, shown publicly. Privacy policy URL: `https://github.com/kebasaa/LittleWardrobes/blob/main/PRIVACY.md`.
+6. **Internal testing first.** Testing → Internal testing → Create release, upload the `.aab` from the GitHub Release, add yourself and the other parent as testers by email, and install through the opt-in link. Check that it installs over the GitHub APK if you used the same key.
+7. **Closed testing.** A personal developer account created after 13 November 2023 must run a closed test with at least 12 testers who stay opted in for 14 days in a row before it can apply for production access. Check the numbers in the Console (Dashboard → "Apply for production"); they have changed before.
+8. **Production.** Apply for production access (Google asks a few questions about the test), then create a production release with the same bundle or a newer one. A first review can take several days.
+
+Every later version: raise `versionCode` and `versionName`, publish the GitHub Release, upload its `.aab` to a track, add release notes (the fastlane changelog `changelogs/<versionCode>.txt` has them).
+
+## App content: the answers
+
+### Privacy policy
+
+`https://github.com/kebasaa/LittleWardrobes/blob/main/PRIVACY.md`
+
+### Ads
+
+No, the app contains no ads.
+
+### App access
+
+All functionality is available without special access: no login. You may add that a second phone is needed to try sync.
+
+### Target audience and content
+
+- Target age group: **18 and over** only. The app is for parents; children do not use it. Choosing an under-13 group would bring in the Families policy, which does not fit.
+- "Could your store listing unintentionally appeal to children?": No. The illustrations are of clothes, and the text addresses parents.
+
+### Content rating (IARC questionnaire)
+
+- Category: "All other app types" (or the closest one the questionnaire offers for a utility/reference app).
+- Violence, sexuality, language, controlled substances, gambling: none.
+- "Does the app allow users to interact or exchange content?": **No.** Sync is only between the household's own phones paired by QR code; there is no contact with other users.
+- "Does the app share the user's current physical location with other users?": No.
+- "Does the app allow users to purchase digital goods?": No.
+- Expected result: the lowest rating (e.g. Everyone, PEGI 3, USK 0).
+
+### Data safety
+
+Google counts data as **collected** when it is sent off the device, and as **shared** when it goes to a third party. It makes exceptions:
+
+- data processed only on the device is neither;
+- data sent with end-to-end encryption so that only sender and recipient can read it, and no one in between (not even the developer), is not collected;
+- a transfer the user starts and expects (such as saving an export where they choose) is not sharing.
+
+Source: Google's help page "Provide information for Google Play's Data safety section", <https://support.google.com/googleplay/android-developer/answer/10787469>.
+
+For this app:
+
+- Everything is stored on the device.
+- The household sync goes directly between the user's own phones, over TLS with keys pinned through the QR code. No server and no developer is in between, so it is end-to-end encrypted in Google's sense.
+- An export goes only where the user saves or shares it.
+- Android's own backup is a system service, off by default in this app (an opt-in in Settings) and handled by Google's backup, not by code of the app.
+- No library in the app sends anything: no analytics, no crash reporting, no ads, no Firebase, no Google Play services (`gradle/libs.versions.toml`).
+
+So the answers are:
+
+- "Does your app collect or share any of the required user data types?": **No.**
+- "Is all of the user data collected by your app encrypted in transit?": not asked once the answer above is No; if it is, **Yes** (sync is TLS 1.3).
+- "Do you provide a way for users to request that their data is deleted?": **No account and nothing collected.** If the form insists, the answer is that all data is on the device and is deleted with "Remove child" or by uninstalling.
+- The store then shows "No data collected" and "No data shared with third parties".
+
+Re-check this if Google's FAQ changes its view of Android backup. In that case declare the backed-up types (personal info: name; health and fitness: health info; photos and videos are not in it) as collected, optional, for "App functionality", not shared.
+
+### Health apps declaration
+
+If the Console asks for the health apps declaration (App content → Health apps): the app records growth measurements, milestones and pregnancy check-ups that the parents enter. Tick the features that describe this, e.g. "Health and fitness tracking" or "Reproductive and sexual health" for the pregnancy record. Do not tick anything medical: it is not a medical device, makes no diagnosis, and says so in the app (B6 disclaimer) and on the store page. It uses no Health Connect data.
+
+### Government, financial, news
+
+Not a government app, no financial features, not a news app.
+
+### Permissions
+
+The manifest (`app/src/main/AndroidManifest.xml`) has only permissions that need no declaration form:
+
+| Permission | Use | Declaration |
+|---|---|---|
+| `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE` | Sync and finding the household's phones on the local network (mDNS) | none |
+| `CAMERA` | Scanning the pairing QR code; Android also asks for it before the system camera takes a photo or video for the app | none (it is asked at run time, with an explanation in the app) |
+| `POST_NOTIFICATIONS` | Reminders the user turns on, and the notice after a daily sync | none |
+
+The app uses the Android photo picker and the Storage Access Framework, so it needs no `READ_MEDIA_IMAGES`/`READ_MEDIA_VIDEO` and no photo and video permissions declaration. It has no location permission, no foreground service, no exact alarms, no accessibility service and no `QUERY_ALL_PACKAGES`.
+
+## Android developer verification
+
+Google announced in August 2025 that apps installed on certified Android phones, also from outside Play, must come from a developer whose identity Google has verified and whose package name is registered, starting in a few countries in September 2026 and more in 2027. A Play developer account covers the apps it publishes on Play. Whether the same registration also covers the GitHub APK and the F-Droid build of `io.github.kebasaa.littlewardrobes` depends on the rules at the time. Check Google's page on Android developer verification (<https://developer.android.com/developer-verification>) when you create the account, and register the package name there too if it asks for it.

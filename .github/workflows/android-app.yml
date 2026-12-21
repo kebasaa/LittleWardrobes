@@ -1,7 +1,8 @@
 # Builds and checks the app: unit tests, lint and the debug APK, which every run
 # offers under Artifacts. Nothing starts it by itself: it runs when a GitHub
-# Release is published (then it also builds the release APK and attaches it to
-# the release), or by hand: Actions tab -> "Android app" -> Run workflow.
+# Release is published (then it also builds the release APK and the App Bundle
+# for Google Play, docs/play-store.md, and attaches both to the release), or by
+# hand: Actions tab -> "Android app" -> Run workflow.
 # The app is never built locally (work_plan.md B0): this workflow is the build.
 name: Android app
 
@@ -11,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write   # to attach the APK to a release
+  contents: write   # to attach the APK and the App Bundle to a release
 
 concurrency:
   group: android-app-${{ github.ref }}-${{ github.event_name }}
@@ -55,12 +56,13 @@ jobs:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-          # The date in the app's About; without a release, the day of the build.
-          RELEASE_DATE: ${{ github.event.release.published_at }}
           IS_RELEASE: ${{ github.event_name == 'release' }}
         run: |
           tasks="test lint assembleDebug"
-          if [ "$IS_RELEASE" = true ]; then tasks="$tasks assembleRelease"; fi
+          if [ "$IS_RELEASE" = true ]; then tasks="$tasks assembleRelease bundleRelease"; fi
+          # The date in the app's About: the time of the built commit, as F-Droid's build server sets it,
+          # so that its build of a release is the same as ours (docs/f-droid.md).
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
           # --continue: one run shows every failure, and builds the APK also if a test fails.
           gradle $tasks --stacktrace --continue
 
@@ -121,12 +123,17 @@ jobs:
               echo "release=$rel" >> "$GITHUB_OUTPUT"
               echo "attach=$rel" >> "$GITHUB_OUTPUT"
               echo "| $(basename "$rel") | $(kb "$rel") |" >> "$GITHUB_STEP_SUMMARY"
+              # The App Bundle for Google Play, signed with the same key (docs/play-store.md).
+              aab="$out/LittleWardrobes-$ver-release.aab"
+              cp "$(ls app/build/outputs/bundle/release/*.aab | head -n1)" "$aab"
+              echo "aab=$aab" >> "$GITHUB_OUTPUT"
+              echo "| $(basename "$aab") | $(kb "$aab") |" >> "$GITHUB_STEP_SUMMARY"
             else
               echo "attach=$dbg" >> "$GITHUB_OUTPUT"
               {
                 echo "| release (unsigned, not uploaded) | $(kb "$relsrc") |"
                 echo
-                echo "Release APK not signed: add the signing secrets. The debug APK is attached to the release meanwhile."
+                echo "Release APK and App Bundle not signed: add the signing secrets. The debug APK is attached to the release meanwhile."
               } >> "$GITHUB_STEP_SUMMARY"
             fi
           fi
@@ -148,10 +155,20 @@ jobs:
           archive: false
           if-no-files-found: error
 
-      - name: Attach the APK to the release
+      - name: Upload the App Bundle
+        if: steps.apk.outputs.aab != ''
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.apk.outputs.aab }}
+          archive: false
+          if-no-files-found: error
+
+      # The APK, and the App Bundle if it was signed.
+      - name: Attach the APK and the App Bundle to the release
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
           APK: ${{ steps.apk.outputs.attach }}
-        run: gh release upload "$TAG" "$APK" --clobber
+          AAB: ${{ steps.apk.outputs.aab }}
+        run: gh release upload "$TAG" "$APK" ${AAB:+"$AAB"} --clobber

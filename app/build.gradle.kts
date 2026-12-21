@@ -1,4 +1,6 @@
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 plugins {
     alias(libs.plugins.android.application)
@@ -11,8 +13,12 @@ plugins {
 // it the release build is left unsigned and only the debug APK is installable.
 val keystore: String? = System.getenv("SIGNING_KEYSTORE_FILE")?.ifEmpty { null }
 
-// The date in the About screen: the release's (from the CI, an ISO time), else today.
-val releaseDate: String = System.getenv("RELEASE_DATE")?.take(10)?.ifEmpty { null } ?: LocalDate.now().toString()
+// The date in the About screen: the day of the built commit, in UTC. The CI and F-Droid's build server both set
+// SOURCE_DATE_EPOCH to the commit time, so that F-Droid's build is the same as the released APK
+// (docs/f-droid.md). Without it (a local IDE sync), today.
+val releaseDate: String = System.getenv("SOURCE_DATE_EPOCH")?.trim()?.toLongOrNull()
+    ?.let { Instant.ofEpochSecond(it).atZone(ZoneOffset.UTC).toLocalDate().toString() }
+    ?: LocalDate.now().toString()
 
 android {
     namespace = "io.github.kebasaa.littlewardrobes"
@@ -59,6 +65,13 @@ android {
             // Installs next to the release build (its own package).
             applicationIdSuffix = ".debug"
         }
+    }
+
+    // No encrypted list of the dependencies in the APK's signature block: F-Droid's scanner refuses it
+    // (docs/f-droid.md). The App Bundle keeps it for Google Play.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = true
     }
 
     buildFeatures {

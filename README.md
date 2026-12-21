@@ -29,6 +29,8 @@ Little Wardrobes is an Android app for parents. It keeps track of the clothes an
 - Sync happens only between your own paired devices on the same local network, encrypted end to end. It starts only when you tap "Sync now", right after pairing two phones, or once a day if you turn that on.
 - The QR code is used only to pair devices; it never carries your data.
 
+The full [privacy policy](PRIVACY.md) says what is stored, what goes where, and why each permission is needed.
+
 ## A note on health information
 
 Growth percentiles and milestone comparisons are for information only, and pregnancy check-ups are shown exactly as you enter them, without any assessment. Children develop at different paces, and the median is not a target. Little Wardrobes is not a medical device and does not give diagnoses; talk to your doctor, midwife or paediatrician if you have concerns.
