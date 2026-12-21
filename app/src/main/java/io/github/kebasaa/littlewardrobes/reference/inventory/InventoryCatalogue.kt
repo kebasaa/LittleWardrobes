@@ -1,9 +1,14 @@
 package io.github.kebasaa.littlewardrobes.reference.inventory
 
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
+import io.github.kebasaa.littlewardrobes.reference.sizes.SizeScale
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 
-/** What an inventory category holds (work_plan.md B3). The names are the stored values. */
-enum class InventoryKind { CLOTHING, ESSENTIAL }
+/**
+ * What an inventory category holds (work_plan.md B3): clothing by clothing size and season, essentials without
+ * either, shoes by shoe size and season (INV-12). The names are the stored values.
+ */
+enum class InventoryKind { CLOTHING, ESSENTIAL, SHOES }
 
 /** When clothing is worn (work_plan.md SEA-01, SEA-02). The names are the stored values. */
 enum class Season { YEAR_ROUND, SUMMER, WINTER, SPRING, AUTUMN }
@@ -31,7 +36,10 @@ data class CatalogueItem(
     val illustration: String,
     /** What the drawing must show (ILLUSTRATIONS.md). Empty for essentials. */
     val features: Set<String>,
-    /** Keys of the smallest and largest size the item is typical for. Null for essentials. */
+    /**
+     * Keys of the smallest and largest size the item is typical for: clothing sizes, or shoe sizes for shoes.
+     * Null for essentials.
+     */
     val sizeFrom: String?,
     val sizeTo: String?,
     /** Ages the item is typical for, from (included) to (not included). Null means no limit. */
@@ -65,6 +73,7 @@ class InventoryCatalogue internal constructor(
     val items: List<CatalogueItem>,
     val suggestedCounts: List<SuggestedCount>,
     private val slots: SizeSlots,
+    private val shoes: ShoeSizes,
 ) {
     private val categoriesByKey = categories.associateBy { it.key }
     private val itemsByKey = items.associateBy { it.key }
@@ -77,9 +86,12 @@ class InventoryCatalogue internal constructor(
 
     fun itemsIn(categoryKey: String): List<CatalogueItem> = itemsByCategory[categoryKey].orEmpty()
 
-    /** Whether a clothing item is typical for a size (INV-03). Essentials fit every size. */
+    /**
+     * Whether clothing or shoes are typical for a size (INV-03): a clothing size for clothing, a shoe size for
+     * shoes. Essentials fit every size.
+     */
     fun isTypicalForSize(item: CatalogueItem, sizeKey: String): Boolean =
-        covers(item.sizeFrom, item.sizeTo, sizeKey)
+        covers(scaleOf(item.kind), item.sizeFrom, item.sizeTo, sizeKey)
 
     /** Whether an essential is typical for an age (ESS-02). Clothing goes by size instead. */
     fun isTypicalForAge(item: CatalogueItem, ageMonths: Int): Boolean =
@@ -92,15 +104,19 @@ class InventoryCatalogue internal constructor(
      * nor season.
      */
     fun suggestedCount(itemKey: String, sizeKey: String? = null, season: Season? = null): Int? {
-        val rows = countsByItem[itemKey].orEmpty().filter { covers(it.sizeFrom, it.sizeTo, sizeKey) }
+        val scale = scaleOf(itemsByKey[itemKey]?.kind ?: InventoryKind.CLOTHING)
+        val rows = countsByItem[itemKey].orEmpty().filter { covers(scale, it.sizeFrom, it.sizeTo, sizeKey) }
         val row = rows.firstOrNull { it.season == season }
             ?: rows.firstOrNull { it.season == Season.YEAR_ROUND }
         return row?.count
     }
 
-    private fun covers(from: String?, to: String?, sizeKey: String?): Boolean {
+    private fun scaleOf(kind: InventoryKind): SizeScale = if (kind == InventoryKind.SHOES) shoes else slots
+
+    /** A size of the other kind, or one this version does not know, is not covered. */
+    private fun covers(scale: SizeScale, from: String?, to: String?, sizeKey: String?): Boolean {
         if (from == null || to == null) return true
-        if (sizeKey == null) return false
-        return slots.indexOf(sizeKey) in slots.indexOf(from)..slots.indexOf(to)
+        if (sizeKey == null || sizeKey !in scale) return false
+        return scale.indexOf(sizeKey) in scale.indexOf(from)..scale.indexOf(to)
     }
 }

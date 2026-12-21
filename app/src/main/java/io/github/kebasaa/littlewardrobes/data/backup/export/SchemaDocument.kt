@@ -96,7 +96,8 @@ private val columnNotes: Map<String, String> = mapOf(
     "pregnancyId" to "`Pregnancy.id`",
     "sortOrder" to "The order in lists.",
     "archivedAt" to "When it was archived: hidden, but kept.",
-    "sizeKey" to "The clothing size: `eu68` is EU size 68. Empty for essentials.",
+    "sizeKey" to "The clothing size: `eu68` is EU size 68; for shoes the shoe size: `shoe_eu24` is EU shoe size 24. " +
+        "Empty for essentials.",
     "builtInKey" to "The key in the app's catalogue. Empty for the parents' own.",
     "customName" to "The name the parents gave. Empty: the name in the catalogue.",
     "illustrationKey" to "The name of the drawing in the app.",

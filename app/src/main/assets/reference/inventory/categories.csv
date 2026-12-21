@@ -17,3 +17,8 @@ essential.play,ESSENTIAL,ill_category_play,150
 essential.feeding,ESSENTIAL,ill_category_feeding,160
 essential.outings,ESSENTIAL,ill_category_outings,170
 essential.care,ESSENTIAL,ill_category_care,180
+shoes.first,SHOES,ill_category_shoes_first,190
+shoes.everyday,SHOES,ill_category_shoes_everyday,200
+shoes.outdoor,SHOES,ill_category_shoes_outdoor,210
+shoes.indoor,SHOES,ill_category_shoes_indoor,220
+shoes.sport,SHOES,ill_category_shoes_sport,230

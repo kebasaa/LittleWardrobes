@@ -44,6 +44,8 @@ private val Quantity.limits: Limits
             increase = { before, days -> maxOf(0.5, 0.05 * before) + 0.04 * days },
         )
         Quantity.HEAD -> Limits(18.0..65.0, { 1.0 }, { _, days -> 2 + 0.1 * days })
+        // Children's feet are about 7 to 27 cm (sizes EU 16 to 40), and grow some 1 to 2 mm a month.
+        Quantity.FOOT -> Limits(5.0..35.0, { 0.5 }, { _, days -> 1 + 0.01 * days })
     }
 
 /** So that 70.1 → 69.1 counts as exactly 1 less. */

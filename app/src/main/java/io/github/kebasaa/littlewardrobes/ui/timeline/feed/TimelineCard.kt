@@ -40,6 +40,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.details
 import io.github.kebasaa.littlewardrobes.ui.common.media.MediaThumbnail
 import io.github.kebasaa.littlewardrobes.ui.growth.dateAndAge
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.Quantity
+import io.github.kebasaa.littlewardrobes.ui.growth.measurements.shortValueText
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.valueText
 import io.github.kebasaa.littlewardrobes.ui.growth.sizes.RecordedSize
 import io.github.kebasaa.littlewardrobes.ui.growth.sizes.sizeText
@@ -271,9 +272,8 @@ internal fun measuredText(measurement: MeasurementEntity?, isSpoken: Boolean): S
                 stringResource(quantity.label),
                 valueText(quantity, value),
             )
-            // The unit tells height and weight apart, but not height and head circumference.
-            quantity == Quantity.HEAD -> stringResource(R.string.growth_head_short, valueText(quantity, value))
-            else -> valueText(quantity, value)
+            // The unit tells height and weight apart, but not height, head circumference and foot length.
+            else -> shortValueText(quantity, value)
         }
     }
     // Two phones together can have cleared all of them.

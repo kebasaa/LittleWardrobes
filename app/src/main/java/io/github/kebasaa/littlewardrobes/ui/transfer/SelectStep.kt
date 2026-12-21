@@ -49,7 +49,7 @@ import io.github.kebasaa.littlewardrobes.ui.inventory.components.itemName
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.labelRes
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.neutralLabel
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.neutralOnlyText
-import io.github.kebasaa.littlewardrobes.ui.inventory.components.sizeLabel
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.sizeHeading
 
 /** From the top, about as many as are in sight on a small phone. */
 private const val ROWS_IN_SIGHT = 4
@@ -155,6 +155,7 @@ private fun SelectionRowContent(
                 when (row.kind) {
                     InventoryKind.CLOTHING -> R.string.inventory_clothing
                     InventoryKind.ESSENTIAL -> R.string.inventory_essentials
+                    InventoryKind.SHOES -> R.string.shoes_kind
                 },
             ),
             style = typography.titleLarge,
@@ -164,9 +165,8 @@ private fun SelectionRowContent(
         )
         is SelectionRow.AllSizes -> SeasonsInAllSizes(row.seasons, selected, onSelect)
         is SelectionRow.Size -> {
-            val label = sizeLabel(row.node.size, state.child.sizeSystem)
             CheckRow(
-                title = stringResource(R.string.inventory_size_heading, label.primary, label.secondary),
+                title = sizeHeading(row.node.size, state.child.sizeSystem),
                 style = typography.titleMedium,
                 lineIds = row.node.lineIds,
                 selected = selected,

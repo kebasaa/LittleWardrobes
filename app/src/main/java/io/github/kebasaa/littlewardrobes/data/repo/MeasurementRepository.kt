@@ -20,7 +20,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 
-/** What the parents enter about a measurement (GRO-02). A value that was not measured is null. */
+/**
+ * What the parents enter about a measurement (GRO-02). A value that was not measured is null. The foot length is
+ * for the shoe size (INV-14) and has no growth curve.
+ */
 @Serializable
 data class MeasurementDetails(
     @Serializable(with = LocalDateSerializer::class) val date: LocalDate,
@@ -28,12 +31,13 @@ data class MeasurementDetails(
     val weightKg: Double? = null,
     val headCm: Double? = null,
     val note: String? = null,
+    val footCm: Double? = null,
 ) {
-    val hasValue: Boolean get() = heightCm != null || weightKg != null || headCm != null
+    val hasValue: Boolean get() = heightCm != null || weightKg != null || headCm != null || footCm != null
 }
 
 val MeasurementEntity.details: MeasurementDetails
-    get() = MeasurementDetails(date, heightCm, weightKg, headCm, note)
+    get() = MeasurementDetails(date, heightCm, weightKg, headCm, note, footCm)
 
 /** A measurement with the photos attached to it (GRO-03). */
 data class MeasurementEntry(val measurement: MeasurementEntity, val media: List<LinkedMedia>)
@@ -103,6 +107,7 @@ class MeasurementRepository(
                     weightKg = details.weightKg,
                     headCm = details.headCm,
                     note = details.note,
+                    footCm = details.footCm,
                 ),
             )
             attachTo(added.id, attach)
@@ -149,8 +154,10 @@ class MeasurementRepository(
     }
 
     private fun requireValid(details: MeasurementDetails) {
-        require(details.hasValue) { "A measurement needs a height, a weight or a head circumference" }
-        val values = listOfNotNull(details.heightCm, details.weightKg, details.headCm)
+        require(details.hasValue) {
+            "A measurement needs a height, a weight, a head circumference or a foot length"
+        }
+        val values = listOfNotNull(details.heightCm, details.weightKg, details.headCm, details.footCm)
         require(values.all { it > 0 && it.isFinite() }) { "Measured values must be greater than 0" }
     }
 
@@ -164,9 +171,15 @@ class MeasurementRepository(
             weightKg = merged({ it.weightKg }, weightKg),
             headCm = merged({ it.headCm }, headCm),
             note = merged({ it.note }, note),
+            footCm = merged({ it.footCm }, footCm),
         )
         if (row.details.hasValue) return row
         // Another phone has cleared the value that is left in this form: keep what the parents see here.
-        return row.copy(heightCm = after.heightCm, weightKg = after.weightKg, headCm = after.headCm)
+        return row.copy(
+            heightCm = after.heightCm,
+            weightKg = after.weightKg,
+            headCm = after.headCm,
+            footCm = after.footCm,
+        )
     }
 }

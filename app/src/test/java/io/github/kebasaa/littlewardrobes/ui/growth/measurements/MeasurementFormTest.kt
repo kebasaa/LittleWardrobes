@@ -27,6 +27,10 @@ class MeasurementFormTest {
         assertFalse(empty.canBeSaved(birth, today))
         assertFalse(empty.copy(note = "nothing measured").canBeSaved(birth, today))
         Quantity.entries.forEach { assertTrue(empty.withText(it, "43,5").canBeSaved(birth, today)) }
+        // The foot length alone too, for the shoe size (INV-14).
+        val foot = empty.withText(Quantity.FOOT, "14,8")
+        assertTrue(foot.canBeSaved(birth, today))
+        assertEquals(MeasurementDetails(today, footCm = 14.8), foot.details)
     }
 
     @Test
@@ -49,6 +53,8 @@ class MeasurementFormTest {
     fun anUntouchedFormGivesBackWhatItWasFilledWith() {
         val details = MeasurementDetails(birth, heightCm = 50.0, weightKg = 3.405, headCm = 35.5, note = "at home")
         assertEquals(details, details.toForm().details)
+        val withFoot = details.copy(footCm = 8.2)
+        assertEquals(withFoot, withFoot.toForm().details)
         assertEquals(MeasurementDetails(birth), MeasurementDetails(birth).toForm().details)
         assertNull(empty.copy(note = "  ").details.note)
     }

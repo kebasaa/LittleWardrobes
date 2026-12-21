@@ -143,6 +143,11 @@ booster seat (shell with handle / harness seat / seat with a high back and no ha
 - [x] `ill_category_feeding`: Feeding
 - [x] `ill_category_outings`: Travel and outings
 - [x] `ill_category_care`: Healthcare and hygiene
+- [x] `ill_category_shoes_first`: First shoes (two small footprints, one step ahead of the other)
+- [x] `ill_category_shoes_everyday`: Everyday shoes (one large shoe with a strap)
+- [x] `ill_category_shoes_outdoor`: Boots & outdoor shoes (one boot with raindrops)
+- [x] `ill_category_shoes_indoor`: Slippers & indoor shoes (one slipper on a mat)
+- [x] `ill_category_shoes_sport`: Sports shoes (a ball and a trainer)
 
 A category drawing is a simple motif of its own, not a copy of one of its items. It also stands in for
 the essentials items that have no drawing of their own.
@@ -289,6 +294,54 @@ the essentials items that have no drawing of their own.
 - [x] `clothing.swim_nappy` → `ill_swim_nappy`, Swim nappy: no_legs, elastic_waist, gathered_leg_openings, wave_pattern
 - [x] `clothing.sun_suit` → `ill_sun_suit`, UV sun suit: one_piece, short_sleeves, short_legs, open_feet, front_zip, tight_fit
 - [x] `clothing.rash_vest` → `ill_rash_vest`, Rash vest (UV top): long_sleeves, tight_fit, stand_collar, wave_pattern
+
+## Shoes
+
+Shoes are drawn as a pair from the side, toes to the right, like the booties (WP-11.5). Their features:
+
+| Feature | Draw it as |
+|---|---|
+| `low_cut` / `ankle_high` / `high_shaft` | The opening below the ankle / a collar at the ankle / a shaft halfway up the shin. |
+| `hook_and_loop_strap`, `laces`, `elastic_strap` | A band across the instep / crossed laces / a thin curved band. |
+| `soft_sole`, `flexible_sole`, `thin_sole`, `thick_sole` | No separate sole, stitches only / a sole with flex grooves / a thin line / a tall sole. |
+| `tread_sole`, `grip_sole`, `studs`, `non_marking_sole` | A zigzag under the sole / dots and a dark sole / studs under it / a light gum sole. |
+| `open_toes`, `straps` | Only a footbed and straps, nothing over the toes. |
+| `warm_lining` | A fluffy cream edge at the top of the shaft. |
+| `rubber`, `pull_tab` | A glossy plain fill with one highlight / a loop at the back of the shaft. |
+| `felt`, `soft_upper`, `closed_heel` | A soft rounded shape with stitches, closed at the back. |
+| `mesh`, `slip_on` | Small dots on the upper / no fastening, a pull cord at the back. |
+
+Pairs that must look different:
+
+| One | Other | What tells them apart |
+|---|---|---|
+| Pram shoes (`pram_shoes`) | First walking shoes (`first_walkers`) | soft, no sole, gathered ankle / ankle-high with a sole and a strap |
+| Everyday shoes (`everyday_shoes`) | Indoor shoes (`indoor_shoes`) | tan, normal sole / light blue, thin sole |
+| Everyday shoes (`everyday_shoes`) | Gym shoes (`gym_shoes`) | one strap, tan / two straps, white with a gum sole |
+| Trainers (`trainers`) | Football boots (`football_boots`) | light, side stripe / dark, studs |
+| Ankle boots (`ankle_boots`) | Hiking boots (`hiking_boots`) | blue, padded collar / green, toe cap and tread |
+| Winter boots (`winter_boots`) | Wellies (`wellies`) | fluffy lining, thick sole, strap / glossy, pull tab |
+| Slippers (`slippers`) | Ballet shoes (`ballet_shoes`) | puffy, closed heel / very low, elastic |
+
+- [x] `shoes.pram_shoes` → `ill_shoe_pram`, Pram shoes (soft soles): pair, soft_sole, elastic_ankle
+- [x] `shoes.first_walkers` → `ill_shoe_first_walkers`, First walking shoes: pair, ankle_high, flexible_sole, hook_and_loop_strap
+- [x] `shoes.everyday_shoes` → `ill_shoe_everyday`, Everyday shoes: pair, low_cut, hook_and_loop_strap, leather
+- [x] `shoes.trainers` → `ill_shoe_trainers`, Trainers: pair, low_cut, laces, side_stripe
+- [x] `shoes.sandals` → `ill_shoe_sandals`, Sandals: pair, open_toes, straps, hook_and_loop_strap
+- [x] `shoes.ankle_boots` → `ill_shoe_ankle_boots`, Ankle boots (spring and autumn): pair, ankle_high, laces, padded_collar
+- [x] `shoes.winter_boots` → `ill_shoe_winter_boots`, Winter boots: pair, high_shaft, warm_lining, thick_sole, hook_and_loop_strap
+- [x] `shoes.wellies` → `ill_shoe_wellies`, Wellies: pair, high_shaft, rubber, pull_tab
+- [x] `shoes.hiking_boots` → `ill_shoe_hiking`, Hiking boots: pair, ankle_high, laces, tread_sole, toe_cap
+- [x] `shoes.slippers` → `ill_shoe_slippers`, Slippers: pair, soft_upper, closed_heel, felt
+- [x] `shoes.indoor_shoes` → `ill_shoe_indoor`, Indoor shoes (nursery or school): pair, low_cut, hook_and_loop_strap, thin_sole, light_fabric
+- [x] `shoes.gym_shoes` → `ill_shoe_gym`, Gym shoes: pair, low_cut, hook_and_loop_strap, non_marking_sole
+- [x] `shoes.football_boots` → `ill_shoe_football`, Football boots: pair, low_cut, laces, studs
+- [x] `shoes.water_shoes` → `ill_shoe_water`, Water shoes: pair, slip_on, mesh, grip_sole
+- [x] `shoes.ballet_shoes` → `ill_shoe_ballet`, Ballet or gymnastics shoes: pair, slip_on, soft_upper, elastic_strap
+
+The drawings are made from shared shapes (low, ankle-high and high upper; normal, thick and thin sole) by a
+script, and were checked against the features by reading their paths, not on a screen: they still need a
+look at 40 dp.
 
 ## Essentials items
 

@@ -1,8 +1,10 @@
 package io.github.kebasaa.littlewardrobes.reference.inventory
 
 import android.content.res.AssetManager
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
 import io.github.kebasaa.littlewardrobes.reference.sizes.CsvRow
 import io.github.kebasaa.littlewardrobes.reference.sizes.CsvTable
+import io.github.kebasaa.littlewardrobes.reference.sizes.SizeScale
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 
 /**
@@ -21,7 +23,7 @@ object InventoryCatalogueLoader {
     )
     private val SUGGESTED_COLUMNS = listOf("key", "size_from", "size_to", "season", "count")
 
-    private val KEY = Regex("(clothing|essential)\\.[a-z0-9_]+")
+    private val KEY = Regex("(clothing|essential|shoes)\\.[a-z0-9_]+")
     private val ILLUSTRATION = Regex("ill_[a-z0-9_]+")
     private val FEATURE = Regex("[a-z0-9_]+")
 
@@ -38,22 +40,24 @@ object InventoryCatalogueLoader {
     private val ALWAYS_VISIBLE_SEASONS = setOf(Season.YEAR_ROUND, Season.SUMMER, Season.WINTER)
 
     /** Reads files, so call it off the main thread. */
-    fun load(assets: AssetManager, slots: SizeSlots): InventoryCatalogue {
+    fun load(assets: AssetManager, slots: SizeSlots, shoes: ShoeSizes = ShoeSizes.load(assets)): InventoryCatalogue {
         fun read(file: String): String =
             assets.open("reference/$file").bufferedReader().use { it.readText() }
-        return parse(read(CATEGORIES), read(CATALOGUE), read(SUGGESTED), slots)
+        return parse(read(CATEGORIES), read(CATALOGUE), read(SUGGESTED), slots, shoes)
     }
 
+    /** @param shoes the shoe sizes; without them, a catalogue with shoes is refused. */
     fun parse(
         categoriesCsv: String,
         catalogueCsv: String,
         suggestedCsv: String,
         slots: SizeSlots,
+        shoes: ShoeSizes = ShoeSizes.NONE,
     ): InventoryCatalogue {
         val categories = parseCategories(categoriesCsv)
-        val items = parseItems(catalogueCsv, categories, slots)
-        val suggested = parseSuggested(suggestedCsv, items, slots)
-        return InventoryCatalogue(categories, items, suggested, slots)
+        val items = parseItems(catalogueCsv, categories, slots, shoes)
+        val suggested = parseSuggested(suggestedCsv, items, slots, shoes)
+        return InventoryCatalogue(categories, items, suggested, slots, shoes)
     }
 
     private fun parseCategories(csv: String): List<CatalogueCategory> {
@@ -82,6 +86,7 @@ object InventoryCatalogueLoader {
         csv: String,
         categories: List<CatalogueCategory>,
         slots: SizeSlots,
+        shoes: ShoeSizes,
     ): List<CatalogueItem> {
         val categoriesByKey = categories.associateBy { it.key }
         val keys = mutableSetOf<String>()
@@ -115,27 +120,44 @@ object InventoryCatalogueLoader {
             when (item.kind) {
                 InventoryKind.CLOTHING -> checkClothing(row, item, ownIllustration, slots)
                 InventoryKind.ESSENTIAL -> checkEssential(row, item)
+                InventoryKind.SHOES -> checkShoes(row, item, ownIllustration, shoes)
             }
             item
         }.sortedWith(compareBy({ it.category.sortOrder }, { it.sortOrder }))
     }
 
     private fun checkClothing(row: CsvRow, item: CatalogueItem, ownIllustration: String?, slots: SizeSlots) {
-        if (ownIllustration == null) row.fail("a clothing item needs an illustration")
-        if (item.sizeFrom == null || item.sizeTo == null) row.fail("a clothing item needs size_from and size_to")
-        checkSizes(row, item.sizeFrom, item.sizeTo, slots)
-        if (item.ageFromMonths != null || item.ageToMonths != null) {
-            row.fail("a clothing item has sizes, not ages")
-        }
-        if (item.seasons.none { it in ALWAYS_VISIBLE_SEASONS }) {
-            row.fail("seasons needs YEAR_ROUND, SUMMER or WINTER")
-        }
-        if (item.features.isEmpty()) row.fail("a clothing item needs features")
-        item.features.firstOrNull { !FEATURE.matches(it) }?.let { row.fail("not a feature name: $it") }
+        checkSized(row, item, ownIllustration, slots, "a clothing item")
         EXCLUSIVE_FEATURES.forEach { group ->
             val both = item.features.intersect(group)
             if (both.size > 1) row.fail("these features exclude each other: $both")
         }
+    }
+
+    /** Like clothing, with shoe sizes and without the groups of features that only garments have (INV-12). */
+    private fun checkShoes(row: CsvRow, item: CatalogueItem, ownIllustration: String?, shoes: ShoeSizes) {
+        checkSized(row, item, ownIllustration, shoes, "a pair of shoes")
+    }
+
+    /** What clothing and shoes have in common: a drawing, sizes of their [scale], seasons and features. */
+    private fun checkSized(
+        row: CsvRow,
+        item: CatalogueItem,
+        ownIllustration: String?,
+        scale: SizeScale,
+        what: String,
+    ) {
+        if (ownIllustration == null) row.fail("$what needs an illustration")
+        if (item.sizeFrom == null || item.sizeTo == null) row.fail("$what needs size_from and size_to")
+        checkSizes(row, item.sizeFrom, item.sizeTo, scale)
+        if (item.ageFromMonths != null || item.ageToMonths != null) {
+            row.fail("$what has sizes, not ages")
+        }
+        if (item.seasons.none { it in ALWAYS_VISIBLE_SEASONS }) {
+            row.fail("seasons needs YEAR_ROUND, SUMMER or WINTER")
+        }
+        if (item.features.isEmpty()) row.fail("$what needs features")
+        item.features.firstOrNull { !FEATURE.matches(it) }?.let { row.fail("not a feature name: $it") }
     }
 
     private fun checkEssential(row: CsvRow, item: CatalogueItem) {
@@ -151,6 +173,7 @@ object InventoryCatalogueLoader {
         csv: String,
         items: List<CatalogueItem>,
         slots: SizeSlots,
+        shoes: ShoeSizes,
     ): List<SuggestedCount> {
         val itemsByKey = items.associateBy { it.key }
         val covered = mutableSetOf<Triple<String, String?, Season?>>()
@@ -165,7 +188,8 @@ object InventoryCatalogueLoader {
                 count = row.int("count"),
             )
             if (suggestion.count == 0) row.fail("a suggested count must be at least 1")
-            sizesCovered(row, item, suggestion, slots).forEach { sizeKey ->
+            val scale: SizeScale = if (item.kind == InventoryKind.SHOES) shoes else slots
+            sizesCovered(row, item, suggestion, scale).forEach { sizeKey ->
                 if (!covered.add(Triple(itemKey, sizeKey, suggestion.season))) {
                     row.fail("$itemKey already has a count for size $sizeKey and season ${suggestion.season}")
                 }
@@ -179,7 +203,7 @@ object InventoryCatalogueLoader {
         row: CsvRow,
         item: CatalogueItem,
         suggestion: SuggestedCount,
-        slots: SizeSlots,
+        scale: SizeScale,
     ): List<String?> {
         val from = suggestion.sizeFrom
         val to = suggestion.sizeTo
@@ -190,23 +214,24 @@ object InventoryCatalogueLoader {
             return listOf(null)
         }
         if (from == null || to == null || suggestion.season == null) {
-            row.fail("clothing needs size_from, size_to and season")
+            val what = if (item.kind == InventoryKind.SHOES) "shoes need" else "clothing needs"
+            row.fail("$what size_from, size_to and season")
         }
-        checkSizes(row, from, to, slots)
-        val sizes = slots.indexOf(from)..slots.indexOf(to)
-        // checkClothing made sure that a clothing item has both.
-        val itemFrom = slots.indexOf(requireNotNull(item.sizeFrom))
-        val itemTo = slots.indexOf(requireNotNull(item.sizeTo))
+        checkSizes(row, from, to, scale)
+        val sizes = scale.indexOf(from)..scale.indexOf(to)
+        // checkSized made sure that clothing and shoes have both.
+        val itemFrom = scale.indexOf(requireNotNull(item.sizeFrom))
+        val itemTo = scale.indexOf(requireNotNull(item.sizeTo))
         if (sizes.first < itemFrom || sizes.last > itemTo) {
             row.fail("the sizes $from to $to go beyond those of ${item.key}")
         }
-        return sizes.map { slots.all[it].key }
+        return sizes.map { scale.all[it].key }
     }
 
-    private fun checkSizes(row: CsvRow, from: String, to: String, slots: SizeSlots) {
-        if (from !in slots) row.fail("unknown size $from")
-        if (to !in slots) row.fail("unknown size $to")
-        if (slots.indexOf(from) > slots.indexOf(to)) row.fail("the sizes are not in order: $from to $to")
+    private fun checkSizes(row: CsvRow, from: String, to: String, scale: SizeScale) {
+        if (from !in scale) row.fail("unknown size $from")
+        if (to !in scale) row.fail("unknown size $to")
+        if (scale.indexOf(from) > scale.indexOf(to)) row.fail("the sizes are not in order: $from to $to")
     }
 
     private fun checkKey(row: CsvRow, key: String, kind: InventoryKind) {

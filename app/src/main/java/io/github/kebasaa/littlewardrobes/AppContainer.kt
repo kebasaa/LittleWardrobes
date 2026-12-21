@@ -29,6 +29,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.PhotoReminderRepository
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfilePictureRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
+import io.github.kebasaa.littlewardrobes.data.repo.ShoeSizeRepository
 import io.github.kebasaa.littlewardrobes.data.repo.SizeReminderRepository
 import io.github.kebasaa.littlewardrobes.data.repo.SizeReminderStore
 import io.github.kebasaa.littlewardrobes.data.repo.SizeRepository
@@ -60,6 +61,7 @@ import io.github.kebasaa.littlewardrobes.reference.growth.GrowthReferenceLoader
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogue
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogueLoader
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneCatalogue
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneCatalogueLoader
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.common.media.createMediaImageLoader
@@ -116,9 +118,14 @@ class AppContainer(context: Context) {
     /** All clothing sizes; `await()` them. */
     val sizeSlots: Deferred<SizeSlots> by lazy { referenceScope.async { SizeSlots.load(appContext.assets) } }
 
+    /** All children's shoe sizes; `await()` them. */
+    val shoeSizes: Deferred<ShoeSizes> by lazy { referenceScope.async { ShoeSizes.load(appContext.assets) } }
+
     /** The built-in categories and items; `await()` them. */
     val inventoryCatalogue: Deferred<InventoryCatalogue> by lazy {
-        referenceScope.async { InventoryCatalogueLoader.load(appContext.assets, sizeSlots.await()) }
+        referenceScope.async {
+            InventoryCatalogueLoader.load(appContext.assets, sizeSlots.await(), shoeSizes.await())
+        }
     }
 
     /** The WHO growth curves and the calculations with them; `await()` them. */
@@ -160,6 +167,9 @@ class AppContainer(context: Context) {
     val sizeStatus: SizeRepository by lazy {
         SizeRepository(database, tables, writer, sizeSlots, growthReference, OutgrownAnswerStore.create(appContext))
     }
+
+    /** The shoe size each child wears now: from the foot length, or set by the parents (INV-14). */
+    val shoeSizeStatus: ShoeSizeRepository by lazy { ShoeSizeRepository(database, tables, writer, shoeSizes) }
 
     /** "Next clothing size", only on this phone; shown by `SizeReminderWorker`. */
     val sizeReminders: SizeReminderRepository by lazy {

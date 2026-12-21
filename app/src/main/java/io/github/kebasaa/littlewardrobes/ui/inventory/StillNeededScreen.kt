@@ -44,7 +44,9 @@ import io.github.kebasaa.littlewardrobes.data.repo.InventoryRepository
 import io.github.kebasaa.littlewardrobes.data.repo.missingCount
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
-import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlot
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
+import io.github.kebasaa.littlewardrobes.reference.sizes.InventorySize
+import io.github.kebasaa.littlewardrobes.reference.sizes.SizeScale
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.children.childLabel
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
@@ -54,7 +56,7 @@ import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryLineHandler
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.inventoryLines
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.labelRes
-import io.github.kebasaa.littlewardrobes.ui.inventory.components.sizeLabel
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.sizeHeading
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.CustomiseHost
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.SharingStarted
@@ -65,8 +67,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 
-/** The clothing still needed in one size and season. */
-data class StillNeededGroup(val size: SizeSlot, val season: Season, val lines: List<InventoryLineDetails>) {
+/** The clothing or shoes still needed in one size and season. */
+data class StillNeededGroup(val size: InventorySize, val season: Season, val lines: List<InventoryLineDetails>) {
     val missingCount: Int get() = lines.sumOf { it.line.missingCount }
 }
 
@@ -76,13 +78,14 @@ data class StillNeededState(
     val childNumber: Int?,
     val clothing: List<StillNeededGroup>,
     val essentials: List<InventoryLineDetails>,
+    val shoes: List<StillNeededGroup> = emptyList(),
 ) {
-    val isEmpty: Boolean get() = clothing.isEmpty() && essentials.isEmpty()
+    val isEmpty: Boolean get() = clothing.isEmpty() && essentials.isEmpty() && shoes.isEmpty()
 }
 
-/** The lines with one of [ids], by size and season, smallest size first. */
+/** The lines with one of [ids], by size of [slots] and season, smallest size first. */
 internal fun stillNeededGroups(
-    slots: SizeSlots,
+    slots: SizeScale,
     lines: List<InventoryLineDetails>,
     ids: Set<String>,
 ): List<StillNeededGroup> = lines
@@ -97,14 +100,17 @@ internal fun stillNeededGroups(
     .sortedWith(compareBy<StillNeededGroup>({ slots.indexOf(it.size.key) }, { it.season }))
 
 /**
- * How many pieces this screen lists when it opens, for the button that leads to it. [clothing] and
- * [essentials] are the lines with fewer than wanted.
+ * How many pieces this screen lists when it opens, for the button that leads to it. [clothing], [essentials] and
+ * [shoes] are the lines with fewer than wanted.
  */
 internal fun stillNeededCount(
     slots: SizeSlots,
     clothing: List<InventoryLineDetails>,
     essentials: List<InventoryLineDetails>,
+    shoeSizes: ShoeSizes = ShoeSizes.NONE,
+    shoes: List<InventoryLineDetails> = emptyList(),
 ): Int = stillNeededGroups(slots, clothing, ids = clothing.map { it.line.id }.toSet()).sumOf { it.missingCount } +
+    stillNeededGroups(shoeSizes, shoes, ids = shoes.map { it.line.id }.toSet()).sumOf { it.missingCount } +
     essentials.sumOf { it.line.missingCount }
 
 class StillNeededViewModel(
@@ -112,6 +118,7 @@ class StillNeededViewModel(
     private val inventory: InventoryRepository,
     children: ChildRepository,
     slots: Deferred<SizeSlots>,
+    shoeSizes: Deferred<ShoeSizes>,
 ) : ViewModel() {
 
     /**
@@ -122,20 +129,25 @@ class StillNeededViewModel(
     val state: StateFlow<StillNeededState?> = combine(
         children.child(childId).filterNotNull(),
         children.numbers,
-        inventory.lines(childId, InventoryKind.CLOTHING),
+        combine(
+            inventory.lines(childId, InventoryKind.CLOTHING),
+            inventory.lines(childId, InventoryKind.SHOES),
+        ) { clothing, shoes -> clothing to shoes },
         inventory.lines(childId, InventoryKind.ESSENTIAL),
         combine(
             inventory.stillNeeded(childId, InventoryKind.CLOTHING),
+            inventory.stillNeeded(childId, InventoryKind.SHOES),
             inventory.stillNeeded(childId, InventoryKind.ESSENTIAL),
-        ) { clothing, essentials -> clothing + essentials }
+        ) { clothing, shoes, essentials -> clothing + shoes + essentials }
             .runningFold(emptySet<String>()) { shown, needed -> shown + needed.map { it.line.id } }
             .drop(1), // The empty start, before the database has answered.
-    ) { child, numbers, clothing, essentials, shown ->
+    ) { child, numbers, (clothing, shoes), essentials, shown ->
         StillNeededState(
             child = child,
             childNumber = numbers[child.id],
             clothing = stillNeededGroups(slots.await(), clothing, shown),
             essentials = essentials.filter { it.line.id in shown },
+            shoes = stillNeededGroups(shoeSizes.await(), shoes, shown),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = null)
 
@@ -147,15 +159,21 @@ class StillNeededViewModel(
         fun factory(childId: String): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as LittleWardrobesApp).container
-                StillNeededViewModel(childId, container.inventory, container.children, container.sizeSlots)
+                StillNeededViewModel(
+                    childId = childId,
+                    inventory = container.inventory,
+                    children = container.children,
+                    slots = container.sizeSlots,
+                    shoeSizes = container.shoeSizes,
+                )
             }
         }
     }
 }
 
 /**
- * Everything the parents still have to get for a child (INV-06): the clothing by size and season,
- * then the essentials.
+ * Everything the parents still have to get for a child (INV-06): the clothing by size and season, the shoes
+ * by shoe size and season, then the essentials.
  */
 @Composable
 fun StillNeededScreen(
@@ -200,11 +218,10 @@ fun StillNeededScreen(
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
-                current.clothing.forEach { group ->
+                (current.clothing + current.shoes).forEach { group ->
                     item(key = "${group.size.key}-${group.season}", contentType = "group") {
-                        val label = sizeLabel(group.size, current.child.sizeSystem)
                         GroupHeader(
-                            title = stringResource(R.string.inventory_size_heading, label.primary, label.secondary),
+                            title = sizeHeading(group.size, current.child.sizeSystem),
                             detail = stringResource(group.season.labelRes),
                         )
                     }

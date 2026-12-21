@@ -69,6 +69,28 @@ class MeasurementRepositoryTest {
         assertEquals(0, measurements.measurements("ben").first().size)
     }
 
+    /** For the shoe size (INV-14). */
+    @Test
+    fun aFootLengthAloneIsEnough() = runTest {
+        val foot = MeasurementDetails(day, footCm = 14.8)
+        val created = measurements.create("anna", foot)
+        assertEquals(foot, created.details)
+
+        // A height added later keeps the foot length.
+        measurements.update(created.id, foot, foot.copy(heightCm = 92.0))
+        assertEquals(MeasurementDetails(day, heightCm = 92.0, footCm = 14.8), only().measurement.details)
+        // Taking away everything but the foot length is fine; taking away the foot length too is not.
+        measurements.update(created.id, foot.copy(heightCm = 92.0), foot)
+        assertEquals(foot, only().measurement.details)
+        try {
+            measurements.update(created.id, foot, MeasurementDetails(day))
+            fail("Accepted")
+        } catch (_: IllegalArgumentException) {
+            // As it should be.
+        }
+        assertEquals(foot, only().measurement.details)
+    }
+
     @Test
     fun withoutAnyValueItIsRefused() = runTest {
         val created = measurements.create("anna", details)

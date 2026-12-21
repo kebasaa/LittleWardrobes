@@ -159,7 +159,7 @@ class ExporterTest {
         )
         writer.add(
             tables.measurements,
-            MeasurementEntity("measurement-$childId", childId, day, heightCm = 60.1, note = text),
+            MeasurementEntity("measurement-$childId", childId, day, heightCm = 60.1, note = text, footCm = 11.4),
         )
         writer.add(
             tables.measurements,
@@ -412,6 +412,9 @@ class ExporterTest {
         assertEquals(NAME, row["name"])
         assertNull(row["pregnancyId"])
         assertEquals("60.1", export.csvRow(Tables.MEASUREMENT, "measurement-$ANNA")["heightCm"])
+        // The foot length, for the shoe size (INV-14), is a column of its own.
+        assertEquals("11.4", export.csvRow(Tables.MEASUREMENT, "measurement-$ANNA")["footCm"])
+        assertNull(export.csvRow(Tables.MEASUREMENT, "measurement-$ANNA")["weightKg"])
     }
 
     /** So that the table can be read without the app. */

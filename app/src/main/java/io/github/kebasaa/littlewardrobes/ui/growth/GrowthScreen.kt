@@ -63,6 +63,7 @@ import io.github.kebasaa.littlewardrobes.ui.growth.measurements.MeasurementRow
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.birthDetails
 import io.github.kebasaa.littlewardrobes.ui.growth.sizes.RecordedSize
 import io.github.kebasaa.littlewardrobes.ui.growth.sizes.sizeText
+import io.github.kebasaa.littlewardrobes.ui.inventory.shoes.CurrentShoeSize
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -133,7 +134,7 @@ class GrowthViewModel(
 }
 
 /**
- * The Growth tab: the growth curves, the clothing size the child wears now and all measurements,
+ * The Growth tab: the growth curves, the clothing and shoe sizes the child wears now and all measurements,
  * down to the birth.
  *
  * @param onOpen shows the screen of a route.
@@ -196,6 +197,7 @@ private fun GrowthHistory(
                 onNewSize = { onOpen(SizeFormRoute(child.id)) },
             )
         }
+        item(key = "shoe-size") { CurrentShoeSize(child.id, onOpen) }
         if (state.isEmpty) {
             item(key = "empty") {
                 EmptyHistory(

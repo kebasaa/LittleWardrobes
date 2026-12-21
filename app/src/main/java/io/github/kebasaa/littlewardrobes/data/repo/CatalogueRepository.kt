@@ -14,15 +14,23 @@ import io.github.kebasaa.littlewardrobes.reference.inventory.CatalogueCategory
 import io.github.kebasaa.littlewardrobes.reference.inventory.CatalogueItem
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/** Where a line is in the inventory: a size and a season for clothing, neither for essentials. */
+/**
+ * Where a line is in the inventory: a size and a season for clothing and shoes, neither for essentials. A shoe size
+ * (`shoe_eu24`) tells shoes from clothing (`eu68`).
+ */
 data class InventoryPlace(val sizeKey: String? = null, val season: Season? = null) {
     val kind: InventoryKind
-        get() = if (sizeKey == null) InventoryKind.ESSENTIAL else InventoryKind.CLOTHING
+        get() = when {
+            sizeKey == null -> InventoryKind.ESSENTIAL
+            ShoeSizes.isShoeSize(sizeKey) -> InventoryKind.SHOES
+            else -> InventoryKind.CLOTHING
+        }
 }
 
 val InventoryLineEntity.place: InventoryPlace get() = InventoryPlace(sizeKey, season)
@@ -65,7 +73,7 @@ class CatalogueRepository(
     fun categories(childId: String, kind: InventoryKind): Flow<List<InventoryCategoryEntity>> =
         categoryDao.observeByChild(childId, kind)
 
-    /** The items a child has rows for, of both kinds, also those without lines. */
+    /** The items a child has rows for, of all kinds, also those without lines. */
     fun items(childId: String): Flow<List<InventoryItemEntity>> = itemDao.observeByChild(childId)
 
     /** The IDs of the items that have a line in [place]. */

@@ -4,7 +4,9 @@ import io.github.kebasaa.littlewardrobes.data.db.InventoryLineDetails
 import io.github.kebasaa.littlewardrobes.domain.transfer.LineFilter
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
-import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlot
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
+import io.github.kebasaa.littlewardrobes.reference.sizes.InventorySize
+import io.github.kebasaa.littlewardrobes.reference.sizes.SizeScale
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 
 /** Something that one tap selects or clears: the lines with these IDs. */
@@ -22,42 +24,57 @@ internal data class SeasonNode(val season: Season, val categories: List<Category
     override val lineIds: List<String> get() = categories.flatMap { it.lineIds }
 }
 
-internal data class SizeNode(val size: SizeSlot, val seasons: List<SeasonNode>) : Selectable {
+/** A clothing size, or a shoe size. */
+internal data class SizeNode(val size: InventorySize, val seasons: List<SeasonNode>) : Selectable {
     override val lineIds: List<String> get() = seasons.flatMap { it.lineIds }
 }
 
 /**
- * A child's whole inventory, as it can be selected (XFER-01): clothing by size, season and category,
- * essentials by category. Sizes and seasons are there only if they hold something, so also a spring or
- * autumn that the child's wardrobe would not offer otherwise (SEA-02).
+ * A child's whole inventory, as it can be selected (XFER-01): clothing by size, season and category, shoes by
+ * shoe size, season and category (INV-12), essentials by category. Sizes and seasons are there only if they hold
+ * something, so also a spring or autumn that the child's wardrobe would not offer otherwise (SEA-02).
  */
-internal data class SelectionTree(val sizes: List<SizeNode>, val essentials: List<CategoryNode>) : Selectable {
+internal data class SelectionTree(
+    val sizes: List<SizeNode>,
+    val essentials: List<CategoryNode>,
+    val shoes: List<SizeNode> = emptyList(),
+) : Selectable {
     val lines: List<InventoryLineDetails>
-        get() = (sizes.flatMap { it.seasons }.flatMap { it.categories } + essentials).flatMap { it.lines }
+        get() = ((sizes + shoes).flatMap { it.seasons }.flatMap { it.categories } + essentials).flatMap { it.lines }
 
     override val lineIds: List<String> get() = lines.map { it.line.id }
 
     val clothingIds: List<String> get() = sizes.flatMap { it.lineIds }
+    val shoeIds: List<String> get() = shoes.flatMap { it.lineIds }
     val essentialIds: List<String> get() = essentials.flatMap { it.lineIds }
 
-    /** The lines of each season in all sizes together. */
+    /** The lines of each season in all clothing sizes together. */
     val seasonIds: Map<Season, List<String>>
         get() = sizes.flatMap { it.seasons }.groupBy { it.season }.toSortedMap()
             .mapValues { (_, nodes) -> nodes.flatMap { it.lineIds } }
 }
 
-/** [clothing] and [essentials] are in display order. Sizes that only a newer app version knows are left out. */
+/**
+ * [clothing], [essentials] and [shoes] are in display order. Sizes that only a newer app version knows are left
+ * out.
+ */
 internal fun selectionTree(
     slots: SizeSlots,
     clothing: List<InventoryLineDetails>,
     essentials: List<InventoryLineDetails>,
+    shoeSizes: ShoeSizes = ShoeSizes.NONE,
+    shoes: List<InventoryLineDetails> = emptyList(),
 ): SelectionTree = SelectionTree(
-    sizes = clothing.groupBy { it.line.sizeKey }
-        .mapNotNull { (sizeKey, inSize) -> sizeKey?.let { slots[it] }?.let { SizeNode(it, seasonNodes(inSize)) } }
-        .filter { it.seasons.isNotEmpty() }
-        .sortedBy { slots.indexOf(it.size.key) },
+    sizes = sizeNodes(slots, clothing),
     essentials = categoryNodes(essentials),
+    shoes = sizeNodes(shoeSizes, shoes),
 )
+
+private fun sizeNodes(scale: SizeScale, lines: List<InventoryLineDetails>): List<SizeNode> =
+    lines.groupBy { it.line.sizeKey }
+        .mapNotNull { (sizeKey, inSize) -> sizeKey?.let { scale[it] }?.let { SizeNode(it, seasonNodes(inSize)) } }
+        .filter { it.seasons.isNotEmpty() }
+        .sortedBy { scale.indexOf(it.size.key) }
 
 private fun seasonNodes(lines: List<InventoryLineDetails>): List<SeasonNode> = lines.groupBy { it.line.season }
     .mapNotNull { (season, inSeason) -> season?.let { SeasonNode(it, categoryNodes(inSeason)) } }
@@ -105,6 +122,19 @@ internal fun SelectionTree.rows(open: Set<String>): List<SelectionRow> = buildLi
         add(SelectionRow.Kind(InventoryKind.CLOTHING, clothingIds))
         if (sizes.size > 1) add(SelectionRow.AllSizes(seasonIds))
     }
+    addSizes(sizes, open)
+    if (shoes.isNotEmpty()) add(SelectionRow.Kind(InventoryKind.SHOES, shoeIds))
+    addSizes(shoes, open)
+    if (essentials.isNotEmpty()) add(SelectionRow.Kind(InventoryKind.ESSENTIAL, essentialIds))
+    for (category in essentials) {
+        val key = essentialsRowKey(category.categoryId)
+        add(SelectionRow.Category(key, category, isOpen = key in open))
+        if (key in open) category.lines.forEach { add(SelectionRow.Line(it)) }
+    }
+}
+
+/** The rows of [sizes], of clothing or of shoes, while those with these keys are [open]. */
+private fun MutableList<SelectionRow>.addSizes(sizes: List<SizeNode>, open: Set<String>) {
     for (size in sizes) {
         val isOpen = sizeRowKey(size.size.key) in open
         add(SelectionRow.Size(size, isOpen))
@@ -117,12 +147,6 @@ internal fun SelectionTree.rows(open: Set<String>): List<SelectionRow> = buildLi
                 category.lines.forEach { add(SelectionRow.Line(it)) }
             }
         }
-    }
-    if (essentials.isNotEmpty()) add(SelectionRow.Kind(InventoryKind.ESSENTIAL, essentialIds))
-    for (category in essentials) {
-        val key = essentialsRowKey(category.categoryId)
-        add(SelectionRow.Category(key, category, isOpen = key in open))
-        if (key in open) category.lines.forEach { add(SelectionRow.Line(it)) }
     }
 }
 
@@ -138,6 +162,7 @@ internal fun SelectionTree.openAtStart(
 ): Set<String> {
     fun hasSelected(node: Selectable) = node.lineIds.any { it in selected }
     val isPartOfSize = filter.season != null || filter.categoryId != null || filter.lineId != null
-    return sizes.filter { (isPartOfSize || neutralOnly) && hasSelected(it) }.map { sizeRowKey(it.size.key) }.toSet() +
+    return (sizes + shoes).filter { (isPartOfSize || neutralOnly) && hasSelected(it) }
+        .map { sizeRowKey(it.size.key) }.toSet() +
         essentials.filter { filter.lineId != null && hasSelected(it) }.map { essentialsRowKey(it.categoryId) }
 }

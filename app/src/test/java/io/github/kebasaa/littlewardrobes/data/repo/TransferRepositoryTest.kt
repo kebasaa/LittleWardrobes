@@ -407,4 +407,24 @@ class TransferRepositoryTest {
         assertNotNull(transfers.transfer("twin2", BEN, twins, TransferMode.MOVE))
         assertEquals(listOf(Triple(2, 3, null)), counts(BEN))
     }
+
+    /** INV-12: shoes go along like clothing, by their shoe size and season. */
+    @Test
+    fun shoesAreCopiedToASibling() = runTest {
+        val wellies = checkNotNull(builtIn.item("shoes.wellies"))
+        val boots = add(ANNA, wellies, 1, 2, place = InventoryPlace("shoe_eu24", Season.WINTER), note = "Red")
+        add(ANNA, tShirt, 3, 5)
+
+        assertEquals(1, copy(boots).plan.lines.size)
+
+        val bens = inventory.lines(BEN, InventoryKind.SHOES).first().single()
+        assertEquals("shoe_eu24" to Season.WINTER, bens.line.sizeKey to bens.line.season)
+        assertEquals(Triple(1, 2, "Red"), Triple(bens.line.haveCount, bens.line.wantCount, bens.line.note))
+        assertEquals(InventoryKind.SHOES, bens.categoryKind)
+        assertEquals(wellies.category.key, bens.categoryBuiltInKey)
+        assertTrue(clothing(BEN).isEmpty())
+        // A copy: Anna keeps hers.
+        assertEquals(1, inventory.lines(ANNA, InventoryKind.SHOES).first().size)
+        assertTrue(history().single().scope.contains("shoe_eu24"))
+    }
 }

@@ -26,6 +26,8 @@ import io.github.kebasaa.littlewardrobes.domain.transfer.TransferPlan
 import io.github.kebasaa.littlewardrobes.domain.transfer.planTransfer
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
+import io.github.kebasaa.littlewardrobes.reference.sizes.InventorySize
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.inventory.TransferRoute
@@ -63,7 +65,11 @@ internal data class TransferState(
     val neutralOnly: Boolean,
     /** Set in [TransferStep.PREVIEW]. */
     val preview: TransferPreview? = null,
-)
+    val shoeSizes: ShoeSizes = ShoeSizes.NONE,
+) {
+    /** A clothing size or a shoe size; null for a key that only a newer version knows. */
+    fun sizeOf(key: String): InventorySize? = slots[key] ?: shoeSizes[key]
+}
 
 /** @param source the lines of the selection by their ID, for their names and pictures. */
 internal data class TransferPreview(
@@ -90,6 +96,7 @@ internal class TransferViewModel(
     inventory: InventoryRepository,
     children: ChildRepository,
     slots: Deferred<SizeSlots>,
+    shoeSizes: Deferred<ShoeSizes>,
 ) : ViewModel() {
 
     /** What the button that opened the screen stands for. */
@@ -100,6 +107,7 @@ internal class TransferViewModel(
         val child: ChildEntity,
         val childNumber: Int?,
         val slots: SizeSlots,
+        val shoeSizes: ShoeSizes,
         val tree: SelectionTree,
         val receivers: List<ChildProfile>,
     )
@@ -116,12 +124,23 @@ internal class TransferViewModel(
     private val source: Flow<Source> = combine(
         children.child(route.fromChildId).filterNotNull(),
         children.numbers,
-        inventory.lines(route.fromChildId, InventoryKind.CLOTHING),
-        inventory.lines(route.fromChildId, InventoryKind.ESSENTIAL),
+        combine(
+            inventory.lines(route.fromChildId, InventoryKind.CLOTHING),
+            inventory.lines(route.fromChildId, InventoryKind.ESSENTIAL),
+            inventory.lines(route.fromChildId, InventoryKind.SHOES),
+        ) { clothing, essentials, shoes -> Triple(clothing, essentials, shoes) },
         transfers.receivers(route.fromChildId),
-    ) { child, numbers, clothing, essentials, receivers ->
+    ) { child, numbers, (clothing, essentials, shoes), receivers ->
         val allSlots = slots.await()
-        Source(child, numbers[child.id], allSlots, selectionTree(allSlots, clothing, essentials), receivers)
+        val allShoeSizes = shoeSizes.await()
+        Source(
+            child = child,
+            childNumber = numbers[child.id],
+            slots = allSlots,
+            shoeSizes = allShoeSizes,
+            tree = selectionTree(allSlots, clothing, essentials, allShoeSizes, shoes),
+            receivers = receivers,
+        )
     }
 
     private val choices: Flow<Choices> = combine(
@@ -161,6 +180,7 @@ internal class TransferViewModel(
             child = source.child,
             childNumber = source.childNumber,
             slots = source.slots,
+            shoeSizes = source.shoeSizes,
             tree = source.tree,
             selected = selected,
             open = choices.open?.toSet() ?: source.tree.openAtStart(filter, atStart, route.neutralOnly),
@@ -282,6 +302,7 @@ internal class TransferViewModel(
                     inventory = container.inventory,
                     children = container.children,
                     slots = container.sizeSlots,
+                    shoeSizes = container.shoeSizes,
                 )
             }
         }

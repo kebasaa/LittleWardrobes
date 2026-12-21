@@ -1,7 +1,9 @@
 package io.github.kebasaa.littlewardrobes.reference.inventory
 
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -78,7 +80,9 @@ class InventoryCatalogueLoaderTest {
     fun rejectsBrokenCategories() {
         assertRejected("unknown kind") { load(categories = categories.replace(",CLOTHING,", ",CLOTHES,")) }
         assertRejected("not a valid key") { load(categories = categories.replace("clothing.tops", "essential.tops")) }
-        assertRejected("is used twice") { load(categories = categories.replace("ill_category_tops", "ill_category_feeding")) }
+        assertRejected("is used twice") {
+            load(categories = categories.replace("ill_category_tops", "ill_category_feeding"))
+        }
         assertRejected("sort_order 20 is used twice") { load(categories = categories.replace("tops,10", "tops,20")) }
         val again = "\nclothing.tops,CLOTHING,ill_category_more,30"
         assertRejected("the key clothing.tops is used twice") { load(categories = categories + again) }
@@ -143,5 +147,72 @@ class InventoryCatalogueLoaderTest {
         assertRejected("already has a count") { load(suggested = bottleCount + bottleCount) }
         // The same sizes in another season are fine.
         assertEquals(2, load(suggested = shirtCount + shirtCount.replace("SUMMER", "SPRING")).suggestedCounts.size)
+    }
+
+    // Shoes (INV-12): like clothing, with shoe sizes.
+
+    private val shoeSizes = ShoeSizes.parse(
+        """
+        key,eu_size,uk,us,length_mm
+        shoe_eu20,20,4,4.5C,133
+        shoe_eu21,21,4.5,5C,140
+        shoe_eu22,22,5.5,6C,147
+        """.trimIndent(),
+    )
+    private val shoeCategory = "shoes.everyday,SHOES,ill_category_shoes_everyday,30\n"
+    private val trainers =
+        "shoes.trainers,shoes.everyday,ill_shoe_trainers,pair;laces,shoe_eu20,shoe_eu22,,,YEAR_ROUND,10\n"
+    private val trainersCount = "shoes.trainers,shoe_eu20,shoe_eu21,YEAR_ROUND,2\n"
+
+    private fun loadWithShoes(
+        items: String = trainers,
+        suggested: String = "",
+        shoes: ShoeSizes = shoeSizes,
+    ) = InventoryCatalogueLoader.parse(
+        categoriesCsv = categories + "\n" + shoeCategory,
+        catalogueCsv = catalogueHeader + shirt + vest + bottle + items,
+        suggestedCsv = suggestedHeader + suggested,
+        slots = slots,
+        shoes = shoes,
+    )
+
+    @Test
+    fun readsShoesWithTheirShoeSizes() {
+        val catalogue = loadWithShoes(suggested = trainersCount)
+        val trainers = requireNotNull(catalogue.item("shoes.trainers"))
+        val shirt = requireNotNull(catalogue.item("clothing.t_shirt"))
+
+        assertEquals(InventoryKind.SHOES, trainers.kind)
+        assertEquals(
+            listOf("clothing.tops", "essential.feeding", "shoes.everyday"),
+            catalogue.categories.map { it.key },
+        )
+        assertTrue(catalogue.isTypicalForSize(trainers, "shoe_eu21"))
+        // A clothing size is none of shoes, and the other way round.
+        assertFalse(catalogue.isTypicalForSize(trainers, "eu56"))
+        assertFalse(catalogue.isTypicalForSize(shirt, "shoe_eu21"))
+        assertEquals(2, catalogue.suggestedCount("shoes.trainers", "shoe_eu21", Season.WINTER))
+        assertEquals(null, catalogue.suggestedCount("shoes.trainers", "shoe_eu22", Season.YEAR_ROUND))
+    }
+
+    @Test
+    fun rejectsBrokenShoes() {
+        assertRejected("unknown size shoe_eu20") { loadWithShoes(shoes = ShoeSizes.NONE) }
+        fun trainersWith(old: String, new: String): String {
+            assertTrue("$old is not in the row", old in trainers)
+            return trainers.replace(old, new)
+        }
+        assertRejected("unknown size eu56") { loadWithShoes(items = trainersWith("shoe_eu20,shoe_eu22", "eu56,eu62")) }
+        assertRejected("not a valid key") { loadWithShoes(items = trainersWith("shoes.trainers", "clothing.trainers")) }
+        assertRejected("needs features") { loadWithShoes(items = trainersWith("pair;laces", "")) }
+        assertRejected("needs an illustration") { loadWithShoes(items = trainersWith("ill_shoe_trainers", "")) }
+        assertRejected("has sizes, not ages") {
+            loadWithShoes(items = trainersWith(",,,YEAR_ROUND", ",0,12,YEAR_ROUND"))
+        }
+        assertRejected("seasons needs YEAR_ROUND") { loadWithShoes(items = trainersWith("YEAR_ROUND", "SPRING")) }
+        assertRejected("shoes need size_from") { loadWithShoes(suggested = "shoes.trainers,,,YEAR_ROUND,2\n") }
+        assertRejected("go beyond those of") {
+            loadWithShoes(items = trainersWith("shoe_eu20,", "shoe_eu21,"), suggested = trainersCount)
+        }
     }
 }

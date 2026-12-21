@@ -56,7 +56,7 @@ import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.ItemIllustration
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.labelRes
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.rememberCatalogueNames
-import io.github.kebasaa.littlewardrobes.ui.inventory.components.sizeLabel
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.inventorySizeLabel
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.CustomiseHost
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.CustomiseViewModel
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.Subject
@@ -220,7 +220,10 @@ private fun ChipIcon(@DrawableRes icon: Int) {
     Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
 }
 
-/** "Anna · size 68 · Winter", since the top bar of this screen does not show the child. */
+/**
+ * "Anna · size 68 · Winter" or "Anna · size EU 24 · Winter", since the top bar of this screen does not show the
+ * child.
+ */
 @Composable
 private fun placeText(state: AddItemsState, place: InventoryPlace): String {
     val child = childLabel(LocalResources.current, state.child, state.childNumber, rememberToday())
@@ -230,7 +233,7 @@ private fun placeText(state: AddItemsState, place: InventoryPlace): String {
         stringResource(
             R.string.add_items_place_clothing,
             child,
-            sizeLabel(state.size, state.child.sizeSystem).primary,
+            inventorySizeLabel(state.size, state.child.sizeSystem).primary,
             stringResource(place.season.labelRes),
         )
     }
@@ -263,7 +266,7 @@ private fun ownActions(
 ): List<MenuAction> = listOf(
     edit,
     MenuAction(
-        if (kind == InventoryKind.CLOTHING) R.string.customise_remove_all_sizes else R.string.customise_remove,
+        if (kind == InventoryKind.ESSENTIAL) R.string.customise_remove else R.string.customise_remove_all_sizes,
     ) { customise.removeFrom(subject, place = null) },
 )
 

@@ -23,6 +23,9 @@ enum class RemovalKind(internal val key: String) {
 
     /** An entry of a pregnancy. */
     PREGNANCY_ENTRY("pregnancy.removedEntryId"),
+
+    /** A shoe size the parents set. */
+    SHOES("shoes.removedId"),
 }
 
 /** What the form that returned to the screen of [entry] has removed, for [UndoRemoval]. */

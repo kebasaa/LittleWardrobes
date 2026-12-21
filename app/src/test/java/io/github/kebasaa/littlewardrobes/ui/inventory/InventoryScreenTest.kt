@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
@@ -25,9 +26,11 @@ import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
+import io.github.kebasaa.littlewardrobes.data.db.MeasurementEntity
 import io.github.kebasaa.littlewardrobes.data.db.SizeSystem
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
+import io.github.kebasaa.littlewardrobes.domain.ids.uuidV7
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
 import io.github.kebasaa.littlewardrobes.ui.children.launchApp
@@ -35,6 +38,7 @@ import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
 import io.github.kebasaa.littlewardrobes.ui.theme.LittleWardrobesTheme
+import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -283,6 +287,35 @@ class InventoryScreenTest {
             // Not a tap, since the season tabs can cover the line after scrolling.
             more.performSemanticsAction(SemanticsActions.OnClick)
             compose.waitFor(hasText("5/6"))
+        }
+    }
+
+    /** INV-12, INV-14: shoes have a view of their own, by shoe size, opened on the size the foot length gives. */
+    @Test
+    fun theShoesOpenOnTheSizeOfTheFoot() {
+        val anna = addAnna().id
+        runBlocking {
+            app.container.writer.add(
+                app.container.tables.measurements,
+                MeasurementEntity(uuidV7(), anna, LocalDate.now(), footCm = 14.8),
+            )
+        }
+        app.addClothes(anna, "shoes.trainers", have = 0, want = 1, sizeKey = "shoe_eu24")
+        app.addClothes(anna, "shoes.wellies", have = 1, want = 2, sizeKey = "shoe_eu24", season = Season.WINTER)
+        start {
+            // Shoes count for what is still needed, also in the clothing view.
+            compose.waitFor(hasText(plural(R.plurals.inventory_needed_button, 2))).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.shoes_kind)) and hasClickAction()).performClick()
+
+            compose.waitFor(hasText("0/1")).assertIsDisplayed()
+            // 148 mm and 12 mm to grow: EU 24, an estimate.
+            compose.waitFor(hasText(text(R.string.common_estimate, "EU 24 · UK 7 · US 7.5C"))).assertIsDisplayed()
+            val size = text(R.string.shoes_size_description, "EU 24", "UK 7 · US 7.5C")
+            compose.onNode(hasContentDescription(size, substring = true) and isSelected()).assertIsDisplayed()
+
+            compose.onNode(tab(R.string.inventory_season_winter)).performClick()
+            compose.waitFor(hasText("1/2")).assertIsDisplayed()
+            assertNotShown(hasText("0/1"))
         }
     }
 }

@@ -6,6 +6,8 @@ wording; no source's text or list is reproduced.
 ## Files
 
 - `categories.csv`: the built-in categories of `work_plan.md` B10.
+- `categories.csv` and `catalogue.csv` hold shoes too (kind `SHOES`, keys `shoes.…`); their
+  `size_from`/`size_to` are keys of `../shoes/sizes.csv`.
 - `catalogue.csv`: the items. `features` and `seasons` are lists separated by `;`.
   `size_from`/`size_to` are keys of `../sizes/slots.csv` (clothing only), `age_from_months` (included)
   and `age_to_months` (not included) are for essentials, empty = no limit. An essentials item without
@@ -133,7 +135,8 @@ search for.
   NHS lists two for newborns. So there is a "Baby cardigan (matinée jacket)" for 50 to 68 and a
   "Cardigan" from 74 on.
 - **Dungaree romper** is the German and Swiss *Strampler*, which has no common English name.
-- **Footwear** is left out (Part F), except knitted booties.
+- **Footwear** was left out at first (Part F), except knitted booties. Since WP-11.5 shoes are a kind of
+  their own (INV-12), see "Shoes" below.
 - **Cot bumpers** are left out: the NHS advises against them (NHS page above).
 
 ## Size ranges, seasons and ages
@@ -157,3 +160,25 @@ They only decide what is suggested first; "show all" offers everything (INV-03).
     https://www.nhs.uk/baby/babys-development/teething/looking-after-your-babys-teeth/
 - **All other ages are our own judgement.** They are no safety advice; what the manufacturer states
   always comes first.
+
+## Shoes (WP-11.5, INV-12)
+
+Read on 2026-12-21. The shoe sizes and their sources are in `../shoes/SOURCES.md`.
+
+- **Categories and items** are the kinds of children's shoes that shops and makers sell under their
+  own names: pram shoes (soft-soled crawling shoes), first walking shoes, everyday shoes, trainers,
+  sandals, ankle boots for spring and autumn, lined winter boots, wellies, hiking boots, slippers,
+  indoor shoes for nursery or school, gym shoes, football boots, water shoes and ballet or gymnastics
+  shoes. Examples of such ranges: Superfit (<https://www.superfit.com/en/>), Ricosta
+  (<https://www.ricosta.de/>), Start-rite (<https://www.startriteshoes.com/>) and Clarks
+  (<https://www.clarks.com/>). Names are British English; the other names add American and German words.
+- **First shoes:** soft-soled pram or crawling shoes are for babies who do not walk yet; first walking
+  shoes once a child walks outdoors. The Liechtenstein health office says barefoot or soft shoes are
+  best at first and shoes are needed only for walking outside:
+  <https://www.llv.li/serviceportal2/amtsstellen/amt-fuer-gesundheit/kinderfuesse.pdf>
+- **Size ranges and seasons are our own judgement:** pram shoes EU 16–21, first walking shoes EU 18–24,
+  hiking boots and gym and ballet shoes from EU 24, football boots from EU 28, indoor shoes to EU 36, the
+  rest EU 20 (or 18) to 40. Sandals and water shoes are for summer, winter boots for winter, wellies and
+  ankle boots for spring, autumn and winter, the others for the whole year.
+- **No suggested counts:** no health service or authority names a number of pairs, so every shoe starts
+  with "want" at 0 (`suggested.csv` has no shoe rows).

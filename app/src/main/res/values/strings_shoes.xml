@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shoes: shoe sizes, the foot length and the shoes in the wardrobe (INV-12 to INV-14, WP-11.5). -->
+<resources>
+    <!-- The shoes of the wardrobe, beside Clothing and Essentials -->
+    <string name="shoes_kind">Shoes</string>
+
+    <!-- A shoe size in full: %1$d the EU size, %2$s the UK and %3$s the US size, e.g. "EU 24 · UK 7 · US 7.5C" -->
+    <string name="shoes_size_label">EU %1$d · UK %2$s · US %3$s</string>
+    <!-- On top of a size tile: %1$d is the EU size -->
+    <string name="shoes_size_eu">EU %1$d</string>
+    <!-- Below it: %1$s the UK size, %2$s the US size -->
+    <string name="shoes_size_other">UK %1$s · US %2$s</string>
+    <!-- %1$s is "EU 24", %2$s "UK 7 · US 7.5C" -->
+    <string name="shoes_size_heading">Shoe size %1$s · %2$s</string>
+    <!-- Read out by TalkBack for a size tile: %1$s is "EU 24", %2$s "UK 7 · US 7.5C" -->
+    <string name="shoes_size_description">Shoe size %1$s, %2$s</string>
+    <string name="shoes_size_unknown">Shoe size from a newer version</string>
+
+    <!-- The foot length in the measurement form and the history -->
+    <string name="shoes_foot_length">Foot length</string>
+    <!-- %1$s is the foot length with its unit, beside the height and the weight -->
+    <string name="shoes_foot_short">Foot %1$s</string>
+
+    <!-- The card with the shoe size worn now, in the wardrobe and on the Growth tab -->
+    <string name="shoes_size_now">Shoe size</string>
+    <string name="shoes_size_none">Not known yet</string>
+    <string name="shoes_size_none_hint">Measure the foot, or set the size that fits.</string>
+    <!-- %1$s is the foot length with its unit, %2$s the date it was measured, %3$d the growth allowance in mm -->
+    <string name="shoes_size_from_foot">From the foot length of %1$s on %2$s, with %3$d mm to grow</string>
+    <!-- %1$s is a date -->
+    <string name="shoes_size_set_since">Set by you, since %1$s</string>
+    <string name="shoes_size_note">Sizes differ between makers: try shoes on, with room for the toes.</string>
+    <string name="shoes_size_new">New shoe size</string>
+    <string name="shoes_sizes_open">show all shoe sizes</string>
+
+    <!-- The history of the shoe sizes set by the parents -->
+    <string name="shoes_sizes_title">Shoe sizes</string>
+    <string name="shoes_sizes_empty_title">No shoe sizes yet</string>
+    <string name="shoes_size_hint">The wardrobe goes by the newer of the foot length and the shoe size you set. A size set on the day of a measurement, or later, counts. Earlier sizes stay in the history.</string>
+
+    <!-- The form to set a shoe size -->
+    <string name="shoes_size_form_new">New shoe size</string>
+    <string name="shoes_size_form_edit">Shoe size</string>
+    <string name="shoes_size_choose">Size that fits your child</string>
+    <string name="shoes_size_date">Worn since</string>
+    <string name="shoes_size_save">Save</string>
+    <string name="shoes_size_remove">Remove shoe size</string>
+    <string name="shoes_size_removed">Shoe size removed</string>
+    <string name="shoes_open">open</string>
+
+    <!-- The Shoes view of the wardrobe. %1$s is "EU 24", %2$s the season -->
+    <string name="shoes_empty_text">The shoes you keep track of in size %1$s (%2$s) appear here, with how many pairs you have and how many you want.</string>
+</resources>

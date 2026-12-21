@@ -20,6 +20,7 @@ data class MeasurementForm(
     val weight: String = "",
     val head: String = "",
     val note: String = "",
+    val foot: String = "",
     /** IDs of the media assets added since the form was opened. They are attached when it is saved. */
     val addedPhotos: List<String> = emptyList(),
     /** Keys of the `GalleryItem`s taken out: IDs of links, or of assets in [addedPhotos]. */
@@ -29,12 +30,14 @@ data class MeasurementForm(
         Quantity.HEIGHT -> height
         Quantity.WEIGHT -> weight
         Quantity.HEAD -> head
+        Quantity.FOOT -> foot
     }
 
     fun withText(quantity: Quantity, text: String): MeasurementForm = when (quantity) {
         Quantity.HEIGHT -> copy(height = text)
         Quantity.WEIGHT -> copy(weight = text)
         Quantity.HEAD -> copy(head = text)
+        Quantity.FOOT -> copy(foot = text)
     }
 
     /** Something is typed that is no number above 0. */
@@ -50,6 +53,7 @@ data class MeasurementForm(
             weightKg = valueOf(Quantity.WEIGHT),
             headCm = valueOf(Quantity.HEAD),
             note = note.trim().ifEmpty { null },
+            footCm = valueOf(Quantity.FOOT),
         )
 
     fun canBeSaved(birthDate: LocalDate?, today: LocalDate): Boolean =
@@ -70,6 +74,7 @@ fun MeasurementDetails.toForm(): MeasurementForm = MeasurementForm(
     weight = weightKg?.let(::formatNumber).orEmpty(),
     head = headCm?.let(::formatNumber).orEmpty(),
     note = note.orEmpty(),
+    foot = footCm?.let(::formatNumber).orEmpty(),
 )
 
 /** What saving the form does to the photos of the measurement. */

@@ -77,11 +77,8 @@ private fun valuesOf(details: MeasurementDetails): List<Pair<Quantity, Double>> 
 /** "68.5 cm · 7.9 kg" */
 @Composable
 private fun shownValues(details: MeasurementDetails): String {
-    val values = valuesOf(details).map { (quantity, value) ->
-        val text = valueText(quantity, value)
-        // The unit tells height and weight apart, but not height and head circumference.
-        if (quantity == Quantity.HEAD) stringResource(R.string.growth_head_short, text) else text
-    }
+    // The unit tells height and weight apart, but not height, head circumference and foot length.
+    val values = valuesOf(details).map { (quantity, value) -> shortValueText(quantity, value) }
     return if (values.isEmpty()) stringResource(R.string.growth_no_value) else values.joinToString(VALUE_SEPARATOR)
 }
 

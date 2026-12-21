@@ -10,6 +10,8 @@ import io.github.kebasaa.littlewardrobes.data.db.InventoryLineDetails
 import io.github.kebasaa.littlewardrobes.data.db.SizeSystem
 import io.github.kebasaa.littlewardrobes.reference.CatalogueNames
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSize
+import io.github.kebasaa.littlewardrobes.reference.sizes.InventorySize
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlot
 
 @Composable
@@ -69,6 +71,29 @@ fun sizeLabel(slot: SizeSlot, system: SizeSystem): SizeLabel {
             SizeSystem.AGE -> SizeLabel(age, eu)
         }
     }
+}
+
+/** A shoe size: [SizeLabel.primary] "EU 24", [SizeLabel.secondary] "UK 7 · US 7.5C". */
+@Composable
+fun shoeSizeLabel(size: ShoeSize): SizeLabel = SizeLabel(
+    primary = stringResource(R.string.shoes_size_eu, size.euSize),
+    secondary = stringResource(R.string.shoes_size_other, size.uk, size.us),
+)
+
+/** A clothing size as [sizeLabel], or a shoe size as [shoeSizeLabel]. */
+@Composable
+fun inventorySizeLabel(size: InventorySize, system: SizeSystem): SizeLabel = when (size) {
+    is ShoeSize -> shoeSizeLabel(size)
+    is SizeSlot -> sizeLabel(size, system)
+    else -> SizeLabel(size.key, "")
+}
+
+/** "Size 68 · 3–6 months", or "Shoe size EU 24 · UK 7 · US 7.5C". */
+@Composable
+fun sizeHeading(size: InventorySize, system: SizeSystem): String {
+    val label = inventorySizeLabel(size, system)
+    val heading = if (size is ShoeSize) R.string.shoes_size_heading else R.string.inventory_size_heading
+    return stringResource(heading, label.primary, label.secondary)
 }
 
 @get:StringRes

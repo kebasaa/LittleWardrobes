@@ -36,10 +36,12 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.CustomiseHost
 import io.github.kebasaa.littlewardrobes.ui.inventory.essentials.EssentialsView
+import io.github.kebasaa.littlewardrobes.ui.inventory.shoes.ShoesView
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -64,25 +66,27 @@ class WardrobeViewModel(profiles: ProfileRepository) : ViewModel() {
     }
 }
 
-/** What the two views of a child's inventory have in common. */
+/** What the views of a child's inventory have in common. */
 class InventoryViewModel(
     childId: String,
     inventory: InventoryRepository,
     slots: Deferred<SizeSlots>,
+    shoeSizes: Deferred<ShoeSizes>,
 ) : ViewModel() {
-    /** How many pieces the "still needed" view lists: clothing in all sizes and essentials. */
+    /** How many pieces the "still needed" view lists: clothing and shoes in all sizes, and essentials. */
     val neededCount: StateFlow<Int> = combine(
         inventory.stillNeeded(childId, InventoryKind.CLOTHING),
         inventory.stillNeeded(childId, InventoryKind.ESSENTIAL),
-    ) { clothing, essentials ->
-        stillNeededCount(slots.await(), clothing, essentials)
+        inventory.stillNeeded(childId, InventoryKind.SHOES),
+    ) { clothing, essentials, shoes ->
+        stillNeededCount(slots.await(), clothing, essentials, shoeSizes.await(), shoes)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = 0)
 
     companion object {
         fun factory(childId: String): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as LittleWardrobesApp).container
-                InventoryViewModel(childId, container.inventory, container.sizeSlots)
+                InventoryViewModel(childId, container.inventory, container.sizeSlots, container.shoeSizes)
             }
         }
     }
@@ -130,6 +134,7 @@ fun InventoryScreen(childId: String, links: InventoryLinks, modifier: Modifier =
             when (kind) {
                 InventoryKind.CLOTHING -> ClothingView(childId, ownLinks, header)
                 InventoryKind.ESSENTIAL -> EssentialsView(childId, ownLinks, header)
+                InventoryKind.SHOES -> ShoesView(childId, ownLinks, header)
             }
         }
     }
@@ -138,8 +143,11 @@ fun InventoryScreen(childId: String, links: InventoryLinks, modifier: Modifier =
 /** The height of the floating "Add items" button with its margin. */
 private val ADD_BUTTON_SPACE = 80.dp
 
+/** The order of the views in the switch. */
+private val SHOWN_KINDS = listOf(InventoryKind.CLOTHING, InventoryKind.SHOES, InventoryKind.ESSENTIAL)
+
 /**
- * The Clothing | Essentials switch, and the way to the "still needed" view with the number of
+ * The Clothing | Shoes | Essentials switch, and the way to the "still needed" view with the number of
  * pieces it lists, the same in both views. If nothing is missing, there is only the switch. It is
  * the first item of each view's list, so that it scrolls away with it.
  */
@@ -159,11 +167,11 @@ internal fun InventoryHeader(
             .padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
         SingleChoiceSegmentedButtonRow {
-            InventoryKind.entries.forEachIndexed { index, option ->
+            SHOWN_KINDS.forEachIndexed { index, option ->
                 SegmentedButton(
                     selected = option == kind,
                     onClick = { onKindChange(option) },
-                    shape = SegmentedButtonDefaults.itemShape(index, InventoryKind.entries.size),
+                    shape = SegmentedButtonDefaults.itemShape(index, SHOWN_KINDS.size),
                 ) {
                     Text(stringResource(option.labelRes))
                 }
@@ -183,4 +191,5 @@ private val InventoryKind.labelRes: Int
     get() = when (this) {
         InventoryKind.CLOTHING -> R.string.inventory_clothing
         InventoryKind.ESSENTIAL -> R.string.inventory_essentials
+        InventoryKind.SHOES -> R.string.shoes_kind
     }

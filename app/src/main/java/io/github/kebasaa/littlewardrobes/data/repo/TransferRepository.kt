@@ -81,19 +81,25 @@ class TransferRepository(
         }
     }
 
-    /** What a child has, for `planTransfer`. */
+    /** What a child has, for `planTransfer`: clothing, essentials and shoes (INV-12). */
     fun wardrobe(childId: String): Flow<Wardrobe> = combine(
-        categoryDao.observeByChild(childId, InventoryKind.CLOTHING),
-        categoryDao.observeByChild(childId, InventoryKind.ESSENTIAL),
+        combine(
+            categoryDao.observeByChild(childId, InventoryKind.CLOTHING),
+            categoryDao.observeByChild(childId, InventoryKind.ESSENTIAL),
+            categoryDao.observeByChild(childId, InventoryKind.SHOES),
+        ) { clothing, essentials, shoes -> clothing + essentials + shoes },
         itemDao.observeByChild(childId),
-        lineDao.observeByKind(childId, InventoryKind.CLOTHING),
-        lineDao.observeByKind(childId, InventoryKind.ESSENTIAL),
-    ) { clothing, essentials, items, clothes, others ->
+        combine(
+            lineDao.observeByKind(childId, InventoryKind.CLOTHING),
+            lineDao.observeByKind(childId, InventoryKind.ESSENTIAL),
+            lineDao.observeByKind(childId, InventoryKind.SHOES),
+        ) { clothes, others, shoes -> clothes + others + shoes },
+    ) { categories, items, lines ->
         Wardrobe(
             childId = childId,
-            categories = (clothing + essentials).map { it.toWardrobe() },
+            categories = categories.map { it.toWardrobe() },
             items = items.map { it.toWardrobe() },
-            lines = (clothes + others).map { details: InventoryLineDetails -> details.line.toWardrobe() },
+            lines = lines.map { details: InventoryLineDetails -> details.line.toWardrobe() },
         )
     }.distinctUntilChanged()
 

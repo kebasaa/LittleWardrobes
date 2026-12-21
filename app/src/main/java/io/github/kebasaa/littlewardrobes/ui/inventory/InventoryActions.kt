@@ -5,6 +5,7 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.InventoryLineDetails
 import io.github.kebasaa.littlewardrobes.data.repo.place
+import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.ui.common.MenuAction
 import io.github.kebasaa.littlewardrobes.ui.inventory.catalogue.OwnItemRoute
@@ -75,7 +76,8 @@ internal fun InventoryLinks.lineActions(
     listOfNotNull(
         editAction(line) ?: customise?.let { MenuAction(R.string.customise_rename) { it.askName(line.item) } },
         customise?.let { MenuAction(noteLabel(line.line.note)) { it.askLineNote(line) } },
-        if (line.line.sizeKey != null) neutralAction(line, gender) else null,
+        // Only clothing is handed down by gender (XFER-08).
+        if (line.categoryKind == InventoryKind.CLOTHING) neutralAction(line, gender) else null,
         onTransfer?.let { open ->
             MenuAction(R.string.inventory_transfer) {
                 open(TransferRoute(fromChildId = line.line.childId, lineId = line.line.id))

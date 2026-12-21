@@ -17,7 +17,8 @@ import io.github.kebasaa.littlewardrobes.data.repo.InventoryPlace
 import io.github.kebasaa.littlewardrobes.data.repo.ItemCategory
 import io.github.kebasaa.littlewardrobes.domain.children.completedMonths
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogue
-import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlot
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
+import io.github.kebasaa.littlewardrobes.reference.sizes.InventorySize
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import java.time.LocalDate
@@ -34,8 +35,8 @@ data class AddItemsState(
     val child: ChildEntity,
     /** Tells children without a name apart, for the label; null if that is not needed. */
     val childNumber: Int?,
-    /** Null for essentials. */
-    val size: SizeSlot?,
+    /** A clothing size or a shoe size; null for essentials. */
+    val size: InventorySize?,
     val choices: List<CategoryChoices>,
     /**
      * The items that are selected now or were since the screen was opened. They stay in the list
@@ -55,6 +56,7 @@ class AddItemsViewModel(
     private val repository: CatalogueRepository,
     private val catalogue: Deferred<InventoryCatalogue>,
     private val slots: Deferred<SizeSlots>,
+    private val shoeSizes: Deferred<ShoeSizes>,
     private val today: () -> LocalDate = { LocalDate.now() },
 ) : ViewModel() {
 
@@ -73,7 +75,7 @@ class AddItemsViewModel(
         AddItemsState(
             child = child,
             childNumber = numbers[child.id],
-            size = place.sizeKey?.let { slots.await()[it] },
+            size = place.sizeKey?.let { slots.await()[it] ?: shoeSizes.await()[it] },
             choices = catalogueChoices(
                 childId = childId,
                 catalogue = catalogue.await(),
@@ -135,6 +137,7 @@ class AddItemsViewModel(
                     repository = container.catalogue,
                     catalogue = container.inventoryCatalogue,
                     slots = container.sizeSlots,
+                    shoeSizes = container.shoeSizes,
                 )
             }
         }

@@ -124,4 +124,26 @@ class InventoryCatalogueTest {
         assertNull(catalogue.suggestedCount("essential.stroller"))
         assertNull(catalogue.suggestedCount("essential.unknown"))
     }
+
+    /** INV-12: the kinds of shoes children wear, each with a drawing of its own, for every shoe size. */
+    @Test
+    fun hasShoesForEveryShoeSize() {
+        assertEquals(
+            listOf("first", "everyday", "outdoor", "indoor", "sport").map { "shoes.$it" },
+            catalogue.categories.filter { it.kind == InventoryKind.SHOES }.map { it.key },
+        )
+        val shoes = catalogue.items.filter { it.kind == InventoryKind.SHOES }
+        assertTrue(shoes.size >= 12)
+        listOf("first_walkers", "everyday_shoes", "trainers", "sandals", "winter_boots", "wellies", "slippers")
+            .forEach { assertNotNull(it, catalogue.item("shoes.$it")) }
+        (16..40).forEach { eu ->
+            assertTrue("EU $eu", shoes.any { catalogue.isTypicalForSize(it, "shoe_eu$eu") })
+        }
+        assertTrue(catalogue.isTypicalForSize(item("shoes.pram_shoes"), "shoe_eu16"))
+        assertFalse(catalogue.isTypicalForSize(item("shoes.pram_shoes"), "shoe_eu24"))
+        assertFalse(catalogue.isTypicalForSize(item("shoes.trainers"), "eu98"))
+        assertNull(catalogue.suggestedCount("shoes.trainers", "shoe_eu24", Season.YEAR_ROUND))
+        val same = shoes.groupBy { it.features }.values.filter { it.size > 1 }.map { items -> items.map { it.key } }
+        assertEquals(emptyList<List<String>>(), same)
+    }
 }

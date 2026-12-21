@@ -7,7 +7,7 @@ import android.content.res.AssetManager
  * equivalent, whose name is CatalogueNames.ageLabel. The database stores only the [key].
  */
 data class SizeSlot(
-    val key: String,
+    override val key: String,
     val euSize: Int,
     /** Body heights the size is for, in whole cm. */
     val heightFromCm: Int,
@@ -15,19 +15,19 @@ data class SizeSlot(
     /** Ages the size is for: from (included) to (not included). */
     val ageFromMonths: Int,
     val ageToMonths: Int,
-)
+) : InventorySize
 
 /** All clothing sizes, smallest first, from `assets/reference/sizes/slots.csv`. */
-class SizeSlots private constructor(val all: List<SizeSlot>) {
+class SizeSlots private constructor(override val all: List<SizeSlot>) : SizeScale {
     private val indexByKey: Map<String, Int> =
         all.withIndex().associate { (index, slot) -> slot.key to index }
 
-    operator fun get(key: String): SizeSlot? = indexByKey[key]?.let { all[it] }
+    override operator fun get(key: String): SizeSlot? = indexByKey[key]?.let { all[it] }
 
-    operator fun contains(key: String): Boolean = key in indexByKey
+    override operator fun contains(key: String): Boolean = key in indexByKey
 
     /** The position of [key] in [all], to compare sizes. */
-    fun indexOf(key: String): Int =
+    override fun indexOf(key: String): Int =
         requireNotNull(indexByKey[key]) { "Unknown size slot: $key" }
 
     /** The next larger size, null after the largest. */

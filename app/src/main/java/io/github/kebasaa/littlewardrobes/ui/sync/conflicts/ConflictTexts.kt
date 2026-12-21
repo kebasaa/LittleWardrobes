@@ -23,6 +23,8 @@ import io.github.kebasaa.littlewardrobes.domain.merge.RowVersion
 import io.github.kebasaa.littlewardrobes.reference.CatalogueNames
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneNames
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
+import io.github.kebasaa.littlewardrobes.reference.shoes.label
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.children.childLabel
 import io.github.kebasaa.littlewardrobes.ui.growth.formatDate
@@ -144,6 +146,7 @@ class ConflictTexts(private val context: Context, private val database: AppDatab
     private val milestoneNames by lazy { MilestoneNames(context) }
     private val catalogueNames by lazy { CatalogueNames(context) }
     private val sizeSlots by lazy { SizeSlots.load(context.assets) }
+    private val shoeSizes by lazy { ShoeSizes.load(context.assets) }
 
     suspend fun textOf(conflict: OpenConflict, today: LocalDate): ConflictText {
         val row = conflict.row
@@ -326,8 +329,12 @@ class ConflictTexts(private val context: Context, private val database: AppDatab
         }
     }
 
-    /** "74 · 6–9 months", in the child's system first; the key itself for a size this version does not know. */
+    /**
+     * "74 · 6–9 months", in the child's system first, or a shoe size "EU 24 · UK 7 · US 7.5C"; the key itself for
+     * a size this version does not know.
+     */
     private fun sizeText(key: String, child: ChildEntity?): String {
+        shoeSizes[key]?.let { return it.label(resources) }
         val slot = sizeSlots[key] ?: return key
         val eu = slot.euSize.toString()
         val age = catalogueName { catalogueNames.ageLabel(key) } ?: return eu

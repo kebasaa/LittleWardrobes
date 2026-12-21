@@ -35,6 +35,9 @@ import io.github.kebasaa.littlewardrobes.data.db.TransferMode
 import io.github.kebasaa.littlewardrobes.domain.transfer.LineChange
 import io.github.kebasaa.littlewardrobes.domain.transfer.TransferPlan
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSize
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
+import io.github.kebasaa.littlewardrobes.reference.sizes.InventorySize
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlot
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.children.childLabel
@@ -44,23 +47,43 @@ import io.github.kebasaa.littlewardrobes.ui.inventory.components.itemName
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.labelRes
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.neutralLabel
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.neutralOnlyText
-import io.github.kebasaa.littlewardrobes.ui.inventory.components.sizeLabel
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.sizeHeading
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.Subject
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.subjectName
 
 /** With more new lines than this, only their sizes and seasons are shown until one is opened. */
 private const val OPEN_LINES = 12
 
-/** The lines of the receiving child in one size and season, or the essentials, which have neither. */
-internal data class PreviewGroup(val size: SizeSlot?, val season: Season?, val changes: List<LineChange>) {
+/**
+ * The lines of the receiving child in one size and season, clothing or shoes, or the essentials, which have
+ * neither.
+ */
+internal data class PreviewGroup(val size: InventorySize?, val season: Season?, val changes: List<LineChange>) {
     val key: String get() = "${size?.key}-$season"
 }
 
-/** [changes] by size and season, smallest size first, then the essentials. */
-internal fun previewGroups(slots: SizeSlots, changes: List<LineChange>): List<PreviewGroup> = changes
+/** Clothing first, smallest size first, then shoes in the same way, then the essentials. */
+private val PreviewGroup.order: Int
+    get() = when (val size = size) {
+        is SizeSlot -> size.euSize
+        is ShoeSize -> SHOES_AFTER_CLOTHING + size.euSize
+        else -> Int.MAX_VALUE
+    }
+
+/** Above any EU clothing size. */
+private const val SHOES_AFTER_CLOTHING = 10_000
+
+/** [changes] by size and season, smallest size first, clothing before shoes, then the essentials. */
+internal fun previewGroups(
+    slots: SizeSlots,
+    changes: List<LineChange>,
+    shoeSizes: ShoeSizes = ShoeSizes.NONE,
+): List<PreviewGroup> = changes
     .groupBy { it.after.sizeKey to it.after.season }
-    .map { (place, inPlace) -> PreviewGroup(place.first?.let { slots[it] }, place.second, inPlace) }
-    .sortedWith(compareBy<PreviewGroup>({ it.size?.euSize ?: Int.MAX_VALUE }, { it.season }))
+    .map { (place, inPlace) ->
+        PreviewGroup(place.first?.let { slots[it] ?: shoeSizes[it] }, place.second, inPlace)
+    }
+    .sortedWith(compareBy<PreviewGroup>({ it.order }, { it.season }))
 
 /**
  * The last step: what the other child has afterwards (XFER-06). What is merged comes first, since that is
@@ -81,9 +104,11 @@ internal fun PreviewStep(
     val system = receiver.child.sizeSystem
     val count = preview.plan.lines.size
     val merged = remember(preview.plan) {
-        previewGroups(state.slots, preview.plan.lines.filter { it.isMerged }).flatMap { it.changes }
+        previewGroups(state.slots, preview.plan.lines.filter { it.isMerged }, state.shoeSizes).flatMap { it.changes }
     }
-    val added = remember(preview.plan) { previewGroups(state.slots, preview.plan.lines.filter { !it.isMerged }) }
+    val added = remember(preview.plan) {
+        previewGroups(state.slots, preview.plan.lines.filter { !it.isMerged }, state.shoeSizes)
+    }
     val areOpenAtStart = count - merged.size <= OPEN_LINES
     // The groups that were opened or closed since.
     var toggled by rememberSaveable { mutableStateOf(emptyList<String>()) }
@@ -110,7 +135,7 @@ internal fun PreviewStep(
                         change = change,
                         source = preview.source[change.source.id],
                         receiver = label,
-                        place = placeText(change.after.sizeKey?.let { state.slots[it] }, change.after.season, system),
+                        place = placeText(change.after.sizeKey?.let { state.sizeOf(it) }, change.after.season, system),
                     )
                 }
             }
@@ -188,13 +213,11 @@ private fun SectionTitle(title: String, text: String? = null) {
     }
 }
 
-/** "Size 68 · 3–6 months · Winter", or "Essentials". */
+/** "Size 68 · 3–6 months · Winter", "Shoe size EU 24 · UK 7 · US 7.5C · Winter", or "Essentials". */
 @Composable
-private fun placeText(size: SizeSlot?, season: Season?, system: SizeSystem): String {
+private fun placeText(size: InventorySize?, season: Season?, system: SizeSystem): String {
     if (size == null || season == null) return stringResource(R.string.inventory_essentials)
-    val label = sizeLabel(size, system)
-    val sizeText = stringResource(R.string.inventory_size_heading, label.primary, label.secondary)
-    return stringResource(R.string.transfer_place, sizeText, stringResource(season.labelRes))
+    return stringResource(R.string.transfer_place, sizeHeading(size, system), stringResource(season.labelRes))
 }
 
 @Composable
