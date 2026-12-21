@@ -1,5 +1,6 @@
 package io.github.kebasaa.littlewardrobes.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -19,14 +20,23 @@ data class ChangeLogEntity(
     val hlc: Hlc,
 )
 
-/** What this phone knows about syncing with another one. */
+/**
+ * What this phone knows about syncing with another one. Saved only as a copy of the row that is there: discovery
+ * writes [lastSeenAddress], the sync the rest.
+ */
 @Entity(tableName = Tables.SYNC_PEER)
 data class SyncPeerEntity(
     @PrimaryKey val deviceId: String,
     val lastSeenAddress: String? = null,
+    /** When the last sync with it ended; null before the first one. */
     val lastSyncAt: Instant? = null,
-    /** Not used: the sync needs how far that phone's log was read (`ChangeBatch.lastSeq`), WP-9.4 adds it. */
+    /** Not used (B8 "Protocol" says why); [lastSeq] instead. A column cannot be dropped on Android 8. */
     val versionVector: Map<String, Hlc> = emptyMap(),
+    /**
+     * How far this phone has read that phone's `ChangeLog` (`ChangeBatch.lastSeq`), 0 to start. Since version 3.
+     * Set back to 0 after an import has brought back what was deleted here, see `SyncPeerDao.readAllAgain`.
+     */
+    @ColumnInfo(defaultValue = "0") val lastSeq: Long = 0,
 )
 
 /**

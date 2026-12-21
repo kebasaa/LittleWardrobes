@@ -37,7 +37,7 @@ import androidx.room.TypeConverters
         SyncConflictEntity::class,
         PhotoReminderEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(SyncConverters::class, TimeConverters::class)

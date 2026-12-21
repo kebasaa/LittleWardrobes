@@ -61,6 +61,13 @@ interface SyncPeerDao {
 
     @Query("SELECT * FROM SyncPeer ORDER BY deviceId")
     fun observeAll(): Flow<List<SyncPeerEntity>>
+
+    /**
+     * The changes of every other phone are read again from the start with the next sync. After an import that
+     * brought back a child or pregnancy deleted here: what this phone refused for it since is sent again.
+     */
+    @Query("UPDATE SyncPeer SET lastSeq = 0")
+    suspend fun readAllAgain()
 }
 
 @Dao
