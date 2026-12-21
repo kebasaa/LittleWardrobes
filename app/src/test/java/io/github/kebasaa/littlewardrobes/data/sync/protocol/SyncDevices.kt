@@ -7,6 +7,7 @@ import io.github.kebasaa.littlewardrobes.data.sync.pairing.PairingPhone
 import io.github.kebasaa.littlewardrobes.data.sync.pairing.pairingPhone
 import io.github.kebasaa.littlewardrobes.data.sync.peers.PairedDevice
 import io.github.kebasaa.littlewardrobes.data.sync.transport.TlsTransport
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
@@ -79,10 +80,15 @@ class SyncDevice(val pairing: PairingPhone, scope: CoroutineScope, network: Peer
 class LoopbackNetwork : PeerNetwork {
     val devices: MutableList<SyncDevice> = CopyOnWriteArrayList()
 
+    /** Where a phone is found instead of where it listens: e.g. a listener of the test with its key. */
+    val elsewhere: MutableMap<String, PeerAddress> = ConcurrentHashMap()
+
     override suspend fun advertise(port: Int): Nothing = awaitCancellation()
 
     override suspend fun find(deviceIds: Set<String>, waitMillis: Long): Map<String, List<PeerAddress>> =
-        deviceIds.associateWith { id -> listOfNotNull(devices.firstOrNull { it.id == id }?.address()) }
+        deviceIds.associateWith { id ->
+            listOfNotNull(elsewhere[id] ?: devices.firstOrNull { it.id == id }?.address())
+        }
 }
 
 /**

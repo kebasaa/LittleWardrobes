@@ -163,6 +163,7 @@ fun SyncStatusSection(
                                 SyncNowResult.NOT_FOUND -> R.string.sync_now_not_found
                                 SyncNowResult.FAILED -> R.string.sync_now_failed
                                 SyncNowResult.STOPPED -> R.string.sync_now_stopped
+                                SyncNowResult.BUSY -> R.string.sync_now_busy
                             },
                         ),
                         style = MaterialTheme.typography.bodyMedium,
@@ -270,4 +271,6 @@ private fun problemText(problem: SyncProblem): Int = when (problem) {
     SyncProblem.OTHER_VERSION -> R.string.sync_problem_version
     SyncProblem.OTHER_HOUSEHOLD -> R.string.sync_problem_other_household
     SyncProblem.NOT_PAIRED -> R.string.sync_problem_not_paired
+    SyncProblem.BUSY -> R.string.sync_problem_busy
+    SyncProblem.STOPPED -> R.string.sync_problem_stopped
 }

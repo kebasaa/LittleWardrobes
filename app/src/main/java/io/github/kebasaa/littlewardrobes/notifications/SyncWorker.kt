@@ -23,6 +23,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * "Sync once a day" (SYNC-09, work_plan.md B8 "Triggers and status"): only if the parents turned it on for this
@@ -44,6 +45,8 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
             container.sync.syncNow()
             delay(LISTEN_MILLIS)
         }
+        // A sync that another phone started meanwhile goes on after the listener has stopped: until it ends.
+        withTimeoutOrNull(FINISH_MILLIS) { container.sync.state.first { it.running.isEmpty() } }
         if (toReview(container) > before) SyncNotification.show(applicationContext)
         return Result.success()
     }
@@ -55,6 +58,9 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
         private const val NAME = "household_sync"
         private const val DAYS = 1L
         private const val LISTEN_MILLIS = 45_000L
+
+        /** WorkManager stops a worker after 10 minutes. */
+        private const val FINISH_MILLIS = 5 * 60_000L
 
         /**
          * Plans the daily runs while the setting is on and takes them back when it is turned off, from the start of

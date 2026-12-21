@@ -39,7 +39,7 @@ data class PeerStatus(
 )
 
 /** What "Sync now" did, for the message under it. */
-enum class SyncNowResult { DONE, NOT_FOUND, FAILED, STOPPED }
+enum class SyncNowResult { DONE, NOT_FOUND, FAILED, STOPPED, BUSY }
 
 /**
  * The sync part of the Household screen (SYNC-13).
@@ -120,12 +120,7 @@ class SyncStatusViewModel internal constructor(
         syncJob = viewModelScope.launch {
             try {
                 val round = runSync()
-                result.value = when {
-                    round.failed.isEmpty() -> SyncNowResult.DONE
-                    round.synced.isEmpty() && round.failed.values.all { it == SyncProblem.NOT_FOUND } ->
-                        SyncNowResult.NOT_FOUND
-                    else -> SyncNowResult.FAILED
-                }
+                result.value = resultOf(round)
             } finally {
                 isSyncing.value = false
             }
@@ -159,6 +154,18 @@ class SyncStatusViewModel internal constructor(
 
     companion object {
         private const val STOP_MILLIS = 5_000L
+
+        /** What a round of "Sync now" says: a phone that was busy is no sync that worked. */
+        internal fun resultOf(round: SyncRound): SyncNowResult {
+            val problems = round.failed.values
+            return when {
+                problems.isEmpty() -> SyncNowResult.DONE
+                SyncProblem.STOPPED in problems -> SyncNowResult.STOPPED
+                round.synced.isEmpty() && problems.all { it == SyncProblem.NOT_FOUND } -> SyncNowResult.NOT_FOUND
+                problems.all { it == SyncProblem.BUSY || it == SyncProblem.NOT_FOUND } -> SyncNowResult.BUSY
+                else -> SyncNowResult.FAILED
+            }
+        }
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {

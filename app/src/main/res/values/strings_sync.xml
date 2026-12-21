@@ -96,10 +96,13 @@
     <string name="sync_problem_broken_off">The last sync broke off. The next one goes on from there.</string>
     <string name="sync_problem_other_household">That phone is in another household now. Pair it again to sync.</string>
     <string name="sync_problem_not_paired">That phone has removed this one from the household. Pair them again to sync.</string>
+    <string name="sync_problem_busy">Busy with another sync. Try again shortly.</string>
+    <string name="sync_problem_stopped">Stopped. The next sync goes on from there.</string>
     <string name="sync_now_done">Synced.</string>
     <string name="sync_now_not_found">No phone of the household was found on this Wi-Fi. Open Little Wardrobes on the other phone too, on the same Wi-Fi, and try again.</string>
     <string name="sync_now_failed">Not every phone could be synced with. See above.</string>
     <string name="sync_now_stopped">Stopped. The next sync goes on where this one stopped.</string>
+    <string name="sync_now_busy">Nothing was exchanged: the phones are still busy with another sync. Try again shortly.</string>
     <plurals name="sync_review_count">
         <item quantity="one">%d thing to review after syncing</item>
         <item quantity="other">%d things to review after syncing</item>

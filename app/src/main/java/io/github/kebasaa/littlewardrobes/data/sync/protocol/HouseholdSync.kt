@@ -1,5 +1,6 @@
 package io.github.kebasaa.littlewardrobes.data.sync.protocol
 
+import androidx.annotation.VisibleForTesting
 import io.github.kebasaa.littlewardrobes.data.sync.discovery.PeerAddress
 import io.github.kebasaa.littlewardrobes.data.sync.peers.PairedDevice
 import io.github.kebasaa.littlewardrobes.data.sync.peers.PeerRepository
@@ -10,13 +11,15 @@ import java.io.Closeable
 import java.io.IOException
 import java.net.SocketException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +30,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
@@ -49,6 +51,15 @@ enum class SyncProblem {
 
     /** The other phone does not sync with this one: it removed it from the household. */
     NOT_PAIRED,
+
+    /**
+     * A sync between the two phones is running already, or the other phone has not noticed yet that the last one
+     * broke off. Nothing was exchanged; trying again shortly works.
+     */
+    BUSY,
+
+    /** Stopped by [HouseholdSync.stop]; the next sync goes on from there. */
+    STOPPED,
 }
 
 /**
@@ -89,7 +100,10 @@ data class SyncRound(
  * - One sync with a phone at a time. If two phones call each other at the same moment, the one with the smaller
  *   device ID keeps its call and the other answers it.
  * - Each running sync says how far it is ([SyncActivity.progress]) and can be stopped ([stop]); the next one goes
- *   on where it stopped.
+ *   on where it stopped. A sync runs in a job of its own, so stopping it leaves the listener and the caller going.
+ * - A sync that another phone has started goes on when the listener stops (the app leaves the screen, the daily
+ *   sync ends), until it ends or its connection times out.
+ * - Nothing that goes wrong in a sync ends the app: it becomes a [SyncProblem].
  *
  * @param scope lives as long as the app.
  * @param afterSync runs after each sync that brought something.
@@ -109,6 +123,9 @@ class HouseholdSync(
     private val listeners = MutableStateFlow(0)
     private val locks = ConcurrentHashMap<String, Mutex>()
     private val jobs = ConcurrentHashMap<String, Job>()
+
+    /** How often [stop] was called: a round of [syncNow] started before the last one goes no further. */
+    private val stops = AtomicInteger()
 
     /** What it is doing now. */
     val state: StateFlow<SyncActivity> = activity.asStateFlow()
@@ -158,8 +175,12 @@ class HouseholdSync(
         awaitCancellation()
     }
 
-    /** Stops the syncs that are running, both ways. The next sync with each phone goes on where it stopped. */
+    /**
+     * Stops the syncs that are running, both ways, and the rounds of [syncNow]. The next sync with each phone goes on
+     * where it stopped. The listener goes on.
+     */
     fun stop() {
+        stops.incrementAndGet()
         jobs.values.forEach { it.cancel() }
     }
 
@@ -168,10 +189,18 @@ class HouseholdSync(
      * Listens meanwhile, so that they can call too.
      */
     suspend fun syncNow(only: String? = null): SyncRound = whileListening {
-        val devices = peers.trusted.first().filter { only == null || it.id == only }
+        val round = stops.get()
+        val devices = orOnFailure({ emptyList() }) { peers.trusted.first() }.filter { only == null || it.id == only }
         if (devices.isEmpty()) return@whileListening SyncRound(emptyList(), emptyMap())
         val addresses = orOnFailure({ emptyMap() }) { network.find(devices.map { it.id }.toSet(), findMillis) }
-        val outcomes = devices.associate { it.id to syncWith(it, addresses[it.id].orEmpty()) }
+        val outcomes = devices.associate { device ->
+            val problem = if (stops.get() != round) {
+                SyncProblem.STOPPED
+            } else {
+                syncWith(device, addresses[device.id].orEmpty())
+            }
+            device.id to problem
+        }
         SyncRound(
             synced = outcomes.filterValues { it == null }.keys.toList(),
             failed = outcomes.filterValues { it != null }.mapValues { checkNotNull(it.value) },
@@ -179,21 +208,22 @@ class HouseholdSync(
     }
 
     /**
-     * Calls [device] at the first of [addresses] that answers and syncs with it. Returns null if it worked or a sync
-     * with it is running already, else the problem.
+     * Calls [device] at the first of [addresses] that answers and syncs with it. Returns null if it worked, else the
+     * problem; [SyncProblem.BUSY] if a sync with it is running already, here or on the other phone.
      */
     suspend fun syncWith(device: PairedDevice, addresses: List<PeerAddress>): SyncProblem? {
         val lock = lockOf(device.id)
-        if (!lock.tryLock()) return null
+        if (!lock.tryLock()) return noted(device.id, SyncProblem.BUSY)
         try {
-            if (!data.isPaired(device.id)) return SyncProblem.NOT_PAIRED
-            val connection = connectToAny(addresses, PeerTrust.only(device.fingerprint))
-                ?: return noted(device.id, SyncProblem.NOT_FOUND)
-            return running(device.id) {
-                connection.closingOnCancel {
+            return orOnFailure({ noted(device.id, SyncProblem.BROKEN_OFF) }) {
+                if (!data.isPaired(device.id)) return@orOnFailure SyncProblem.NOT_PAIRED
+                val connection = connectToAny(addresses, PeerTrust.only(device.fingerprint))
+                    ?: return@orOnFailure noted(device.id, SyncProblem.NOT_FOUND)
+                running(device.id, connection) {
                     val session = SyncSession(connection, data, batchSize, onProgress = progressOf(device.id))
-                    val isDone = session.call()
-                    if (isDone && session.received > 0) afterSync()
+                    if (!session.call()) return@running SyncProblem.BUSY
+                    if (session.received > 0) afterSync()
+                    null
                 }
             }
         } finally {
@@ -231,9 +261,10 @@ class HouseholdSync(
                         if (isActive) throw e
                         break
                     }
-                    launch { answer(connection) }
+                    // Not a child: a sync that has started ends by itself, also once the listener stops.
+                    scope.launch { answer(connection) }
                 }
-                // Cancelled: the children end with it.
+                // Cancelled: the advertising ends with it.
             }
         } finally {
             listening.value = null
@@ -243,50 +274,79 @@ class HouseholdSync(
 
     private suspend fun answer(connection: FrameConnection) {
         val peer = connection.peerFingerprint
-        orOnFailure({ noted(peer, SyncProblem.BROKEN_OFF) }) { answer(connection, peer) }
-    }
-
-    private suspend fun answer(connection: FrameConnection, peer: String) {
-        connection.closingOnCancel<Unit> {
-            val session = SyncSession(connection, data, batchSize, onProgress = progressOf(peer))
-            try {
-                session.awaitHello()
-            } catch (e: SyncRefusedException) {
-                noted(peer, e.reason.problem)
-                return@closingOnCancel
-            }
-            val lock = lockOf(peer)
-            val isOurs = lock.tryLock() ||
-                (data.deviceId() > peer && withTimeoutOrNull(BUSY_WAIT_MILLIS) { lock.lock() } != null)
-            if (!isOurs) {
-                session.busy()
-                return@closingOnCancel
-            }
-            try {
-                running(peer) {
-                    session.answer()
-                    if (session.received > 0) afterSync()
-                }
-            } finally {
-                lock.unlock()
-            }
+        orOnFailure<Unit>({
+            connection.close()
+            noted(peer, SyncProblem.BROKEN_OFF)
+        }) {
+            answer(connection, peer)
         }
     }
 
-    private fun lockOf(peer: String): Mutex = locks.getOrPut(peer) { Mutex() }
-
-    /** Runs [block] as the sync with [peer] and returns its problem, if any. [stop] cancels it. */
-    private suspend fun running(peer: String, block: suspend () -> Unit): SyncProblem? {
-        val job = currentCoroutineContext().job
-        jobs[peer] = job
-        activity.update { it.copy(running = it.running + peer) }
-        val problem = try {
-            orOnFailure<SyncProblem?>({ (it as? SyncRefusedException)?.reason?.problem ?: SyncProblem.BROKEN_OFF }) {
-                block()
+    private suspend fun answer(connection: FrameConnection, peer: String) {
+        val session = SyncSession(connection, data, batchSize, onProgress = progressOf(peer))
+        val refusal = connection.closingOnCancel(thenClose = false) {
+            try {
+                session.awaitHello()
+                null
+            } catch (e: SyncRefusedException) {
+                e.reason.problem
+            }
+        }
+        if (refusal != null) {
+            connection.close()
+            noted(peer, refusal)
+            return
+        }
+        val lock = lockOf(peer)
+        val isOurs = lock.tryLock() ||
+            (data.deviceId() > peer && withTimeoutOrNull(BUSY_WAIT_MILLIS) { lock.lock() } != null)
+        if (!isOurs) {
+            connection.closingOnCancel { session.busy() }
+            return
+        }
+        try {
+            running(peer, connection) {
+                session.answer()
+                if (session.received > 0) afterSync()
                 null
             }
         } finally {
-            jobs.remove(peer, job)
+            lock.unlock()
+        }
+    }
+
+    /** The lock that lets one sync with [peer] run at a time. */
+    @VisibleForTesting
+    internal fun lockOf(peer: String): Mutex = locks.getOrPut(peer) { Mutex() }
+
+    /**
+     * Runs [block] on [connection] as the sync with [peer], in a job of its own that [stop] cancels, and closes the
+     * connection at its end. Returns the problem, if any: [SyncProblem.STOPPED] if it was stopped. Only a cancelled
+     * caller ends with a [CancellationException].
+     */
+    private suspend fun running(
+        peer: String,
+        connection: FrameConnection,
+        block: suspend () -> SyncProblem?,
+    ): SyncProblem? {
+        var problem: SyncProblem? = null
+        activity.update { it.copy(running = it.running + peer) }
+        try {
+            coroutineScope {
+                val job = launch(start = CoroutineStart.LAZY) {
+                    problem = orOnFailure({ problemOf(it) }) { connection.closingOnCancel { block() } }
+                }
+                jobs[peer] = job
+                try {
+                    job.join()
+                } finally {
+                    jobs.remove(peer, job)
+                }
+                // Stopped: the closed connection may have ended it with an IOException first.
+                if (job.isCancelled) problem = SyncProblem.STOPPED
+            }
+        } finally {
+            connection.close()
             activity.update { it.copy(running = it.running - peer, progress = it.progress - peer) }
         }
         return noted(peer, problem)
@@ -303,15 +363,15 @@ class HouseholdSync(
         return problem
     }
 
-    /** The first connection that works, or null. A phone at an old address with another certificate is refused. */
+    /**
+     * The first connection that works, or null. A phone at an old address with another certificate is refused, and
+     * so is an address that is no address (e.g. a port out of range).
+     */
     private suspend fun connectToAny(addresses: List<PeerAddress>, trust: PeerTrust): FrameConnection? =
         withContext(Dispatchers.IO) {
             for (address in addresses) {
-                try {
-                    return@withContext transport.connect(address.address, address.port, trust)
-                } catch (e: IOException) {
-                    // The next one.
-                }
+                val connection = orOnFailure({ null }) { transport.connect(address.address, address.port, trust) }
+                if (connection != null) return@withContext connection
             }
             null
         }
@@ -327,6 +387,10 @@ class HouseholdSync(
 
         /** How long a call waits for a sync with the same phone in the other direction to end. */
         private const val BUSY_WAIT_MILLIS = 20_000L
+
+        /** What a sync that threw [e] is. */
+        private fun problemOf(e: Exception): SyncProblem =
+            (e as? SyncRefusedException)?.reason?.problem ?: SyncProblem.BROKEN_OFF
 
         private val Refusal.problem: SyncProblem
             get() = when (this) {
@@ -356,15 +420,29 @@ class HouseholdSync(
             }
         }
 
-        /** Runs [block] (on `Dispatchers.IO`) and closes the connection at its end, or as soon as it is cancelled. */
-        private suspend fun <T> FrameConnection.closingOnCancel(block: suspend () -> T): T = coroutineScope {
+        /**
+         * Runs [block] (on `Dispatchers.IO`) and closes the connection if it is cancelled or fails, at once, which ends
+         * a blocking read; and at its end if [thenClose]. The closer is a child of the same scope as [block], so
+         * cancelling the caller cancels both, and it starts at once, so that it closes also if that happens early.
+         */
+        private suspend fun <T> FrameConnection.closingOnCancel(
+            thenClose: Boolean = true,
+            block: suspend () -> T,
+        ): T = coroutineScope {
             val connection = this@closingOnCancel
-            val closer = launch { closeOnCancel(connection) }
+            val isFinished = AtomicBoolean(false)
+            val closer = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    awaitCancellation()
+                } finally {
+                    if (!isFinished.get()) connection.close()
+                }
+            }
             try {
-                withContext(Dispatchers.IO) { block() }
+                withContext(Dispatchers.IO) { block() }.also { isFinished.set(true) }
             } finally {
                 closer.cancel()
-                connection.close()
+                if (thenClose) connection.close()
             }
         }
     }

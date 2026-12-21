@@ -1,6 +1,13 @@
 package io.github.kebasaa.littlewardrobes.data.sync.protocol
 
 import io.github.kebasaa.littlewardrobes.data.db.Tables
+import io.github.kebasaa.littlewardrobes.data.merge.ChangeBatch
+import io.github.kebasaa.littlewardrobes.data.sync.discovery.PeerAddress
+import io.github.kebasaa.littlewardrobes.data.sync.transport.FrameConnection
+import io.github.kebasaa.littlewardrobes.ui.sync.status.SyncNowResult
+import io.github.kebasaa.littlewardrobes.ui.sync.status.SyncStatusViewModel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import io.github.kebasaa.littlewardrobes.data.merge.SyncPhones
 import io.github.kebasaa.littlewardrobes.data.sync.pairing.PairingPhone
 import io.github.kebasaa.littlewardrobes.data.sync.pairing.pair
@@ -53,6 +60,27 @@ class HouseholdSyncTest {
 
     private suspend fun assertSame(one: SyncDevice, other: SyncDevice) {
         assertEquals(one.phone.rows(), other.phone.rows())
+    }
+
+    /** The hello of [device] in a sync that reads from the start. */
+    private suspend fun helloOf(device: SyncDevice) = SyncMessage.Hello(
+        protocol = SyncSession.PROTOCOL,
+        schema = device.data.schemaVersion(),
+        householdId = device.data.householdId().orEmpty(),
+        readUpTo = 0,
+    )
+
+    private fun FrameConnection.send(message: SyncMessage) = send(SyncMessage.serializer(), message)
+
+    private fun FrameConnection.receive(): SyncMessage = receive(SyncMessage.serializer())
+
+    /** [caller] connects to [called], which listens, and they say hello. */
+    private suspend fun calling(caller: SyncDevice, called: SyncDevice): FrameConnection = withContext(Dispatchers.IO) {
+        val port = checkNotNull(called.sync.listeningPort.value)
+        caller.transport.connect(PairingPhone.LOOPBACK, port, PeerTrust.only(called.id)).also { connection ->
+            connection.send(helloOf(caller))
+            assertTrue(connection.receive() is SyncMessage.Hello)
+        }
     }
 
     @Test
@@ -162,9 +190,8 @@ class HouseholdSyncTest {
     @Test
     fun aSyncSaysHowFarItIs() = runBlocking {
         val (anna, ben) = pairedTwo()
-        anna.phone.addChild("mia", "Mia")
-        anna.phone.addPhoto("first photo")
-        anna.phone.addPhoto("second photo")
+        anna.phone.addChild("mia", "Mia", photoAssetId = anna.phone.addPhoto("first photo").id)
+        anna.phone.addChild("leo", "Leo", photoAssetId = anna.phone.addPhoto("second photo").id)
         val steps = Collections.synchronizedList(mutableListOf<SyncProgress>())
 
         anna.listening {
@@ -203,19 +230,35 @@ class HouseholdSyncTest {
                 }
             }
         }
-        // Another phone at Ben's address is not taken for Ben: its certificate is not the one paired.
+        // Another phone at Ben's address is not taken for Ben: its certificate is not the one paired. Neither
+        // phone gets anything from the other.
+        val annasRows = anna.phone.rows()
+        val strangersRows = stranger.phone.rows()
         stranger.listening {
             val problem = anna.sync.syncWith(anna.deviceOf(ben), listOfNotNull(stranger.address()))
             assertEquals(SyncProblem.NOT_FOUND, problem)
         }
-        assertNull(stranger.phone.child("mia"))
+        assertEquals(annasRows, anna.phone.rows())
+        assertEquals(strangersRows, stranger.phone.rows())
+        assertTrue(stranger.sync.state.value.problems.isEmpty())
 
-        // Once Ben has removed Anna from the household, Anna gets nothing from it.
+        // Once Ben has removed Anna from the household, its listener refuses Anna's certificate, and Anna gets
+        // nothing from it.
         ben.pairing.peers.revoke(anna.id)
+        ben.listening {
+            val port = checkNotNull(ben.sync.listeningPort.value)
+            withContext(Dispatchers.IO) {
+                assertThrows(IOException::class.java) {
+                    anna.transport.connect(PairingPhone.LOOPBACK, port, PeerTrust.only(ben.id)).close()
+                }
+            }
+        }
         val round = syncNow(anna, ben)
 
-        assertTrue(ben.id in round.failed)
+        assertEquals(SyncProblem.NOT_FOUND, round.failed[ben.id])
         assertNull(anna.phone.child("mia"))
+        assertEquals(annasRows, anna.phone.rows())
+        assertNull(anna.pairing.syncPeer(ben.id)?.lastSyncAt)
     }
 
     @Test
@@ -234,11 +277,160 @@ class HouseholdSyncTest {
             }
         }
 
-        assertTrue(fromAnna.failed.isEmpty())
-        assertTrue(fromBen.failed.isEmpty())
+        // The call that the other phone could not take is Busy; the other one does the whole sync, both ways.
+        val problems = fromAnna.failed.values + fromBen.failed.values
+        assertTrue(problems.toString(), problems.all { it == SyncProblem.BUSY })
+        assertTrue(fromAnna.synced.isNotEmpty() || fromBen.synced.isNotEmpty())
         assertSame(anna, ben)
         assertNotNull(anna.phone.child("leo"))
         assertNotNull(ben.phone.child("mia"))
+    }
+
+    @Test
+    fun aPhoneThatIsBusyWithTheOtherOneSaysSoAndNothingIsExchanged() = runBlocking {
+        val (anna, ben) = pairedTwo()
+        ben.phone.addChild("mia", "Mia")
+
+        // A sync of Anna's phone with Ben's is still running on Anna's.
+        val running = anna.sync.lockOf(ben.id)
+        running.lock()
+        val round = try {
+            syncNow(anna, ben)
+        } finally {
+            running.unlock()
+        }
+        assertEquals(mapOf(ben.id to SyncProblem.BUSY), round.failed)
+        assertTrue(round.synced.isEmpty())
+        assertEquals(SyncNowResult.BUSY, SyncStatusViewModel.resultOf(round))
+
+        // Or on the phone that is called: the one with the smaller device ID answers Busy at once.
+        val (smaller, larger) = listOf(anna, ben).sortedBy { it.id }
+        val answering = smaller.sync.lockOf(larger.id)
+        answering.lock()
+        val problem = try {
+            smaller.listening { larger.sync.syncWith(larger.deviceOf(smaller), listOfNotNull(smaller.address())) }
+        } finally {
+            answering.unlock()
+        }
+        assertEquals(SyncProblem.BUSY, problem)
+        assertEquals(SyncProblem.BUSY, larger.sync.state.value.problems[smaller.id])
+
+        assertNull(anna.phone.child("mia"))
+        assertNull(anna.pairing.syncPeer(ben.id)?.lastSyncAt)
+        assertNull(ben.pairing.syncPeer(anna.id)?.lastSyncAt)
+    }
+
+    @Test
+    fun stopEndsTheSyncButNotTheListener() = runBlocking {
+        val (anna, ben) = pairedTwo()
+        // Where Ben's phone finds Anna's, a listener with Anna's key takes the call and never answers.
+        val silent = withContext(Dispatchers.IO) { anna.transport.listen(PeerTrust.only(ben.id), 0) }
+        devices.network.elsewhere[anna.id] = PeerAddress(PairingPhone.LOOPBACK, silent.port)
+        val taken = async(Dispatchers.IO) { silent.accept() }
+        // The first sync with a phone that has just been paired starts while the app is open.
+        val open = launch(Dispatchers.IO) { ben.sync.whileOpen() }
+        try {
+            withTimeout(SyncDevice.WAIT_MILLIS) { ben.sync.state.first { anna.id in it.running } }
+            withTimeout(SyncDevice.WAIT_MILLIS) { ben.sync.listeningPort.first { it != null } }
+
+            ben.sync.stop()
+
+            // At once, and not when the connection times out.
+            withTimeout(STOP_MILLIS) { ben.sync.state.first { it.problems[anna.id] == SyncProblem.STOPPED } }
+            assertTrue(open.isActive)
+            assertNotNull(ben.sync.listeningPort.value)
+
+            // It still answers.
+            devices.network.elsewhere.clear()
+            anna.phone.addChild("mia", "Mia")
+            assertNull(anna.sync.syncWith(anna.deviceOf(ben), listOfNotNull(ben.address())))
+            assertNotNull(ben.phone.child("mia"))
+        } finally {
+            open.cancelAndJoin()
+            withContext(Dispatchers.IO) {
+                taken.await().close()
+                silent.close()
+            }
+        }
+    }
+
+    @Test
+    fun stopOnThePhoneThatAnswersEndsItAtOnce() = runBlocking {
+        val (anna, ben) = pairedTwo()
+        anna.phone.addChild("mia", "Mia")
+
+        anna.listening {
+            calling(ben, anna).use { connection ->
+                // Ben's phone asks for nothing more: Anna's waits for it.
+                withTimeout(SyncDevice.WAIT_MILLIS) { anna.sync.state.first { ben.id in it.running } }
+
+                anna.sync.stop()
+
+                withTimeout(STOP_MILLIS) { anna.sync.state.first { it.problems[ben.id] == SyncProblem.STOPPED } }
+                // The connection is closed: reading ends well before its timeout.
+                val started = System.nanoTime()
+                withContext(Dispatchers.IO) { runCatching { connection.receive() } }
+                assertTrue((System.nanoTime() - started) / 1_000_000 < STOP_MILLIS)
+            }
+            assertNotNull(anna.sync.listeningPort.value)
+        }
+        assertNull(anna.pairing.syncPeer(ben.id)?.lastSyncAt)
+    }
+
+    @Test
+    fun aSyncThatHasStartedGoesOnWhenTheListenerStops() = runBlocking {
+        val (anna, ben) = pairedTwo()
+        anna.phone.addChild("mia", "Mia")
+
+        val connection = anna.listening { calling(ben, anna) }
+        withTimeout(SyncDevice.WAIT_MILLIS) { anna.sync.listeningPort.first { it == null } }
+
+        // Ben's phone goes on as in a sync: all of Anna's changes, then nothing of its own.
+        withContext(Dispatchers.IO) {
+            connection.use {
+                var after = 0L
+                do {
+                    connection.send(SyncMessage.Pull(after, limit = 100))
+                    val batch = (connection.receive() as SyncMessage.Changes).batch
+                    ben.data.take(anna.id, batch)
+                    after = batch.lastSeq
+                } while (!batch.isLast)
+                connection.send(SyncMessage.YourTurn)
+                val asked = connection.receive() as SyncMessage.Pull
+                connection.send(SyncMessage.Changes(ChangeBatch(emptyList(), emptyList(), asked.after, isLast = true)))
+                assertEquals(SyncMessage.Done, connection.receive())
+                connection.send(SyncMessage.Done)
+            }
+        }
+
+        assertNotNull(ben.phone.child("mia"))
+        withTimeout(SyncDevice.WAIT_MILLIS) { anna.sync.state.first { ben.id !in it.running } }
+        assertNotNull(anna.pairing.syncPeer(ben.id)?.lastSyncAt)
+        assertNull(anna.sync.state.value.problems[ben.id])
+    }
+
+    @Test
+    fun aFileThatIsMissingOrNotTheRightOneIsNotTaken() = runBlocking {
+        val (anna, ben) = pairedTwo()
+        val gone = anna.phone.addPhoto("a photo whose file is gone")
+        val changed = anna.phone.addPhoto("a photo whose file has changed")
+        val fine = anna.phone.addPhoto("a photo that is fine")
+        anna.phone.addChild("mia", "Mia", photoAssetId = gone.id)
+        anna.phone.addChild("leo", "Leo", photoAssetId = changed.id)
+        anna.phone.addChild("ida", "Ida", photoAssetId = fine.id)
+        withContext(Dispatchers.IO) {
+            assertTrue(checkNotNull(anna.phone.mediaFiles.find(gone.sha256)).delete())
+            checkNotNull(anna.phone.mediaFiles.find(changed.sha256)).writeText("other")
+        }
+
+        val round = syncNow(ben, anna)
+
+        assertEquals(listOf(anna.id), round.synced)
+        assertNotNull(ben.phone.mediaFiles.find(fine.sha256))
+        assertNull(ben.phone.mediaFiles.find(gone.sha256))
+        assertNull(ben.phone.mediaFiles.find(changed.sha256))
+        // They are asked for again in the next sync.
+        assertEquals(setOf(gone.sha256, changed.sha256), ben.data.missingMedia().map { it.sha256 }.toSet())
     }
 
     @Test
@@ -274,5 +466,10 @@ class HouseholdSyncTest {
 
         assertEquals(0L, anna.data.readUpTo(ben.id))
         assertNotNull(anna.pairing.syncPeer(ben.id)?.lastSyncAt)
+    }
+
+    private companion object {
+        /** A stop ends a sync well before a read times out (`PairingPhone.TIMEOUTS`). */
+        const val STOP_MILLIS = 2_000L
     }
 }
