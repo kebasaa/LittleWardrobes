@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -203,4 +204,4 @@ internal fun NeededDot(modifier: Modifier = Modifier) {
 
 @Composable
 internal fun missingDescription(missingCount: Int): String? =
-    if (missingCount > 0) stringResource(R.string.inventory_still_needed, missingCount) else null
+    if (missingCount > 0) pluralStringResource(R.plurals.inventory_still_needed, missingCount, missingCount) else null

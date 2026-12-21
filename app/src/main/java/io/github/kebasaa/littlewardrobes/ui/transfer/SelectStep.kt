@@ -373,6 +373,6 @@ private fun countText(lineIds: List<String>, selected: Set<String>): String {
     return if (count == 0) {
         pluralStringResource(R.plurals.transfer_items, lineIds.size, lineIds.size)
     } else {
-        stringResource(R.string.transfer_selected_of, count, lineIds.size)
+        pluralStringResource(R.plurals.transfer_selected_of, lineIds.size, count, lineIds.size)
     }
 }

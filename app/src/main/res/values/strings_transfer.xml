@@ -17,8 +17,11 @@
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
     </plurals>
-    <!-- Of a size, a season or a category -->
-    <string name="transfer_selected_of">%1$d of %2$d selected</string>
+    <!-- Of a size, a season or a category; the plural follows the second number -->
+    <plurals name="transfer_selected_of">
+        <item quantity="one">%1$d of %2$d selected</item>
+        <item quantity="other">%1$d of %2$d selected</item>
+    </plurals>
     <!-- Below the list, for the whole selection -->
     <plurals name="transfer_selected">
         <item quantity="one">%1$d item selected</item>

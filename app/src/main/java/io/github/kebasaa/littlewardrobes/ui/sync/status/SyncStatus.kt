@@ -254,13 +254,16 @@ private fun progressText(progress: SyncProgress): String {
         SyncStep.CHANGES -> if (total == null) {
             stringResource(R.string.sync_progress_changes, progress.done)
         } else {
-            stringResource(R.string.sync_progress_changes_of, progress.done, total)
+            pluralStringResource(R.plurals.sync_progress_changes_of, total, progress.done, total)
         }
-        SyncStep.MEDIA -> stringResource(R.string.sync_progress_media, progress.done, total ?: progress.done)
+        SyncStep.MEDIA -> {
+            val all = total ?: progress.done
+            pluralStringResource(R.plurals.sync_progress_media, all, progress.done, all)
+        }
         SyncStep.SENDING -> if (total == null) {
             stringResource(R.string.sync_progress_sending, progress.done)
         } else {
-            stringResource(R.string.sync_progress_sending_of, progress.done, total)
+            pluralStringResource(R.plurals.sync_progress_sending_of, total, progress.done, total)
         }
     }
 }

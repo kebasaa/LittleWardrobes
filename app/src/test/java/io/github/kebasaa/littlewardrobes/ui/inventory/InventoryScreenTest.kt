@@ -1,6 +1,7 @@
 package io.github.kebasaa.littlewardrobes.ui.inventory
 
 import androidx.activity.compose.setContent
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
@@ -60,6 +61,8 @@ class InventoryScreenTest {
 
     private fun text(@StringRes id: Int, vararg args: Any): String = app.getString(id, *args)
 
+    private fun plural(@PluralsRes id: Int, count: Int): String = app.resources.getQuantityString(id, count, count)
+
     private fun described(@StringRes id: Int, vararg args: Any): SemanticsMatcher =
         hasContentDescription(text(id, *args))
 
@@ -117,7 +120,7 @@ class InventoryScreenTest {
             compose.onNode(described(R.string.inventory_have_less, "Night suit", 0)).assertIsNotEnabled()
             // With no number wanted there is nothing to get.
             compose.onNode(hasText(text(R.string.inventory_complete))).assertIsDisplayed()
-            assertNotShown(hasText(text(R.string.inventory_needed_button, 0)))
+            assertNotShown(hasText(plural(R.plurals.inventory_needed_button, 0)))
         }
     }
 
@@ -165,7 +168,7 @@ class InventoryScreenTest {
         app.addClothes(anna, BODYSUIT, have = 2, want = 2)
         app.addClothes(anna, BODYSUIT, have = 0, want = 3, sizeKey = "eu74", season = Season.WINTER)
         start {
-            compose.waitFor(hasText(text(R.string.inventory_needed_button, 4))).performClick()
+            compose.waitFor(hasText(plural(R.plurals.inventory_needed_button, 4))).performClick()
 
             compose.waitFor(hasText(text(R.string.inventory_needed_title))).assertIsDisplayed()
             compose.onNode(hasText("5/6")).assertIsDisplayed()
@@ -176,7 +179,7 @@ class InventoryScreenTest {
             compose.waitFor(hasText("6/6")).assertIsDisplayed()
 
             compose.onNode(described(R.string.navigate_back)).performClick()
-            compose.waitFor(hasText(text(R.string.inventory_needed_button, 3))).assertIsDisplayed()
+            compose.waitFor(hasText(plural(R.plurals.inventory_needed_button, 3))).assertIsDisplayed()
         }
     }
 
@@ -188,7 +191,7 @@ class InventoryScreenTest {
             // Once, not also as the floating button.
             compose.onNode(hasText(text(R.string.inventory_add_items))).assertIsDisplayed()
             listOf(
-                hasText(text(R.string.inventory_needed_button, 0)),
+                hasText(plural(R.plurals.inventory_needed_button, 0)),
                 hasText("still needed", substring = true),
             ).forEach(::assertNotShown)
         }

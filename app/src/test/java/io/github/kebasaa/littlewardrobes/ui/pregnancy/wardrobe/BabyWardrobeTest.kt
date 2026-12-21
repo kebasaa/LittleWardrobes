@@ -1,6 +1,7 @@
 package io.github.kebasaa.littlewardrobes.ui.pregnancy.wardrobe
 
 import androidx.activity.compose.setContent
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.SemanticsMatcher
@@ -67,6 +68,8 @@ class BabyWardrobeTest {
     private val twins = PregnancyDetails(babyCount = 2, names = listOf(null, "Mia"))
 
     private fun text(@StringRes id: Int, vararg args: Any): String = app.getString(id, *args)
+
+    private fun plural(@PluralsRes id: Int, count: Int): String = app.resources.getQuantityString(id, count, count)
 
     private fun button(@StringRes id: Int, vararg args: Any): SemanticsMatcher =
         hasText(text(id, *args)) and hasClickAction()
@@ -210,7 +213,7 @@ class BabyWardrobeTest {
 
             compose.onNode(button(R.string.pregnancy_wardrobe_of, "Mia")).performClick()
             compose.waitFor(hasText("4/6")).assertIsDisplayed()
-            compose.waitFor(hasText(text(R.string.inventory_needed_button, 4))).assertIsDisplayed()
+            compose.waitFor(hasText(plural(R.plurals.inventory_needed_button, 4))).assertIsDisplayed()
             goBack()
 
             compose.waitFor(button(R.string.pregnancy_wardrobe_prepare_for, "Baby 1")).performClick()

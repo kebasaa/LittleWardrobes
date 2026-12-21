@@ -1,5 +1,6 @@
 package io.github.kebasaa.littlewardrobes.ui.inventory.customise
 
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -51,6 +52,8 @@ class CustomiseTest {
     private val app: LittleWardrobesApp = ApplicationProvider.getApplicationContext()
 
     private fun text(@StringRes id: Int, vararg args: Any): String = app.getString(id, *args)
+
+    private fun plural(@PluralsRes id: Int, count: Int): String = app.resources.getQuantityString(id, count, count)
 
     private fun addAnna(): String = app.addChild("Anna").id.also { app.recordSize(it, "eu68") }
 
@@ -146,22 +149,22 @@ class CustomiseTest {
     @Test
     fun onlySomePiecesAreMarkedAsNeutral() {
         app.addClothes(addAnna(), SLEEPSUIT_KEY, have = 4, want = 6)
-        val twoMarked = hasContentDescription(", " + text(R.string.suggestion_neutral_some, 2), substring = true)
+        val twoMarked = hasContentDescription(", " + plural(R.plurals.suggestion_neutral_some, 2), substring = true)
         start {
             compose.waitFor(hasText("4/6")).performClick()
             tap(R.string.suggestion_neutral_mark)
             // All of them, until the parents say otherwise.
             compose.waitFor(hasText(text(R.string.suggestion_neutral_question, 4))).assertIsDisplayed()
-            compose.onNode(hasContentDescription(text(R.string.suggestion_neutral_more, 4))).assertIsNotEnabled()
-            compose.onNode(hasContentDescription(text(R.string.suggestion_neutral_less, 4))).performClick()
-            compose.waitFor(hasContentDescription(text(R.string.suggestion_neutral_less, 3))).performClick()
+            compose.onNode(hasContentDescription(plural(R.plurals.suggestion_neutral_more, 4))).assertIsNotEnabled()
+            compose.onNode(hasContentDescription(plural(R.plurals.suggestion_neutral_less, 4))).performClick()
+            compose.waitFor(hasContentDescription(plural(R.plurals.suggestion_neutral_less, 3))).performClick()
             tap(R.string.customise_save)
             compose.waitFor(hasText(text(R.string.suggestion_neutral_marked))).assertIsDisplayed()
             compose.waitFor(twoMarked).assertIsDisplayed()
 
             tap(R.string.suggestion_neutral_or_girl)
-            compose.waitFor(hasContentDescription(text(R.string.suggestion_neutral_more, 2))).performClick()
-            compose.waitFor(hasContentDescription(text(R.string.suggestion_neutral_more, 3))).performClick()
+            compose.waitFor(hasContentDescription(plural(R.plurals.suggestion_neutral_more, 2))).performClick()
+            compose.waitFor(hasContentDescription(plural(R.plurals.suggestion_neutral_more, 3))).performClick()
             tap(R.string.customise_save)
             compose.waitFor(marked).assertIsDisplayed()
             assertNotShown(twoMarked)
@@ -371,7 +374,7 @@ class CustomiseTest {
     fun theLastLineOfStillNeededCanBeBroughtBack() {
         app.addClothes(addAnna(), SLEEPSUIT_KEY, have = 4, want = 6)
         start {
-            tap(R.string.inventory_needed_button, 2)
+            compose.waitFor(hasText(plural(R.plurals.inventory_needed_button, 2))).performClick()
             compose.waitFor(hasText(text(R.string.inventory_needed_title)))
             compose.waitForIdle()
             compose.waitFor(hasText("4/6")).performClick()

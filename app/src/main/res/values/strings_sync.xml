@@ -82,14 +82,23 @@
     <string name="sync_stop">Stop</string>
     <!-- %1$d: how many changes have come so far -->
     <string name="sync_progress_changes">Changes: %1$d received</string>
-    <!-- %1$d of %2$d -->
-    <string name="sync_progress_changes_of">%1$d of %2$d changes received</string>
-    <!-- %1$d of %2$d -->
-    <string name="sync_progress_media">%1$d of %2$d photos and videos</string>
+    <!-- %1$d of %2$d; the plural follows the second number -->
+    <plurals name="sync_progress_changes_of">
+        <item quantity="one">%1$d of %2$d change received</item>
+        <item quantity="other">%1$d of %2$d changes received</item>
+    </plurals>
+    <!-- %1$d of %2$d; the plural follows the second number -->
+    <plurals name="sync_progress_media">
+        <item quantity="one">%1$d of %2$d photo or video</item>
+        <item quantity="other">%1$d of %2$d photos and videos</item>
+    </plurals>
     <!-- %1$d: how many changes and files have gone so far -->
     <string name="sync_progress_sending">Sending: %1$d</string>
-    <!-- %1$d of %2$d -->
-    <string name="sync_progress_sending_of">%1$d of %2$d changes sent</string>
+    <!-- %1$d of %2$d; the plural follows the second number -->
+    <plurals name="sync_progress_sending_of">
+        <item quantity="one">%1$d of %2$d change sent</item>
+        <item quantity="other">%1$d of %2$d changes sent</item>
+    </plurals>
     <string name="sync_daily_title">Sync once a day</string>
     <string name="sync_daily_text">On the home Wi-Fi, with the phones of the household that answer then. Each phone decides this for itself.</string>
     <string name="sync_problem_not_found">Not found on this Wi-Fi.</string>

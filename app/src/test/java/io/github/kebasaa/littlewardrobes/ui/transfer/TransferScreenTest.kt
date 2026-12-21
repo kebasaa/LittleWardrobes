@@ -174,7 +174,7 @@ class TransferScreenTest {
 
             // A whole size, of which one line is selected already.
             val size68 = text(R.string.inventory_size_heading, "68", "3–6 months")
-            val oneOfTwo = text(R.string.transfer_selected_of, 1, 2)
+            val oneOfTwo = app.resources.getQuantityString(R.plurals.transfer_selected_of, 2, 1, 2)
             compose.scrollTo(hasContentDescription("$size68, $oneOfTwo")).performClick()
             compose.waitFor(hasText(count(R.plurals.transfer_selected, 3)))
 

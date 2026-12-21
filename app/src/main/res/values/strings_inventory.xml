@@ -18,7 +18,12 @@
 
     <!-- A line: have/want, e.g. "4/6" -->
     <string name="inventory_have_want">%1$d/%2$d</string>
-    <string name="inventory_still_needed">%1$d still needed</string>
+    <!-- After "Complete" or "2 still needed" on a line, e.g. "· Neutral" -->
+    <string name="inventory_status_more">· %1$s</string>
+    <plurals name="inventory_still_needed">
+        <item quantity="one">%1$d still needed</item>
+        <item quantity="other">%1$d still needed</item>
+    </plurals>
     <string name="inventory_complete">Complete</string>
     <string name="inventory_want">How many you want</string>
     <!-- An item or category that this version of the app does not know, from another phone -->
@@ -39,7 +44,10 @@
     <string name="inventory_empty_text">The clothes you keep track of in size %1$s (%2$s) appear here, with how many you have and how many you want.</string>
 
     <!-- The "still needed" view; the button that opens it shows the number of pieces -->
-    <string name="inventory_needed_button">%1$d needed</string>
+    <plurals name="inventory_needed_button">
+        <item quantity="one">%1$d needed</item>
+        <item quantity="other">%1$d needed</item>
+    </plurals>
     <string name="inventory_needed_title">Still needed</string>
     <string name="inventory_needed_none_title">Nothing is missing</string>
 

@@ -1,6 +1,7 @@
 package io.github.kebasaa.littlewardrobes.ui.inventory.essentials
 
 import androidx.activity.compose.setContent
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -53,6 +54,8 @@ class EssentialsViewTest {
     private val app: LittleWardrobesApp = ApplicationProvider.getApplicationContext()
 
     private fun text(@StringRes id: Int, vararg args: Any): String = app.getString(id, *args)
+
+    private fun plural(@PluralsRes id: Int, count: Int): String = app.resources.getQuantityString(id, count, count)
 
     private fun addAnna(): String = app.addChild("Anna").id.also { app.recordSize(it, "eu68") }
 
@@ -159,10 +162,10 @@ class EssentialsViewTest {
         app.addEssential(anna, "essential.washcloth", have = 8, want = 8)
         start {
             // The same in both views.
-            compose.waitFor(hasText(text(R.string.inventory_needed_button, 3))).assertIsDisplayed()
+            compose.waitFor(hasText(plural(R.plurals.inventory_needed_button, 3))).assertIsDisplayed()
             tap(R.string.inventory_essentials)
             compose.waitFor(hasText("8/8"))
-            tap(R.string.inventory_needed_button, 3)
+            compose.waitFor(hasText(plural(R.plurals.inventory_needed_button, 3)) and hasClickAction()).performClick()
 
             compose.waitFor(hasText(text(R.string.inventory_needed_title)))
             compose.waitForIdle()
@@ -178,8 +181,8 @@ class EssentialsViewTest {
             compose.waitFor(hasText("3/3")).assertIsDisplayed()
 
             tapDescribed(R.string.navigate_back)
-            compose.waitFor(hasText(text(R.string.inventory_needed_button, 1))).assertIsDisplayed()
-            tap(R.string.inventory_needed_button, 1)
+            compose.waitFor(hasText(plural(R.plurals.inventory_needed_button, 1))).assertIsDisplayed()
+            compose.waitFor(hasText(plural(R.plurals.inventory_needed_button, 1)) and hasClickAction()).performClick()
             compose.waitFor(hasText(text(R.string.inventory_needed_title)))
             compose.waitForIdle()
             compose.waitFor(hasText("5/6")).assertIsDisplayed()

@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
@@ -153,8 +154,8 @@ internal fun NeutralDialog(about: CustomiseDialog.Neutral, onSave: (Int) -> Unit
                 CountStepper(
                     count = neutral,
                     onChange = { neutral = (neutral + it).coerceIn(1, about.have) },
-                    lessDescription = stringResource(R.string.suggestion_neutral_less, neutral),
-                    moreDescription = stringResource(R.string.suggestion_neutral_more, neutral),
+                    lessDescription = pluralStringResource(R.plurals.suggestion_neutral_less, neutral, neutral),
+                    moreDescription = pluralStringResource(R.plurals.suggestion_neutral_more, neutral, neutral),
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)
                         .padding(vertical = 8.dp),

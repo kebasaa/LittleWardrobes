@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -146,7 +147,7 @@ private fun NameAndStatus(
                 )
                 if (neutral != null) {
                     Text(
-                        text = "· $neutral",
+                        text = stringResource(R.string.inventory_status_more, neutral),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -227,7 +228,7 @@ private fun LineDetails(
 internal fun neutralLabel(mark: NeutralMark, have: Int): String? = when {
     !mark.isMarked -> null
     mark.coversAll(have) -> stringResource(R.string.suggestion_neutral)
-    else -> stringResource(R.string.suggestion_neutral_some, mark.piecesOf(have))
+    else -> pluralStringResource(R.plurals.suggestion_neutral_some, mark.piecesOf(have), mark.piecesOf(have))
 }
 
 /** Says that only [neutral] of [have] pieces are copied or moved. */
@@ -241,5 +242,5 @@ private fun lineStatus(have: Int, want: Int): String =
     if (have >= want) {
         stringResource(R.string.inventory_complete)
     } else {
-        stringResource(R.string.inventory_still_needed, want - have)
+        pluralStringResource(R.plurals.inventory_still_needed, want - have, want - have)
     }

@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -167,7 +168,7 @@ internal fun InventoryHeader(
         if (neededCount > 0) {
             SuggestionChip(
                 onClick = onStillNeeded,
-                label = { Text(stringResource(R.string.inventory_needed_button, neededCount)) },
+                label = { Text(pluralStringResource(R.plurals.inventory_needed_button, neededCount, neededCount)) },
             )
         }
     }
