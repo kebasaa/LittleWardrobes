@@ -18,11 +18,11 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.MeasurementDetails
 import io.github.kebasaa.littlewardrobes.data.repo.MeasurementEntry
 import io.github.kebasaa.littlewardrobes.data.repo.details
+import io.github.kebasaa.littlewardrobes.ui.common.NoteText
 import io.github.kebasaa.littlewardrobes.ui.common.media.MediaGallery
 import io.github.kebasaa.littlewardrobes.ui.common.media.asGalleryItem
 import io.github.kebasaa.littlewardrobes.ui.growth.dateAndAge
 import io.github.kebasaa.littlewardrobes.ui.growth.formatDate
-import io.github.kebasaa.littlewardrobes.ui.inventory.components.NoteText
 import java.time.LocalDate
 
 private const val VALUE_SEPARATOR = " · "

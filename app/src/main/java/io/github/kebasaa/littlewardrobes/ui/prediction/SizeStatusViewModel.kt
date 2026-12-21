@@ -18,7 +18,7 @@ import io.github.kebasaa.littlewardrobes.domain.prediction.shortfallsIn
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlot
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
-import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
+import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import java.time.LocalDate
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi

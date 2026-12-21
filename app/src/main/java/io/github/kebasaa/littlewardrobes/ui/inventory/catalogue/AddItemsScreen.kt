@@ -19,15 +19,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,7 +39,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,10 +48,11 @@ import io.github.kebasaa.littlewardrobes.data.repo.InventoryPlace
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.ui.children.childLabel
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
+import io.github.kebasaa.littlewardrobes.ui.common.ActionMenu
+import io.github.kebasaa.littlewardrobes.ui.common.CategoryHeader
+import io.github.kebasaa.littlewardrobes.ui.common.MenuAction
+import io.github.kebasaa.littlewardrobes.ui.common.SearchField
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
-import io.github.kebasaa.littlewardrobes.ui.inventory.components.CategoryHeader
-import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryAction
-import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryMenu
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.ItemIllustration
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.labelRes
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.rememberCatalogueNames
@@ -116,6 +113,7 @@ fun AddItemsScreen(
                         // The best start for the new results, however far down the list was before.
                         scope.launch { listState.scrollToItem(0) }
                     },
+                    placeholder = stringResource(R.string.add_items_search),
                 )
                 LazyColumn(
                     state = listState,
@@ -143,7 +141,7 @@ fun AddItemsScreen(
                                 name = name,
                                 actions = if (category.builtIn == null) {
                                     ownActions(
-                                        edit = InventoryAction(R.string.customise_rename) {
+                                        edit = MenuAction(R.string.customise_rename) {
                                             customise.askName(category.subject)
                                         },
                                         subject = category.subject,
@@ -165,7 +163,7 @@ fun AddItemsScreen(
                                 },
                                 actions = if (item.builtIn == null) {
                                     ownActions(
-                                        edit = InventoryAction(R.string.customise_edit) { onEditItem(item.id) },
+                                        edit = MenuAction(R.string.customise_edit) { onEditItem(item.id) },
                                         subject = item.subject,
                                         kind = place.kind,
                                         customise = customise,
@@ -182,34 +180,6 @@ fun AddItemsScreen(
     }
 }
 
-@Composable
-private fun SearchField(query: String, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = query,
-        onValueChange = onChange,
-        placeholder = { Text(stringResource(R.string.add_items_search)) },
-        leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
-        trailingIcon = if (query.isEmpty()) {
-            null
-        } else {
-            {
-                IconButton(onClick = { onChange("") }) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_media_close),
-                        contentDescription = stringResource(R.string.add_items_search_clear),
-                    )
-                }
-            }
-        },
-        singleLine = true,
-        // The results change while typing; "Done" only closes the keyboard.
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        shape = MaterialTheme.shapes.extraLarge,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-    )
-}
 
 /** Where the items go, and what else there is. A search covers everything, without "Show all". */
 @Composable
@@ -286,13 +256,13 @@ private val CategoryChoices.subject: Subject
 
 /** Own items and categories are changed and removed here too: without a line they are only here. */
 private fun ownActions(
-    edit: InventoryAction,
+    edit: MenuAction,
     subject: Subject,
     kind: InventoryKind,
     customise: CustomiseViewModel,
-): List<InventoryAction> = listOf(
+): List<MenuAction> = listOf(
     edit,
-    InventoryAction(
+    MenuAction(
         if (kind == InventoryKind.CLOTHING) R.string.customise_remove_all_sizes else R.string.customise_remove,
     ) { customise.removeFrom(subject, place = null) },
 )
@@ -304,7 +274,7 @@ private fun ItemChoiceRow(
     name: String,
     detail: String?,
     onSelect: (Boolean) -> Unit,
-    actions: List<InventoryAction>,
+    actions: List<MenuAction>,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -326,7 +296,7 @@ private fun ItemChoiceRow(
                 )
             }
         }
-        InventoryMenu(actions, stringResource(R.string.add_items_actions, name))
+        ActionMenu(actions, stringResource(R.string.add_items_actions, name))
         Spacer(Modifier.width(12.dp))
         // The row handles the tap; the box only shows the state.
         Checkbox(checked = item.isSelected, onCheckedChange = null)

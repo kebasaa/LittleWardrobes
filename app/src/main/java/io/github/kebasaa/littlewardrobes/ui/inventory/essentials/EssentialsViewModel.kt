@@ -10,7 +10,7 @@ import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.data.db.InventoryLineDetails
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryRepository
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
-import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
+import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn

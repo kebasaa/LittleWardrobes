@@ -27,8 +27,8 @@ import io.github.kebasaa.littlewardrobes.domain.transfer.planTransfer
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
+import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.inventory.TransferRoute
-import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow

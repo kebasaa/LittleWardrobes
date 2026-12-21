@@ -18,7 +18,7 @@ import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
 import io.github.kebasaa.littlewardrobes.notifications.PhotoReminderWorker
-import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
+import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch

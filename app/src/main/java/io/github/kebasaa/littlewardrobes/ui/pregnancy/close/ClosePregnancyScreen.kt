@@ -39,7 +39,7 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
-import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
+import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.ClosePregnancyRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.OptionalDateField
 import java.time.LocalDate

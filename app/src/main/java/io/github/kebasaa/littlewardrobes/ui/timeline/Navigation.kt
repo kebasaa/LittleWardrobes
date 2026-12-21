@@ -1,19 +1,14 @@
 package io.github.kebasaa.littlewardrobes.ui.timeline
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
-import io.github.kebasaa.littlewardrobes.ui.common.Removal
-import io.github.kebasaa.littlewardrobes.ui.growth.removalFrom
-import io.github.kebasaa.littlewardrobes.ui.milestones.milestoneRemovalFrom
+import io.github.kebasaa.littlewardrobes.ui.common.RemovalKind
+import io.github.kebasaa.littlewardrobes.ui.common.removalFrom
+import io.github.kebasaa.littlewardrobes.ui.common.returnWithRemoval
 import io.github.kebasaa.littlewardrobes.ui.navigation.TimelineRoute
-import io.github.kebasaa.littlewardrobes.ui.pregnancy.entryRemovalFrom
 import io.github.kebasaa.littlewardrobes.ui.timeline.events.AddEntryButton
 import io.github.kebasaa.littlewardrobes.ui.timeline.events.EventFormScreen
 import io.github.kebasaa.littlewardrobes.ui.timeline.feed.TimelineScreen
@@ -24,7 +19,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * Adds photos of a child, or changes the entry [eventId]. A screen that leads here with an ID has to
- * offer the undo of a removal, see [timelineRemovalFrom].
+ * offer the undo of a removal, see `removalFrom`.
  */
 @Serializable
 data class ChildPhotoFormRoute(val childId: String, val eventId: String? = null)
@@ -53,10 +48,10 @@ fun NavGraphBuilder.timelineGraph(navController: NavController) {
         TimelineScreen(
             onOpen = open,
             removals = listOf(
-                removalFrom(entry),
-                milestoneRemovalFrom(entry),
-                timelineRemovalFrom(entry),
-                entryRemovalFrom(entry),
+                removalFrom(entry, RemovalKind.GROWTH),
+                removalFrom(entry, RemovalKind.MILESTONE),
+                removalFrom(entry, RemovalKind.TIMELINE),
+                removalFrom(entry, RemovalKind.PREGNANCY_ENTRY),
             ),
             addButton = { child ->
                 AddEntryButton(
@@ -74,20 +69,20 @@ fun NavGraphBuilder.timelineGraph(navController: NavController) {
             onEdit = { eventId -> open(ChildPhotoFormRoute(route.childId, eventId)) },
             onOpenReminder = { open(PhotoReminderRoute(route.childId)) },
             onBack = { navController.navigateUp() },
-            removal = timelineRemovalFrom(entry),
+            removal = removalFrom(entry, RemovalKind.TIMELINE),
         )
     }
     composable<ChildPhotoFormRoute> { entry ->
         ChildPhotoFormScreen(
             onBack = { navController.navigateUp() },
-            onRemoved = navController::returnWithRemoval,
+            onRemoved = { navController.returnWithRemoval(RemovalKind.TIMELINE, it) },
             onOpenReminder = { open(PhotoReminderRoute(entry.toRoute<ChildPhotoFormRoute>().childId)) },
         )
     }
     composable<EventFormRoute> {
         EventFormScreen(
             onBack = { navController.navigateUp() },
-            onRemoved = navController::returnWithRemoval,
+            onRemoved = { navController.returnWithRemoval(RemovalKind.TIMELINE, it) },
         )
     }
     composable<PhotoReminderRoute> { entry ->
@@ -96,20 +91,4 @@ fun NavGraphBuilder.timelineGraph(navController: NavController) {
             onBack = { navController.navigateUp() },
         )
     }
-}
-
-private const val REMOVED_ID = "timeline.removedId"
-
-/** The photo or event that the form which returned to the screen of [entry] has removed, for `UndoRemoval`. */
-@Composable
-internal fun timelineRemovalFrom(entry: NavBackStackEntry): Removal {
-    val ids = remember(entry) { entry.savedStateHandle.getStateFlow<String?>(REMOVED_ID, null) }
-    val id by ids.collectAsStateWithLifecycle()
-    return Removal(id) { entry.savedStateHandle.set<String?>(REMOVED_ID, null) }
-}
-
-/** Closes a form and tells the screen before it that the form has removed the entry [id]. */
-private fun NavController.returnWithRemoval(id: String) {
-    previousBackStackEntry?.savedStateHandle?.set(REMOVED_ID, id)
-    navigateUp()
 }

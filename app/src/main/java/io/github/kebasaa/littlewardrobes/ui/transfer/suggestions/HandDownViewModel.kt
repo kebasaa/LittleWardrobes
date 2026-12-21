@@ -11,7 +11,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.HandDownOffer
 import io.github.kebasaa.littlewardrobes.data.repo.HandDownRepository
 import io.github.kebasaa.littlewardrobes.domain.transfer.suggestions.HandDown
-import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
+import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job

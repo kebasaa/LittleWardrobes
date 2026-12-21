@@ -16,11 +16,11 @@ import io.github.kebasaa.littlewardrobes.data.repo.SizeRepository
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlot
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
+import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import java.time.LocalDate
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -32,7 +32,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /** [lines] are those of the size and season chosen in [overview]. */
 data class ClothingState(val overview: ClothingOverview, val lines: List<InventoryLineDetails>)
@@ -135,9 +134,4 @@ class ClothingViewModel(
             }
         }
     }
-}
-
-/** Makes a change that is completed even if the parents leave the screen right after the tap. */
-internal fun ViewModel.launchChange(change: suspend () -> Unit) {
-    viewModelScope.launch { withContext(NonCancellable) { change() } }
 }

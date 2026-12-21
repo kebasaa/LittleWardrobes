@@ -28,8 +28,11 @@ import io.github.kebasaa.littlewardrobes.data.repo.TimelineEventRepository
 import io.github.kebasaa.littlewardrobes.data.repo.details
 import io.github.kebasaa.littlewardrobes.notifications.PhotoReminderNotification
 import io.github.kebasaa.littlewardrobes.ui.common.dateProblem
+import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.common.media.GalleryItem
-import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
+import io.github.kebasaa.littlewardrobes.ui.common.media.MediaChanges
+import io.github.kebasaa.littlewardrobes.ui.common.media.mediaChanges
+import io.github.kebasaa.littlewardrobes.ui.common.media.shownMedia
 import io.github.kebasaa.littlewardrobes.ui.timeline.ChildPhotoFormRoute
 import io.github.kebasaa.littlewardrobes.ui.timeline.EventFormRoute
 import java.time.LocalDate

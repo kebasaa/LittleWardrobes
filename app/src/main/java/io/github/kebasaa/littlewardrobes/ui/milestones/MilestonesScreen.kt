@@ -18,13 +18,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -59,13 +55,14 @@ import io.github.kebasaa.littlewardrobes.data.repo.MilestoneRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
 import io.github.kebasaa.littlewardrobes.data.repo.achieved
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneCatalogue
+import io.github.kebasaa.littlewardrobes.ui.common.ActionMenu
 import io.github.kebasaa.littlewardrobes.ui.common.AddButton
+import io.github.kebasaa.littlewardrobes.ui.common.CategoryHeader
+import io.github.kebasaa.littlewardrobes.ui.common.MenuAction
 import io.github.kebasaa.littlewardrobes.ui.common.Removal
+import io.github.kebasaa.littlewardrobes.ui.common.SearchField
 import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
-import io.github.kebasaa.littlewardrobes.ui.inventory.components.CategoryHeader
-import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryAction
-import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryMenu
-import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
+import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.MilestoneEntry
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.MilestoneFilter
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.MilestoneType
@@ -215,14 +212,14 @@ private fun BoxScope.ChildMilestones(
         if (isByDomain) shown.groupBy { it.type.domain }.values.toList() else listOf(shown)
     }
 
-    fun actionsFor(type: MilestoneType): List<InventoryAction> {
+    fun actionsFor(type: MilestoneType): List<MenuAction> {
         val own = type.own ?: return emptyList()
         return listOf(
-            InventoryAction(R.string.milestones_own_edit) { onOpen(OwnMilestoneRoute(child.id, own.id)) },
+            MenuAction(R.string.milestones_own_edit) { onOpen(OwnMilestoneRoute(child.id, own.id)) },
             if (type.isArchived) {
-                InventoryAction(R.string.milestones_own_unarchive) { onUnarchive(own.id) }
+                MenuAction(R.string.milestones_own_unarchive) { onUnarchive(own.id) }
             } else {
-                InventoryAction(R.string.milestones_own_archive) { onArchive(own.id) }
+                MenuAction(R.string.milestones_own_archive) { onArchive(own.id) }
             },
         )
     }
@@ -235,6 +232,7 @@ private fun BoxScope.ChildMilestones(
                 // The best start for the new results, however far down the list was before.
                 scope.launch { listState.scrollToItem(0) }
             },
+            placeholder = stringResource(R.string.milestones_search),
         )
         LazyColumn(
             state = listState,
@@ -329,34 +327,6 @@ private fun BoxScope.ChildMilestones(
     }
 }
 
-@Composable
-private fun SearchField(query: String, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = query,
-        onValueChange = onChange,
-        placeholder = { Text(stringResource(R.string.milestones_search)) },
-        leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
-        trailingIcon = if (query.isEmpty()) {
-            null
-        } else {
-            {
-                IconButton(onClick = { onChange("") }) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_media_close),
-                        contentDescription = stringResource(R.string.milestones_search_clear),
-                    )
-                }
-            }
-        },
-        singleLine = true,
-        // The results change while typing; "Done" only closes the keyboard.
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        shape = MaterialTheme.shapes.extraLarge,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-    )
-}
 
 /** One line that scrolls sideways. A tap on the chosen one shows everything again. */
 @Composable
@@ -411,7 +381,7 @@ private fun MilestoneRow(
     name: String,
     details: List<String>,
     isRecorded: Boolean,
-    actions: List<InventoryAction>,
+    actions: List<MenuAction>,
     onClick: (() -> Unit)?,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -430,7 +400,7 @@ private fun MilestoneRow(
                 Text(text = line, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
         }
-        InventoryMenu(actions, stringResource(R.string.milestones_own_actions, name))
+        ActionMenu(actions, stringResource(R.string.milestones_own_actions, name))
         if (isRecorded) {
             Spacer(Modifier.width(12.dp))
             Icon(

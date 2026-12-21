@@ -9,7 +9,7 @@ import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.data.repo.ErasureRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
-import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
+import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 
 /** Deletes a profile for good, once the question of [RemoveProfile] has been answered. */
 internal class RemoveChildViewModel(private val erasure: ErasureRepository) : ViewModel() {

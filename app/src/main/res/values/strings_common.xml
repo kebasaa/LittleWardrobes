@@ -5,4 +5,9 @@
     <string name="common_estimate">Estimate: %1$s</string>
     <!-- On every screen that compares a child with others. The wording is agreed (work_plan.md B6). -->
     <string name="common_comparison_disclaimer">For information only. Children develop at different paces. This is not a medical assessment; talk to your paediatrician if you have concerns.</string>
+    <!-- The cross at the end of a search field (ui/common/Search.kt) -->
+    <string name="common_search_clear">Clear the search</string>
+    <!-- The button with three dots beside the name of a group in a list, read out by TalkBack; %1$s is the group,
+         e.g. a category of clothes -->
+    <string name="common_category_actions">Actions for %1$s</string>
 </resources>

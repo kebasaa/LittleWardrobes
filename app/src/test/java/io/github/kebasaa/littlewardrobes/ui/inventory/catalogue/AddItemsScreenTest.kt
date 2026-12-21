@@ -150,7 +150,7 @@ class AddItemsScreenTest {
             compose.onNode(hasSetTextAction()).performTextInput("babygro")
             compose.waitFor(item(SLEEPSUIT)).assertIsDisplayed()
             compose.onNode(hasText(text(R.string.add_items_other_name, "Babygro"))).assertExists()
-            compose.onNode(hasContentDescription(text(R.string.add_items_search_clear))).performClick()
+            compose.onNode(hasContentDescription(text(R.string.common_search_clear))).performClick()
 
             compose.onNode(hasSetTextAction()).performTextInput("Unicorn suit")
             compose.waitFor(hasText(text(R.string.add_items_own_from_search))).performClick()

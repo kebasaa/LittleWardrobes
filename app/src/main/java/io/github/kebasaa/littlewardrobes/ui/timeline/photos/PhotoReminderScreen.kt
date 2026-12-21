@@ -36,9 +36,9 @@ import io.github.kebasaa.littlewardrobes.notifications.PhotoReminderWorker
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
 import io.github.kebasaa.littlewardrobes.ui.common.NotificationsOffHint
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
+import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.common.rememberNotificationAccess
 import io.github.kebasaa.littlewardrobes.ui.growth.formatDate
-import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.ChoiceRow
 import io.github.kebasaa.littlewardrobes.ui.settings.SettingsSwitchRow
 import io.github.kebasaa.littlewardrobes.ui.timeline.events.ChildHint

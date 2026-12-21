@@ -24,8 +24,10 @@ import io.github.kebasaa.littlewardrobes.data.repo.MilestoneDetails
 import io.github.kebasaa.littlewardrobes.data.repo.MilestoneRepository
 import io.github.kebasaa.littlewardrobes.data.repo.details
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneCatalogue
+import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.common.media.GalleryItem
-import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
+import io.github.kebasaa.littlewardrobes.ui.common.media.mediaChanges
+import io.github.kebasaa.littlewardrobes.ui.common.media.shownMedia
 import io.github.kebasaa.littlewardrobes.ui.milestones.MilestoneFormRoute
 import java.time.LocalDate
 import kotlinx.coroutines.Deferred

@@ -62,9 +62,9 @@ import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
 import io.github.kebasaa.littlewardrobes.ui.common.Removal
 import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
+import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.growth.MeasurementFormRoute
 import io.github.kebasaa.littlewardrobes.ui.growth.SizeFormRoute
-import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
 import io.github.kebasaa.littlewardrobes.ui.milestones.MilestoneFormRoute
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.rememberMilestoneTexts
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyEntryRoute

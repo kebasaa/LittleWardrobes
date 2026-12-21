@@ -34,7 +34,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
 import io.github.kebasaa.littlewardrobes.data.repo.beganAsPregnancy
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
 import io.github.kebasaa.littlewardrobes.notifications.PhotoReminderNotification
-import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
+import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyRecordRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.statusText
 import io.github.kebasaa.littlewardrobes.ui.settings.pregnancies.RecordRow

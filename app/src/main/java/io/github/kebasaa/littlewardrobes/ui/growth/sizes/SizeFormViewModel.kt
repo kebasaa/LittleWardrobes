@@ -24,8 +24,8 @@ import io.github.kebasaa.littlewardrobes.data.repo.isEndedBySizeFrom
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlot
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.common.dateProblem
+import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.growth.SizeFormRoute
-import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
 import java.time.LocalDate
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.first

@@ -16,7 +16,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.InventoryPlace
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryRemoval
 import io.github.kebasaa.littlewardrobes.data.repo.neutralMark
 import io.github.kebasaa.littlewardrobes.domain.transfer.NeutralMark
-import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
+import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 
 /** The item or category that is renamed, noted or removed. */
 data class Subject(

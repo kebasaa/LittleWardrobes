@@ -10,8 +10,9 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.ui.children.HomeViewModel
+import io.github.kebasaa.littlewardrobes.ui.common.RemovalKind
+import io.github.kebasaa.littlewardrobes.ui.common.removalFrom
 import io.github.kebasaa.littlewardrobes.ui.inventory.inventoryLinks
-import io.github.kebasaa.littlewardrobes.ui.pregnancy.entryRemovalFrom
 import kotlinx.serialization.Serializable
 
 // The tabs of a pregnancy besides its page (PregnancyRoute), which is the Timeline tab.
@@ -41,7 +42,7 @@ fun NavGraphBuilder.pregnancyTabsGraph(navController: NavController, homeViewMod
         CurrentPregnancy(homeViewModel) { profile ->
             PregnancyGrowthTab(
                 pregnancyId = profile.pregnancy.id,
-                removal = entryRemovalFrom(entry),
+                removal = removalFrom(entry, RemovalKind.PREGNANCY_ENTRY),
                 onOpen = open,
             )
         }

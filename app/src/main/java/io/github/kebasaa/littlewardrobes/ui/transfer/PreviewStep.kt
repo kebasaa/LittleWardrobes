@@ -38,8 +38,8 @@ import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlot
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.children.childLabel
+import io.github.kebasaa.littlewardrobes.ui.common.NoteText
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.ItemIllustration
-import io.github.kebasaa.littlewardrobes.ui.inventory.components.NoteText
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.itemName
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.labelRes
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.neutralLabel

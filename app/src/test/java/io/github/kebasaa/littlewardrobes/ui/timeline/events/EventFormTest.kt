@@ -5,6 +5,9 @@ import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
 import io.github.kebasaa.littlewardrobes.data.db.MediaRole
 import io.github.kebasaa.littlewardrobes.data.db.Tables
 import io.github.kebasaa.littlewardrobes.data.repo.TimelineEventDetails
+import io.github.kebasaa.littlewardrobes.ui.common.media.MediaChanges
+import io.github.kebasaa.littlewardrobes.ui.common.media.mediaChanges
+import io.github.kebasaa.littlewardrobes.ui.common.media.shownMedia
 import java.time.LocalDate
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals

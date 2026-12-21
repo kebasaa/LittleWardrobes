@@ -15,7 +15,6 @@
 
     <!-- The list -->
     <string name="milestones_search">Search milestones</string>
-    <string name="milestones_search_clear">Clear the search</string>
     <!-- Choice that shows only what was recorded; also read out by TalkBack for the tick of a milestone -->
     <string name="milestones_recorded">Recorded</string>
     <string name="milestones_hint">Tap a milestone to record it. There is no order to follow, and every child is different.</string>

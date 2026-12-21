@@ -8,6 +8,9 @@ import io.github.kebasaa.littlewardrobes.data.db.Tables
 import io.github.kebasaa.littlewardrobes.data.repo.Achieved
 import io.github.kebasaa.littlewardrobes.data.repo.MilestoneDetails
 import io.github.kebasaa.littlewardrobes.data.repo.OwnMilestoneDetails
+import io.github.kebasaa.littlewardrobes.ui.common.media.MediaChanges
+import io.github.kebasaa.littlewardrobes.ui.common.media.mediaChanges
+import io.github.kebasaa.littlewardrobes.ui.common.media.shownMedia
 import java.time.LocalDate
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals

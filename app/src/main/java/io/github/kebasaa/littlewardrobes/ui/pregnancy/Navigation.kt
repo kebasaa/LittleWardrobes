@@ -5,11 +5,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -22,7 +20,9 @@ import io.github.kebasaa.littlewardrobes.ui.children.ChildFormRoute
 import io.github.kebasaa.littlewardrobes.ui.children.HomeViewModel
 import io.github.kebasaa.littlewardrobes.ui.children.ManageChildrenRoute
 import io.github.kebasaa.littlewardrobes.ui.common.ChildSwitcher
-import io.github.kebasaa.littlewardrobes.ui.common.Removal
+import io.github.kebasaa.littlewardrobes.ui.common.RemovalKind
+import io.github.kebasaa.littlewardrobes.ui.common.removalFrom
+import io.github.kebasaa.littlewardrobes.ui.common.returnWithRemoval
 import io.github.kebasaa.littlewardrobes.ui.navigation.OverflowMenu
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.BirthCard
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.BirthRoute
@@ -54,7 +54,7 @@ data class ClosePregnancyRoute(val pregnancyId: String)
 
 /**
  * Adds an entry to a pregnancy, or opens [entryId]. A screen that leads here with an ID has to offer
- * the undo of a removal, see [entryRemovalFrom].
+ * the undo of a removal, see `removalFrom`.
  */
 @Serializable
 data class PregnancyEntryRoute(val pregnancyId: String, val entryId: String? = null)
@@ -85,7 +85,7 @@ fun NavGraphBuilder.pregnancyGraph(
             key(profile.pregnancy.id) {
                 PregnancyScreen(
                     pregnancyId = profile.pregnancy.id,
-                    removal = entryRemovalFrom(entry),
+                    removal = removalFrom(entry, RemovalKind.PREGNANCY_ENTRY),
                     onOpen = open,
                     navigationIcon = {
                         ChildSwitcher(
@@ -109,7 +109,7 @@ fun NavGraphBuilder.pregnancyGraph(
     composable<PregnancyRecordRoute> { entry ->
         PregnancyScreen(
             pregnancyId = entry.toRoute<PregnancyRecordRoute>().pregnancyId,
-            removal = entryRemovalFrom(entry),
+            removal = removalFrom(entry, RemovalKind.PREGNANCY_ENTRY),
             onOpen = open,
             navigationIcon = { BackArrow(onBack = { navController.navigateUp() }) },
             // Also here, for a record that has just been reopened.
@@ -140,7 +140,7 @@ fun NavGraphBuilder.pregnancyGraph(
     composable<PregnancyEntryRoute> {
         EntryFormScreen(
             onBack = { navController.navigateUp() },
-            onRemoved = navController::returnWithRemovedEntry,
+            onRemoved = { navController.returnWithRemoval(RemovalKind.PREGNANCY_ENTRY, it) },
         )
     }
     composable<PregnancyRecordsRoute> {
@@ -158,20 +158,4 @@ private fun BackArrow(onBack: () -> Unit) {
     IconButton(onClick = onBack) {
         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.navigate_back))
     }
-}
-
-private const val REMOVED_ENTRY_ID = "pregnancy.removedEntryId"
-
-/** Which entry the form that returned to the screen of [entry] has removed, for `UndoRemoval`. */
-@Composable
-internal fun entryRemovalFrom(entry: NavBackStackEntry): Removal {
-    val ids = remember(entry) { entry.savedStateHandle.getStateFlow<String?>(REMOVED_ENTRY_ID, null) }
-    val id by ids.collectAsStateWithLifecycle()
-    return Removal(id) { entry.savedStateHandle.set<String?>(REMOVED_ENTRY_ID, null) }
-}
-
-/** Closes the form and tells the screen before it that the form has removed the entry [id]. */
-private fun NavController.returnWithRemovedEntry(id: String) {
-    previousBackStackEntry?.savedStateHandle?.set(REMOVED_ENTRY_ID, id)
-    navigateUp()
 }

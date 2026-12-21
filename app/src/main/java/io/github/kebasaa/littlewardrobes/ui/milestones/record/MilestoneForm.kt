@@ -1,14 +1,11 @@
 package io.github.kebasaa.littlewardrobes.ui.milestones.record
 
-import io.github.kebasaa.littlewardrobes.data.db.LinkedMedia
 import io.github.kebasaa.littlewardrobes.data.db.LocalDateSerializer
-import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
 import io.github.kebasaa.littlewardrobes.data.repo.Achieved
 import io.github.kebasaa.littlewardrobes.data.repo.MilestoneDetails
 import io.github.kebasaa.littlewardrobes.domain.children.completedMonths
 import io.github.kebasaa.littlewardrobes.ui.common.dateProblem
-import io.github.kebasaa.littlewardrobes.ui.common.media.GalleryItem
-import io.github.kebasaa.littlewardrobes.ui.common.media.asGalleryItem
+import io.github.kebasaa.littlewardrobes.ui.common.media.FormMedia
 import java.time.LocalDate
 import kotlinx.serialization.Serializable
 
@@ -26,11 +23,9 @@ internal data class MilestoneForm(
     /** The end of a range; empty without one. */
     val ageTo: String = "",
     val note: String = "",
-    /** IDs of the media assets added since the form was opened. They are attached when it is saved. */
-    val addedMedia: List<String> = emptyList(),
-    /** Keys of the `GalleryItem`s taken out: IDs of links, or of assets in [addedMedia]. */
-    val removedMedia: List<String> = emptyList(),
-) {
+    override val addedMedia: List<String> = emptyList(),
+    override val removedMedia: List<String> = emptyList(),
+) : FormMedia {
     private val from: Int? get() = ageFrom.toIntOrNull()
     private val to: Int? get() = ageTo.toIntOrNull()
 
@@ -96,29 +91,3 @@ internal fun MilestoneDetails.toForm(today: LocalDate): MilestoneForm {
 internal fun MilestoneDetails.replacing(other: MilestoneDetails): MilestoneDetails = copy(
     notes = listOfNotNull(other.notes, notes).distinct().joinToString("\n").ifEmpty { null },
 )
-
-/** What saving the form does to the photos and videos of the record. */
-internal data class MediaChanges(
-    /** IDs of media assets. */
-    val attach: List<String>,
-    /** IDs of links. */
-    val detach: List<String>,
-)
-
-/** @param attached the photos and videos the record has so far. */
-internal fun MilestoneForm.mediaChanges(attached: List<LinkedMedia>): MediaChanges {
-    val (detached, kept) = attached.partition { it.linkId in removedMedia }
-    val keptAssets = kept.map { it.asset.id }
-    return MediaChanges(
-        // Choosing one again that is there already changes nothing.
-        attach = addedMedia.filter { it !in removedMedia && it !in keptAssets },
-        detach = detached.map { it.linkId },
-    )
-}
-
-/** The photos and videos the form shows: those of the record, then those just added. */
-internal fun MilestoneForm.shownMedia(attached: List<LinkedMedia>, added: List<MediaAssetEntity>): List<GalleryItem> {
-    val changes = mediaChanges(attached)
-    return attached.filter { it.linkId !in changes.detach }.map { it.asGalleryItem() } +
-        added.filter { it.id in changes.attach }.map { GalleryItem(it) }
-}

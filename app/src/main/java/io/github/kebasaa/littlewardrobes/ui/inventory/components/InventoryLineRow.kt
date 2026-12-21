@@ -35,6 +35,8 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.InventoryLineDetails
 import io.github.kebasaa.littlewardrobes.data.repo.neutralMark
 import io.github.kebasaa.littlewardrobes.domain.transfer.NeutralMark
+import io.github.kebasaa.littlewardrobes.ui.common.MenuAction
+import io.github.kebasaa.littlewardrobes.ui.common.NoteText
 
 /** From this font scale on, the stepper goes below the name, which has no room left beside it. */
 private const val LARGE_TEXT = 1.4f
@@ -55,7 +57,7 @@ fun InventoryLineRow(
     onChangeHave: (Int) -> Unit,
     onChangeWant: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    actions: List<InventoryAction> = emptyList(),
+    actions: List<MenuAction> = emptyList(),
 ) {
     val name = itemName(line)
     val have = line.line.haveCount
@@ -191,7 +193,7 @@ private fun LineDetails(
     want: Int,
     note: String?,
     onChangeWant: (Int) -> Unit,
-    actions: List<InventoryAction>,
+    actions: List<MenuAction>,
 ) {
     Column(Modifier.padding(start = 16.dp, bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -232,20 +234,6 @@ internal fun neutralLabel(mark: NeutralMark, have: Int): String? = when {
 @Composable
 internal fun neutralOnlyText(neutral: Int, have: Int): String =
     stringResource(R.string.suggestion_neutral_only, neutral, have)
-
-/** A note on a line or a category (INV-10). */
-@Composable
-internal fun NoteText(note: String, modifier: Modifier = Modifier) {
-    Row(modifier) {
-        SmallIcon(R.drawable.ic_note, MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = note,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
 
 /** "2 still needed" or "Complete". */
 @Composable

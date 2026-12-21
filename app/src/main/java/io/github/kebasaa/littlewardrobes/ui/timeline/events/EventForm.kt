@@ -2,13 +2,11 @@
 
 package io.github.kebasaa.littlewardrobes.ui.timeline.events
 
-import io.github.kebasaa.littlewardrobes.data.db.LinkedMedia
 import io.github.kebasaa.littlewardrobes.data.db.LocalDateSerializer
 import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
 import io.github.kebasaa.littlewardrobes.data.repo.TimelineEventDetails
 import io.github.kebasaa.littlewardrobes.ui.common.dateProblem
-import io.github.kebasaa.littlewardrobes.ui.common.media.GalleryItem
-import io.github.kebasaa.littlewardrobes.ui.common.media.asGalleryItem
+import io.github.kebasaa.littlewardrobes.ui.common.media.FormMedia
 import java.time.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
@@ -22,13 +20,11 @@ data class EventForm(
     /** For a photo, its caption. */
     val description: String = "",
     val measurementId: String? = null,
-    /** IDs of the media assets added since the form was opened. They are attached when it is saved. */
-    val addedMedia: List<String> = emptyList(),
-    /** Keys of the `GalleryItem`s taken out: IDs of links, or of assets in [addedMedia]. */
-    val removedMedia: List<String> = emptyList(),
+    override val addedMedia: List<String> = emptyList(),
+    override val removedMedia: List<String> = emptyList(),
     /** The day on which each of [addedMedia] was taken, where the camera noted a possible one. */
     val takenOn: Map<String, LocalDate> = emptyMap(),
-) {
+) : FormMedia {
     private val newMedia: List<String> get() = addedMedia - removedMedia.toSet()
 
     fun date(today: LocalDate): LocalDate = chosenDate ?: newMedia.firstNotNullOfOrNull { takenOn[it] } ?: today
@@ -84,29 +80,3 @@ fun TimelineEventDetails.toForm(): EventForm = EventForm(
     description = description.orEmpty(),
     measurementId = measurementId,
 )
-
-/** What saving the form does to the photos and videos of the entry. */
-data class MediaChanges(
-    /** IDs of media assets. */
-    val attach: List<String>,
-    /** IDs of links. */
-    val detach: List<String>,
-)
-
-/** @param attached the photos and videos the entry has so far. */
-fun EventForm.mediaChanges(attached: List<LinkedMedia>): MediaChanges {
-    val (detached, kept) = attached.partition { it.linkId in removedMedia }
-    val keptAssets = kept.map { it.asset.id }
-    return MediaChanges(
-        // Choosing one again that is there already changes nothing.
-        attach = addedMedia.filter { it !in removedMedia && it !in keptAssets },
-        detach = detached.map { it.linkId },
-    )
-}
-
-/** What the form shows: the photos and videos of the entry, then those just added. */
-fun EventForm.shownMedia(attached: List<LinkedMedia>, added: List<MediaAssetEntity>): List<GalleryItem> {
-    val changes = mediaChanges(attached)
-    return attached.filter { it.linkId !in changes.detach }.map { it.asGalleryItem() } +
-        added.filter { it.id in changes.attach }.map { GalleryItem(it) }
-}

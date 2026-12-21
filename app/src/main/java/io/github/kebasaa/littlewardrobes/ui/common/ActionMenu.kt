@@ -1,4 +1,4 @@
-package io.github.kebasaa.littlewardrobes.ui.inventory.components
+package io.github.kebasaa.littlewardrobes.ui.common
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
@@ -16,12 +16,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import io.github.kebasaa.littlewardrobes.R
 
-/** Something the parents can do with a size, a category or a line, beyond counting. */
-data class InventoryAction(@param:StringRes val label: Int, val onClick: () -> Unit)
+/** Something the parents can do with a row or a group of rows, e.g. with a size, a category or a line. */
+data class MenuAction(@param:StringRes val label: Int, val onClick: () -> Unit)
 
 /** The button with three dots for [actions]. Nothing is shown if there are none. */
 @Composable
-fun InventoryMenu(actions: List<InventoryAction>, contentDescription: String) {
+fun ActionMenu(actions: List<MenuAction>, contentDescription: String) {
     if (actions.isEmpty()) return
     var open by remember { mutableStateOf(false) }
     Box {
@@ -34,7 +34,7 @@ fun InventoryMenu(actions: List<InventoryAction>, contentDescription: String) {
 
 /** The open menu with [actions], beside whatever it is placed in. */
 @Composable
-internal fun ActionsDropdown(actions: List<InventoryAction>, expanded: Boolean, onDismiss: () -> Unit) {
+internal fun ActionsDropdown(actions: List<MenuAction>, expanded: Boolean, onDismiss: () -> Unit) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         actions.forEach { action ->
             DropdownMenuItem(

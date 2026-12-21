@@ -107,19 +107,19 @@ class EssentialsViewTest {
         app.addEssential(addAnna(), TOWEL_KEY, have = 1, want = 3)
         start {
             tap(R.string.inventory_essentials)
-            tapDescribed(R.string.inventory_category_actions, "Bath time")
+            tapDescribed(R.string.common_category_actions, "Bath time")
             tap(R.string.customise_rename)
             compose.waitFor(hasSetTextAction()).performTextReplacement("Splash time")
             tap(R.string.customise_save)
 
-            tapDescribed(R.string.inventory_category_actions, "Splash time")
+            tapDescribed(R.string.common_category_actions, "Splash time")
             tap(R.string.customise_note_add)
             compose.waitFor(hasSetTextAction()).performTextReplacement("only soft ones")
             tap(R.string.customise_save)
             compose.waitFor(hasText("only soft ones")).assertIsDisplayed()
 
             // It is in one place only, so there is nothing to ask.
-            tapDescribed(R.string.inventory_category_actions, "Splash time")
+            tapDescribed(R.string.common_category_actions, "Splash time")
             tap(R.string.customise_remove)
             compose.waitFor(hasText(text(R.string.customise_removed, "Splash time"))).assertIsDisplayed()
             compose.waitFor(hasText(text(R.string.essentials_empty_text))).assertIsDisplayed()

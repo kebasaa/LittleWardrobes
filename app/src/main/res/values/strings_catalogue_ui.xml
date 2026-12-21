@@ -4,7 +4,6 @@
 <resources>
     <!-- The list to choose from; its title is inventory_add_items -->
     <string name="add_items_search">Search all items</string>
-    <string name="add_items_search_clear">Clear the search</string>
     <!-- Where the items are added: %1$s is the child, %2$s the size, %3$s the season -->
     <string name="add_items_place_clothing">%1$s · size %2$s · %3$s</string>
     <string name="add_items_place_essentials">%1$s · essentials</string>

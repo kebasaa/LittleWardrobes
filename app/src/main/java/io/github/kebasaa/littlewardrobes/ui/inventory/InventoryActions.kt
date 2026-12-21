@@ -6,8 +6,8 @@ import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.InventoryLineDetails
 import io.github.kebasaa.littlewardrobes.data.repo.place
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
+import io.github.kebasaa.littlewardrobes.ui.common.MenuAction
 import io.github.kebasaa.littlewardrobes.ui.inventory.catalogue.OwnItemRoute
-import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryAction
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.backToGenderText
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.category
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.item
@@ -16,18 +16,18 @@ import io.github.kebasaa.littlewardrobes.ui.inventory.customise.neutralOrText
 // What the menus of the inventory offer. While a list is empty, its menu is not shown at all.
 
 /** A long press on a size. */
-internal fun InventoryLinks.sizeActions(childId: String, sizeKey: String): List<InventoryAction> =
+internal fun InventoryLinks.sizeActions(childId: String, sizeKey: String): List<MenuAction> =
     listOfNotNull(
         onTransfer?.let { open ->
-            InventoryAction(R.string.inventory_transfer_size) { open(TransferRoute(childId, sizeKey)) }
+            MenuAction(R.string.inventory_transfer_size) { open(TransferRoute(childId, sizeKey)) }
         },
     )
 
 /** The menu beside the season tabs. */
-internal fun InventoryLinks.seasonActions(childId: String, sizeKey: String, season: Season): List<InventoryAction> =
+internal fun InventoryLinks.seasonActions(childId: String, sizeKey: String, season: Season): List<MenuAction> =
     listOfNotNull(
         onTransfer?.let { open ->
-            InventoryAction(R.string.inventory_transfer_season) {
+            MenuAction(R.string.inventory_transfer_season) {
                 open(TransferRoute(childId, sizeKey, season.name))
             }
         },
@@ -43,13 +43,13 @@ internal fun InventoryLinks.categoryActions(
     line: InventoryLineDetails,
     inCategory: List<InventoryLineDetails> = emptyList(),
     gender: Gender = Gender.NEUTRAL,
-): List<InventoryAction> =
+): List<MenuAction> =
     listOfNotNull(
-        customise?.let { InventoryAction(R.string.customise_rename) { it.askName(line.category) } },
-        customise?.let { InventoryAction(noteLabel(line.categoryNote)) { it.askCategoryNote(line) } },
+        customise?.let { MenuAction(R.string.customise_rename) { it.askName(line.category) } },
+        customise?.let { MenuAction(noteLabel(line.categoryNote)) { it.askCategoryNote(line) } },
         neutralAction(inCategory, gender),
         onTransfer?.let { open ->
-            InventoryAction(R.string.inventory_transfer) {
+            MenuAction(R.string.inventory_transfer) {
                 open(
                     TransferRoute(
                         fromChildId = line.line.childId,
@@ -60,7 +60,7 @@ internal fun InventoryLinks.categoryActions(
                 )
             }
         },
-        customise?.let { InventoryAction(R.string.customise_remove) { it.remove(line.category, line.line.place) } },
+        customise?.let { MenuAction(R.string.customise_remove) { it.remove(line.category, line.line.place) } },
     )
 
 /**
@@ -71,35 +71,35 @@ internal fun InventoryLinks.categoryActions(
 internal fun InventoryLinks.lineActions(
     line: InventoryLineDetails,
     gender: Gender = Gender.NEUTRAL,
-): List<InventoryAction> =
+): List<MenuAction> =
     listOfNotNull(
-        editAction(line) ?: customise?.let { InventoryAction(R.string.customise_rename) { it.askName(line.item) } },
-        customise?.let { InventoryAction(noteLabel(line.line.note)) { it.askLineNote(line) } },
+        editAction(line) ?: customise?.let { MenuAction(R.string.customise_rename) { it.askName(line.item) } },
+        customise?.let { MenuAction(noteLabel(line.line.note)) { it.askLineNote(line) } },
         if (line.line.sizeKey != null) neutralAction(line, gender) else null,
         onTransfer?.let { open ->
-            InventoryAction(R.string.inventory_transfer) {
+            MenuAction(R.string.inventory_transfer) {
                 open(TransferRoute(fromChildId = line.line.childId, lineId = line.line.id))
             }
         },
-        customise?.let { InventoryAction(R.string.customise_remove) { it.remove(line.item, line.line.place) } },
+        customise?.let { MenuAction(R.string.customise_remove) { it.remove(line.item, line.line.place) } },
     )
 
 /** An own item has a form for its name, category and picture; one of the catalogue only gets a name. */
-private fun InventoryLinks.editAction(line: InventoryLineDetails): InventoryAction? {
+private fun InventoryLinks.editAction(line: InventoryLineDetails): MenuAction? {
     val open = onEditItem ?: return null
     if (line.itemBuiltInKey != null) return null
     val (sizeKey, season) = line.line.place
-    return InventoryAction(R.string.customise_edit) {
+    return MenuAction(R.string.customise_edit) {
         open(OwnItemRoute(line.line.childId, sizeKey, season?.name, itemId = line.line.itemId))
     }
 }
 
 /** As below, for one line. With several pieces the parents are asked how many of them are neutral. */
-private fun InventoryLinks.neutralAction(line: InventoryLineDetails, gender: Gender): InventoryAction? {
+private fun InventoryLinks.neutralAction(line: InventoryLineDetails, gender: Gender): MenuAction? {
     val customise = customise ?: return null
     if (gender == Gender.NEUTRAL || line.line.haveCount < 2) return neutralAction(listOf(line), gender)
     val label = if (line.line.isNeutral) neutralOrText(gender) else R.string.suggestion_neutral_mark
-    return InventoryAction(label) { customise.askNeutral(line, gender) }
+    return MenuAction(label) { customise.askNeutral(line, gender) }
 }
 
 /**
@@ -108,18 +108,18 @@ private fun InventoryLinks.neutralAction(line: InventoryLineDetails, gender: Gen
  * [gender]. Not offered for a neutral child, whose clothes all count as neutral; there a mark that came along
  * with a copy or move can only be taken away.
  */
-private fun InventoryLinks.neutralAction(lines: List<InventoryLineDetails>, gender: Gender): InventoryAction? {
+private fun InventoryLinks.neutralAction(lines: List<InventoryLineDetails>, gender: Gender): MenuAction? {
     val customise = customise ?: return null
     if (gender == Gender.NEUTRAL) {
         val marked = lines.filter { it.line.isNeutral }
         if (marked.isEmpty()) return null
-        return InventoryAction(backToGenderText(gender)) {
+        return MenuAction(backToGenderText(gender)) {
             customise.setNeutral(marked.map { it.line.id }, isNeutral = false, gender = gender)
         }
     }
     if (lines.isEmpty()) return null
     val isNeutral = lines.all { it.line.isNeutral }
-    return InventoryAction(if (isNeutral) backToGenderText(gender) else R.string.suggestion_neutral_mark) {
+    return MenuAction(if (isNeutral) backToGenderText(gender) else R.string.suggestion_neutral_mark) {
         customise.setNeutral(lines.map { it.line.id }, !isNeutral, gender)
     }
 }

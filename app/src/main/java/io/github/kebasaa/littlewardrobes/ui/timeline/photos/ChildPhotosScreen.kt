@@ -50,12 +50,12 @@ import io.github.kebasaa.littlewardrobes.data.repo.SeriesPhoto
 import io.github.kebasaa.littlewardrobes.data.repo.TimelineEventRepository
 import io.github.kebasaa.littlewardrobes.ui.common.Removal
 import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
+import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.common.media.GalleryItem
 import io.github.kebasaa.littlewardrobes.ui.common.media.ProfilePictureMenu
 import io.github.kebasaa.littlewardrobes.ui.common.media.ZoomableMedia
 import io.github.kebasaa.littlewardrobes.ui.common.media.positionText
 import io.github.kebasaa.littlewardrobes.ui.growth.dateAndAge
-import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
 import io.github.kebasaa.littlewardrobes.ui.timeline.feed.measuredText
 import java.time.LocalDate
 import kotlinx.coroutines.flow.SharingStarted

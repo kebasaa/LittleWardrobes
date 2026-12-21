@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.SizeSystem
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlot
+import io.github.kebasaa.littlewardrobes.ui.common.ActionsDropdown
+import io.github.kebasaa.littlewardrobes.ui.common.MenuAction
 
 /** A size to choose, with how many pieces are still needed in it. */
 data class SizeOption(val slot: SizeSlot, val missingCount: Int)
@@ -61,7 +63,7 @@ fun SizeSelector(
     onSelect: (SizeSlot) -> Unit,
     modifier: Modifier = Modifier,
     marks: SizeMarks? = null,
-    actions: (SizeSlot) -> List<InventoryAction> = { emptyList() },
+    actions: (SizeSlot) -> List<MenuAction> = { emptyList() },
 ) {
     val selectedIndex = sizes.indexOfFirst { it.slot.key == selected.key }.coerceAtLeast(0)
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = selectedIndex)
@@ -133,7 +135,7 @@ private fun SizeTile(
     system: SizeSystem,
     markDescription: String?,
     onClick: () -> Unit,
-    actions: List<InventoryAction>,
+    actions: List<MenuAction>,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val label = sizeLabel(option.slot, system)

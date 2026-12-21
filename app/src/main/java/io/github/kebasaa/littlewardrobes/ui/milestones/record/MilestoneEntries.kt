@@ -14,7 +14,8 @@ import io.github.kebasaa.littlewardrobes.data.repo.firstDay
 import io.github.kebasaa.littlewardrobes.reference.milestones.Milestone
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneCatalogue
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneNames
-import io.github.kebasaa.littlewardrobes.ui.inventory.catalogue.forSearch
+import io.github.kebasaa.littlewardrobes.ui.common.forSearch
+import io.github.kebasaa.littlewardrobes.ui.common.searchWords
 import java.time.LocalDate
 
 /**
@@ -145,9 +146,6 @@ internal class MilestoneTexts(private val names: MilestoneNames, private val unk
         val name = nameOf(type).forSearch()
         return if (words.all { it in name }) null else descriptionOf(type)
     }
-
-    private fun searchWords(query: String): List<String> =
-        query.forSearch().split(' ', '\n', '\t', '\u00A0').filter { it.isNotEmpty() }
 }
 
 @Composable

@@ -47,7 +47,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.MilestoneRepository
 import io.github.kebasaa.littlewardrobes.data.repo.OwnMilestoneDetails
 import io.github.kebasaa.littlewardrobes.data.repo.details
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
-import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
+import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.milestones.OwnMilestoneRoute
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch

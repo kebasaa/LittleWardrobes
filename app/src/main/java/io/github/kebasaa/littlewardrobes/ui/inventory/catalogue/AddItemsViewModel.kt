@@ -19,7 +19,7 @@ import io.github.kebasaa.littlewardrobes.domain.children.completedMonths
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogue
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlot
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
-import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
+import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import java.time.LocalDate
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.SharingStarted

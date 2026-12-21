@@ -9,8 +9,8 @@ import io.github.kebasaa.littlewardrobes.reference.inventory.CatalogueCategory
 import io.github.kebasaa.littlewardrobes.reference.inventory.CatalogueItem
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogue
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
-import java.text.Normalizer
-import java.util.Locale
+import io.github.kebasaa.littlewardrobes.ui.common.forSearch
+import io.github.kebasaa.littlewardrobes.ui.common.searchWords
 
 /** An item to choose, from the catalogue or the parents' own. */
 data class ItemChoice(
@@ -172,14 +172,3 @@ internal class ChoiceNames(private val names: CatalogueNames) {
         }.filter { it.items.isNotEmpty() }
     }
 }
-
-/** Accents, once they are separated from their letters, and what may be left out of a word. */
-private val IGNORED = Regex("[\\p{Mn}'’\\-]")
-private val SPACES = Regex("\\s+")
-
-/** Without capitals, accents and hyphens, so that "tshirt" finds "T-shirt" and "pique" "piqué". */
-internal fun String.forSearch(): String =
-    Normalizer.normalize(this, Normalizer.Form.NFD).replace(IGNORED, "").lowercase(Locale.ROOT)
-
-private fun searchWords(query: String): List<String> =
-    query.forSearch().split(SPACES).filter { it.isNotEmpty() }

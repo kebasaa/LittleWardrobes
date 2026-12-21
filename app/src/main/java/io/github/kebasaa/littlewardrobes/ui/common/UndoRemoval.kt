@@ -21,8 +21,8 @@ import io.github.kebasaa.littlewardrobes.R
 
 /**
  * What a form has just removed: the screen it returns to offers to undo it ([UndoRemoval]). The form
- * cannot do that itself, since it closes. The navigation passes it on (`removalFrom`,
- * `returnWithRemoval` in Navigation.kt).
+ * cannot do that itself, since it closes. The navigation passes it on ([removalFrom],
+ * [returnWithRemoval]).
  *
  * @param id of the row, null if there is nothing to undo.
  * @param onHandled the message has gone, with or without undoing.

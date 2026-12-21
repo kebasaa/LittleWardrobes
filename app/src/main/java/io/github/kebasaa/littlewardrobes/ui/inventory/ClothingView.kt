@@ -25,10 +25,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.ui.common.ActionMenu
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.AddItemsButton
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.EmptyInventory
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryLineHandler
-import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryMenu
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.SeasonTabs
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.SizeMarks
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.SizeSelector
@@ -157,7 +157,7 @@ internal fun ClothingView(
                         },
                         modifier = Modifier.weight(1f),
                     )
-                    InventoryMenu(
+                    ActionMenu(
                         actions = links.seasonActions(childId, size.key, season),
                         contentDescription = stringResource(R.string.inventory_season_actions),
                     )

@@ -72,7 +72,7 @@ class CustomiseTest {
     }
 
     private fun openCategoryMenu(name: String) {
-        compose.waitFor(hasContentDescription(text(R.string.inventory_category_actions, name))).performClick()
+        compose.waitFor(hasContentDescription(text(R.string.common_category_actions, name))).performClick()
     }
 
     @Test

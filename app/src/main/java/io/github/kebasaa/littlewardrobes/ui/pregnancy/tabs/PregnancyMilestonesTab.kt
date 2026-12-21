@@ -30,7 +30,7 @@ import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.MilestoneRepository
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneCatalogue
-import io.github.kebasaa.littlewardrobes.ui.inventory.components.CategoryHeader
+import io.github.kebasaa.littlewardrobes.ui.common.CategoryHeader
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.MilestoneType
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.label
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.milestoneEntries

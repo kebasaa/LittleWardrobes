@@ -26,7 +26,7 @@ import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntity
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
-import io.github.kebasaa.littlewardrobes.ui.inventory.launchChange
+import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.pregnancyLabel
 import java.time.LocalDate
 import kotlinx.coroutines.Job
