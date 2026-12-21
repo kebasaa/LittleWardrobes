@@ -2,6 +2,7 @@ package io.github.kebasaa.littlewardrobes.data.repo.base
 
 import android.content.Context
 import android.util.AtomicFile
+import io.github.kebasaa.littlewardrobes.data.sync.identity.DeviceIdentity
 import io.github.kebasaa.littlewardrobes.domain.hlc.HlcClock
 import io.github.kebasaa.littlewardrobes.domain.hlc.HlcStore
 import io.github.kebasaa.littlewardrobes.domain.hlc.WallClock
@@ -22,10 +23,14 @@ import kotlinx.serialization.json.Json
  *
  * Nothing is read from disk before the first use. Thread-safe. One per app
  * (AppContainer.localDevice).
+ *
+ * [identity] gives the ID in the app: the fingerprint of the device certificate (WP-9.1). Without
+ * it (tests), the random ID in the file is used.
  */
 class LocalDevice(
     directory: File,
     wallClock: WallClock = WallClock.System,
+    private val identity: (() -> String)? = null,
 ) {
     private val file = AtomicFile(File(directory, FILE))
     private var cached: State? = null
@@ -41,12 +46,10 @@ class LocalDevice(
     )
 
     /**
-     * This device's ID, the same until the app is reinstalled.
-     *
-     * Placeholder: a random ID. WP-9.1 makes this one function return the fingerprint of the
-     * device certificate instead (in lower-case hex, see `Hlc.isValidDeviceId`).
+     * This device's ID, the same until the app is reinstalled: the fingerprint of the device
+     * certificate in lower-case hex (`DeviceIdentity`), or the random one without [identity].
      */
-    fun id(): String = state().deviceId
+    fun id(): String = identity?.invoke() ?: state().deviceId
 
     @Synchronized
     private fun state(): State = cached ?: (read() ?: create()).also { cached = it }
@@ -90,6 +93,7 @@ class LocalDevice(
     companion object {
         private const val FILE = "local_device.json"
 
-        fun create(context: Context): LocalDevice = LocalDevice(context.noBackupFilesDir)
+        fun create(context: Context, identity: DeviceIdentity = DeviceIdentity.create(context)): LocalDevice =
+            LocalDevice(context.noBackupFilesDir, identity = identity::deviceId)
     }
 }

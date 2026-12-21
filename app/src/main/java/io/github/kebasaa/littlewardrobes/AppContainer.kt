@@ -36,6 +36,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.TimelineRepository
 import io.github.kebasaa.littlewardrobes.data.repo.TransferRepository
 import io.github.kebasaa.littlewardrobes.data.repo.base.LocalDevice
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
+import io.github.kebasaa.littlewardrobes.data.sync.identity.DeviceIdentity
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
 import io.github.kebasaa.littlewardrobes.domain.pregnancy.FetalGrowthReference
 import io.github.kebasaa.littlewardrobes.domain.pregnancy.WeekCount
@@ -68,8 +69,11 @@ import kotlinx.coroutines.flow.stateIn
 class AppContainer(context: Context) {
     private val appContext: Context = context.applicationContext
 
+    /** This device's key and certificate for sync; its fingerprint is the device ID. Never backed up. */
+    val deviceIdentity: DeviceIdentity by lazy { DeviceIdentity.create(appContext) }
+
     /** This device's ID and clock for synced changes (SyncedWriter). Never backed up. */
-    val localDevice: LocalDevice by lazy { LocalDevice.create(appContext) }
+    val localDevice: LocalDevice by lazy { LocalDevice.create(appContext, deviceIdentity) }
 
     /** The database, for the queries of its DAOs. Changes to synced rows go through [writer]. */
     val database: AppDatabase by lazy { AppDatabase.create(appContext) }
