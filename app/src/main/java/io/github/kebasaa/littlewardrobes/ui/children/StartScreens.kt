@@ -123,6 +123,7 @@ fun ProfileSelectionScreen(
     onSelect: (ProfileKey) -> Unit,
     onAddChild: () -> Unit,
     onAddPregnancy: () -> Unit,
+    onJoinHousehold: () -> Unit,
     onManageChildren: () -> Unit,
     onOverflowItem: (OverflowDestination) -> Unit,
 ) {
@@ -151,6 +152,15 @@ fun ProfileSelectionScreen(
                     Column(Modifier.padding(top = 8.dp)) {
                         AddProfileButton(stringResource(R.string.children_add), onAddChild)
                         AddProfileButton(stringResource(R.string.pregnancy_add), onAddPregnancy)
+                        // Scanning the code of another phone of the household: its children come with the sync.
+                        TextButton(
+                            onClick = onJoinHousehold,
+                            modifier = Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .heightIn(min = 48.dp),
+                        ) {
+                            Text(stringResource(R.string.sync_join_button))
+                        }
                         TextButton(
                             onClick = onManageChildren,
                             modifier = Modifier

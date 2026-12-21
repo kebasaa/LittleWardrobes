@@ -58,6 +58,7 @@ fun NavGraphBuilder.childrenGraph(
             onSelect = onOpenProfile,
             onAddChild = addChild,
             onAddPregnancy = addPregnancy,
+            onJoinHousehold = { navController.navigate(JoinRoute) { launchSingleTop = true } },
             onManageChildren = manageChildren,
             onOverflowItem = openOverflow,
         )
