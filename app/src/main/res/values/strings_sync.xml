@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Household sync: the Household screen and pairing (WP-9.2). Its title is menu_household in strings.xml. -->
+<!-- Household sync: the Household screen and pairing (WP-9.2), the sync, its status and the review of conflicts (WP-9.4).
+     The title of the screen is menu_household in strings.xml. -->
 <resources>
     <!-- The name of a phone in the household's list when it has none of its own -->
     <string name="sync_device_default_name">Android phone</string>
@@ -70,4 +71,113 @@
     <string name="camera_permission_refused">The camera needs your permission. You can allow it in the settings of the phone.</string>
     <string name="camera_permission_settings">Open the settings</string>
     <string name="camera_permission_ask">Allow the camera</string>
+    <!-- Sync status on the Household screen (WP-9.4) -->
+    <string name="sync_status_title">Sync</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_running">Syncing…</string>
+    <!-- %1$s: date and time, such as Dec 21, 2026, 10:15 -->
+    <string name="sync_last">Last synced %1$s</string>
+    <string name="sync_never">Not synced yet</string>
+    <string name="sync_status_hint">The phones sync by themselves while Little Wardrobes is open on one of them, and now and then in the background, when they are on the same Wi-Fi.</string>
+    <string name="sync_problem_not_found">Not found on this Wi-Fi.</string>
+    <string name="sync_problem_broken_off">The last sync broke off. The next one goes on from there.</string>
+    <string name="sync_problem_other_household">That phone is in another household now. Pair it again to sync.</string>
+    <string name="sync_problem_not_paired">That phone has removed this one from the household. Pair them again to sync.</string>
+    <string name="sync_now_done">Synced.</string>
+    <string name="sync_now_not_found">No phone of the household was found on this Wi-Fi. Open Little Wardrobes on the other phone too, on the same Wi-Fi, and try again.</string>
+    <string name="sync_now_failed">Not every phone could be synced with. See below.</string>
+    <plurals name="sync_review_count">
+        <item quantity="one">%d thing to review after syncing</item>
+        <item quantity="other">%d things to review after syncing</item>
+    </plurals>
+    <string name="sync_review_button">Review</string>
+
+    <!-- The indicator in the top bar -->
+    <string name="sync_indicator_running">Syncing with your household</string>
+    <string name="sync_indicator_problem">Household sync needs your attention</string>
+
+    <!-- A sync in the background left something to review; says nothing about the household -->
+    <string name="sync_notification_title">Something to review</string>
+    <string name="sync_notification_text">After syncing with your household, there is something to look at.</string>
+
+    <!-- Reviewing conflicts and deletions -->
+    <string name="sync_conflicts_title">After syncing</string>
+    <string name="sync_conflicts_intro">The phones of your household changed these at the same time. One value was kept on all of them; choose the one that is right. Nothing else was lost.</string>
+    <string name="sync_conflicts_none">Nothing to review.</string>
+    <!-- %1$s: what was changed, %2$s: the value kept, %3$s: the other value. Such as: Waving goodbye: Nov 3, 2026, or at about 9 months? -->
+    <string name="sync_conflict_question">%1$s: %2$s, or %3$s?</string>
+    <!-- %1$s: what was removed on one phone and changed on the other -->
+    <string name="sync_conflict_removed_question">%1$s was removed on one phone and changed on the other. Keep it?</string>
+    <string name="sync_conflict_now">Now: %1$s</string>
+    <string name="sync_conflict_also">Also entered: %1$s</string>
+    <string name="sync_conflict_keep">Keep</string>
+    <string name="sync_conflict_take">Use this</string>
+    <string name="sync_conflict_keep_it">Keep it</string>
+    <string name="sync_conflict_remove_it">Remove it</string>
+    <!-- %1$s: the name of a child, or of a pregnancy -->
+    <string name="sync_deleted_question">%1$s was deleted on another phone. Delete it on this phone too?</string>
+    <!-- %1$s: the due date -->
+    <string name="sync_deleted_pregnancy">The pregnancy due %1$s</string>
+    <string name="sync_deleted_text">Deleting removes everything recorded for it on this phone, for good. If you keep it, it stays on this phone only and is not asked about again.</string>
+    <string name="sync_deleted_delete">Delete here too</string>
+    <string name="sync_deleted_keep">Keep on this phone</string>
+
+    <!-- What a conflict is about. %1$s: a child, %2$s: what of it -->
+    <string name="sync_what_of">%1$s: %2$s</string>
+    <!-- %1$s: a date -->
+    <string name="sync_what_measurement">measurement of %1$s</string>
+    <string name="sync_what_size_record">clothing size of %1$s</string>
+    <string name="sync_what_event">entry of %1$s</string>
+    <string name="sync_what_pregnancy_entry">pregnancy entry of %1$s</string>
+    <!-- %1$s: a date, %2$d: the number of the baby -->
+    <string name="sync_what_baby_values">pregnancy entry of %1$s, baby %2$d</string>
+    <string name="sync_what_size_override">size set by you</string>
+    <string name="sync_what_inventory">clothes and essentials</string>
+    <string name="sync_what_transfer">clothes handed on</string>
+    <string name="sync_what_pregnancy">The pregnancy</string>
+    <!-- %1$s: the name of a milestone of the parents' own -->
+    <string name="sync_what_own_milestone">Your milestone %1$s</string>
+    <string name="sync_what_photo">A photo</string>
+    <string name="sync_what_device">A phone of the household</string>
+    <string name="sync_what_household">The household</string>
+    <string name="sync_what_record">A record</string>
+    <string name="sync_what_milestone_unknown">A milestone</string>
+
+    <!-- The value that changed -->
+    <string name="sync_field_name">Name</string>
+    <string name="sync_field_birth_date">Date of birth</string>
+    <string name="sync_field_gender">Gender</string>
+    <string name="sync_field_note">Note</string>
+    <string name="sync_field_have">How many you have</string>
+    <string name="sync_field_want">How many you want</string>
+    <string name="sync_field_height">Height (cm)</string>
+    <string name="sync_field_weight">Weight (kg)</string>
+    <string name="sync_field_head">Head circumference (cm)</string>
+    <string name="sync_field_date">Date</string>
+    <string name="sync_field_title">Title</string>
+    <string name="sync_field_description">Description</string>
+    <string name="sync_field_caption">Caption</string>
+    <string name="sync_field_archived">Archived</string>
+    <string name="sync_field_due_date">Due date</string>
+    <string name="sync_field_baby_count">Number of babies</string>
+    <string name="sync_field_size">Size</string>
+    <string name="sync_field_pregnancy">Pregnancy</string>
+    <string name="sync_field_neutral">For girls and boys</string>
+    <string name="sync_field_other">A value</string>
+
+    <!-- Values -->
+    <string name="sync_value_empty">nothing</string>
+    <string name="sync_value_yes">yes</string>
+    <string name="sync_value_no">no</string>
+    <string name="sync_value_archived">archived</string>
+    <string name="sync_value_not_archived">not archived</string>
+    <string name="sync_value_neutral_all">all pieces</string>
+    <plurals name="sync_value_neutral_count">
+        <item quantity="one">%d piece</item>
+        <item quantity="other">%d pieces</item>
+    </plurals>
+    <string name="sync_value_not_neutral">not marked</string>
+    <!-- %1$d: the number of the baby -->
+    <string name="sync_value_baby">baby %1$d of a pregnancy</string>
+    <string name="sync_value_no_pregnancy">no pregnancy</string>
 </resources>

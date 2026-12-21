@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,6 +29,7 @@ import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
 import io.github.kebasaa.littlewardrobes.ui.common.ChildAvatar
 import io.github.kebasaa.littlewardrobes.ui.common.media.MediaPickerButton
 import io.github.kebasaa.littlewardrobes.ui.common.media.appContainer
+import io.github.kebasaa.littlewardrobes.ui.common.media.rememberArrival
 
 /**
  * The profile photo in the form (CHD-08): [picture] as it will be shown, else the baby icon for the
@@ -70,15 +72,23 @@ fun ChildPhotoSection(
 @Composable
 fun ChildPhoto(picture: MediaAssetEntity, modifier: Modifier = Modifier) {
     var isLoaded by remember(picture.sha256) { mutableStateOf(false) }
-    AsyncImage(
-        model = picture,
-        contentDescription = null,
-        imageLoader = appContainer().mediaImageLoader,
-        // Nothing shines through a picture with transparent parts.
-        modifier = if (isLoaded) modifier.background(MaterialTheme.colorScheme.surfaceVariant) else modifier,
-        onSuccess = { isLoaded = true },
-        contentScale = ContentScale.Crop,
-    )
+    var isMissing by remember(picture.sha256) { mutableStateOf(false) }
+    // Loads again when a sync brings the file.
+    key(rememberArrival(picture.sha256, isMissing)) {
+        AsyncImage(
+            model = picture,
+            contentDescription = null,
+            imageLoader = appContainer().mediaImageLoader,
+            // Nothing shines through a picture with transparent parts.
+            modifier = if (isLoaded) modifier.background(MaterialTheme.colorScheme.surfaceVariant) else modifier,
+            onSuccess = {
+                isLoaded = true
+                isMissing = false
+            },
+            onError = { isMissing = true },
+            contentScale = ContentScale.Crop,
+        )
+    }
 }
 
 @Composable

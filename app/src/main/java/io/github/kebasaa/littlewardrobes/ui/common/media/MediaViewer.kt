@@ -22,6 +22,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -144,6 +145,7 @@ internal fun ZoomableMedia(item: GalleryItem, description: String) {
     var zoom by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     var failed by remember { mutableStateOf(false) }
+    val arrival = rememberArrival(item.asset.sha256, isMissing = failed)
 
     fun zoomTo(newZoom: Float, newOffset: Offset) {
         zoom = newZoom.coerceIn(1f, MAX_ZOOM)
@@ -179,22 +181,25 @@ internal fun ZoomableMedia(item: GalleryItem, description: String) {
                     .size(area.width * RESOLUTION, area.height * RESOLUTION)
                     .build()
             }
-            AsyncImage(
-                model = request,
-                contentDescription = description,
-                imageLoader = appContainer().mediaImageLoader,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        scaleX = zoom
-                        scaleY = zoom
-                        translationX = offset.x
-                        translationY = offset.y
-                    },
-                onSuccess = { failed = false },
-                onError = { failed = true },
-                contentScale = ContentScale.Fit,
-            )
+            // Loads again when a sync brings the file.
+            key(arrival) {
+                AsyncImage(
+                    model = request,
+                    contentDescription = description,
+                    imageLoader = appContainer().mediaImageLoader,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = zoom
+                            scaleY = zoom
+                            translationX = offset.x
+                            translationY = offset.y
+                        },
+                    onSuccess = { failed = false },
+                    onError = { failed = true },
+                    contentScale = ContentScale.Fit,
+                )
+            }
         }
         if (failed) BottomText(stringResource(R.string.media_not_here))
     }

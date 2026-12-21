@@ -54,6 +54,7 @@ fun WelcomeScreen(
     onAddChild: () -> Unit,
     onAddPregnancy: () -> Unit,
     onImport: () -> Unit,
+    onJoinHousehold: () -> Unit,
     onManageChildren: () -> Unit,
     onOverflowItem: (OverflowDestination) -> Unit,
     viewModel: ManageChildrenViewModel = viewModel(factory = ManageChildrenViewModel.Factory),
@@ -98,6 +99,10 @@ fun WelcomeScreen(
                 Spacer(Modifier.height(8.dp))
                 TextButton(onClick = onImport, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.backup_import_welcome))
+                }
+                // A phone that joins a household gets its children with the first sync.
+                TextButton(onClick = onJoinHousehold, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.sync_join_button))
                 }
                 // Every child is archived: the way to bring one back.
                 if (state?.archived.orEmpty().isNotEmpty()) {

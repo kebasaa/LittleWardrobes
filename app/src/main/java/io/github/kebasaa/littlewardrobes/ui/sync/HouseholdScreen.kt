@@ -50,19 +50,21 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.sync.peers.PairedDevice
 import io.github.kebasaa.littlewardrobes.data.sync.peers.PeerRepository
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
+import io.github.kebasaa.littlewardrobes.ui.sync.status.SyncStatusSection
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /**
  * "Household sync" in the overflow menu: this phone, the phones it is paired with, and pairing another one
- * (SYNC-04, SYNC-06). The sync status comes here with WP-9.4.
+ * (SYNC-04, SYNC-06), and how the sync with each one stands, with "Sync now" and what there is to review (SYNC-13).
  */
 @Composable
 fun HouseholdScreen(
     onBack: () -> Unit,
     onInvite: () -> Unit,
     onJoin: () -> Unit,
+    onReview: () -> Unit,
     viewModel: HouseholdViewModel = viewModel(factory = HouseholdViewModel.Factory),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
@@ -73,7 +75,7 @@ fun HouseholdScreen(
                 CircularProgressIndicator()
             }
         } else {
-            Household(shown, viewModel, onInvite, onJoin, Modifier.padding(padding))
+            Household(shown, viewModel, onInvite, onJoin, onReview, Modifier.padding(padding))
         }
     }
 }
@@ -84,6 +86,7 @@ private fun Household(
     viewModel: HouseholdViewModel,
     onInvite: () -> Unit,
     onJoin: () -> Unit,
+    onReview: () -> Unit,
     modifier: Modifier,
 ) {
     // What is being renamed: an ID, THIS_PHONE, or null.
@@ -129,6 +132,7 @@ private fun Household(
         shown.others.forEach { device ->
             DeviceRow(device, onRename = { renaming = device.id }, onRemove = { removing = device.id })
         }
+        SyncStatusSection(onReview = onReview)
 
         Column(
             modifier = Modifier

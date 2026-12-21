@@ -2,6 +2,11 @@ package io.github.kebasaa.littlewardrobes.ui.common.media
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import coil3.ImageLoader
 import coil3.decode.DataSource
@@ -14,6 +19,7 @@ import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
 import io.github.kebasaa.littlewardrobes.data.media.MediaStore
 import java.io.FileNotFoundException
+import kotlinx.coroutines.flow.first
 import okio.Path.Companion.toOkioPath
 
 /**
@@ -47,3 +53,20 @@ fun createMediaImageLoader(context: Context, mediaStore: MediaStore): ImageLoade
 @Composable
 internal fun appContainer(): AppContainer =
     (LocalContext.current.applicationContext as LittleWardrobesApp).container
+
+/**
+ * Goes up by one when the file with [sha256] arrives by a sync while it [isMissing] here (WP-9.4). An image keyed on
+ * it loads again then: Coil does not keep a failure.
+ */
+@Composable
+internal fun rememberArrival(sha256: String?, isMissing: Boolean): Int {
+    var arrivals by remember(sha256) { mutableIntStateOf(0) }
+    val container = appContainer()
+    LaunchedEffect(sha256, isMissing) {
+        if (sha256 != null && isMissing) {
+            container.mediaArrivals.sha256s.first { it == sha256 }
+            arrivals++
+        }
+    }
+    return arrivals
+}

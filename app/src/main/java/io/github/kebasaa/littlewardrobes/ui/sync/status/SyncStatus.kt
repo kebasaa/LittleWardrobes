@@ -1,0 +1,188 @@
+package io.github.kebasaa.littlewardrobes.ui.sync.status
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
+import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.sync.protocol.SyncProblem
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+/**
+ * Keeps the household sync running while the app is on screen (work_plan.md B8 "Triggers and status"): listening,
+ * syncing as soon as a phone of the household is found, and every 15 minutes. Nothing while no phone is paired.
+ */
+@Composable
+fun SyncWhileOpen() {
+    val container = (LocalContext.current.applicationContext as LittleWardrobesApp).container
+    val scope = rememberCoroutineScope()
+    LifecycleStartEffect(container) {
+        val job = scope.launch {
+            container.peers.trusted.map { it.isNotEmpty() }.distinctUntilChanged().collectLatest { isPaired ->
+                if (isPaired) container.sync.whileOpen()
+            }
+        }
+        onStopOrDispose { job.cancel() }
+    }
+}
+
+/**
+ * The sync icon in the top bar (SYNC-13): turning while it syncs, a warning when there is something to review or a
+ * problem the parents have to solve; otherwise nothing. Opens the Household screen.
+ */
+@Composable
+fun SyncIndicator(
+    onClick: () -> Unit,
+    viewModel: SyncIndicatorViewModel = viewModel(factory = SyncIndicatorViewModel.Factory),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val (icon, description) = when (val shown = state) {
+        SyncIndicatorState.Idle -> return
+        SyncIndicatorState.Running -> R.drawable.ic_sync to stringResource(R.string.sync_indicator_running)
+        is SyncIndicatorState.Attention -> R.drawable.ic_sync_problem to if (shown.toReview > 0) {
+            pluralStringResource(R.plurals.sync_review_count, shown.toReview, shown.toReview)
+        } else {
+            stringResource(R.string.sync_indicator_problem)
+        }
+    }
+    IconButton(onClick = onClick) {
+        Icon(painter = painterResource(icon), contentDescription = description)
+    }
+}
+
+/** The sync part of the Household screen: each phone, "Sync now", and what there is to review. */
+@Composable
+fun SyncStatusSection(
+    onReview: () -> Unit,
+    viewModel: SyncStatusViewModel = viewModel(factory = SyncStatusViewModel.Factory),
+) {
+    val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val shown = ui ?: return
+    if (shown.peers.isEmpty() && shown.toReview == 0) return
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.sync_status_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+        )
+        shown.peers.forEach { PeerStatusRow(it) }
+        if (shown.toReview > 0) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .padding(start = 16.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = pluralStringResource(R.plurals.sync_review_count, shown.toReview, shown.toReview),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onReview, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.sync_review_button))
+                }
+            }
+        }
+        if (shown.peers.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(
+                    onClick = viewModel::syncNow,
+                    enabled = !shown.isSyncing,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(if (shown.isSyncing) R.string.sync_running else R.string.sync_now))
+                }
+                shown.result?.let { result ->
+                    Text(
+                        text = stringResource(
+                            when (result) {
+                                SyncNowResult.DONE -> R.string.sync_now_done
+                                SyncNowResult.NOT_FOUND -> R.string.sync_now_not_found
+                                SyncNowResult.FAILED -> R.string.sync_now_failed
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.sync_status_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PeerStatusRow(status: PeerStatus) {
+    val last = status.lastSyncAt?.atZone(ZoneId.systemDefault())
+        ?.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT))
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Text(status.device.name, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = when {
+                status.isRunning -> stringResource(R.string.sync_running)
+                last != null -> stringResource(R.string.sync_last, last)
+                else -> stringResource(R.string.sync_never)
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        status.problem?.takeUnless { status.isRunning }?.let { problem ->
+            Text(
+                text = stringResource(problemText(problem)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+private fun problemText(problem: SyncProblem): Int = when (problem) {
+    SyncProblem.NOT_FOUND -> R.string.sync_problem_not_found
+    SyncProblem.BROKEN_OFF -> R.string.sync_problem_broken_off
+    SyncProblem.OTHER_VERSION -> R.string.sync_problem_version
+    SyncProblem.OTHER_HOUSEHOLD -> R.string.sync_problem_other_household
+    SyncProblem.NOT_PAIRED -> R.string.sync_problem_not_paired
+}

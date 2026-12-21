@@ -4,6 +4,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import io.github.kebasaa.littlewardrobes.ui.navigation.HouseholdRoute
+import io.github.kebasaa.littlewardrobes.ui.sync.conflicts.ConflictsScreen
 import io.github.kebasaa.littlewardrobes.ui.sync.pairing.InviteScreen
 import io.github.kebasaa.littlewardrobes.ui.sync.pairing.JoinScreen
 import kotlinx.serialization.Serializable
@@ -16,13 +17,18 @@ data object InviteRoute
 @Serializable
 data object JoinRoute
 
-/** "Household sync" in the overflow menu, and pairing. */
+/** What to review after syncing: conflicts and profiles deleted on another phone. */
+@Serializable
+data object SyncConflictsRoute
+
+/** "Household sync" in the overflow menu, pairing, and what to review after syncing. */
 fun NavGraphBuilder.householdGraph(navController: NavController) {
     composable<HouseholdRoute> {
         HouseholdScreen(
             onBack = { navController.navigateUp() },
             onInvite = { navController.navigate(InviteRoute) },
             onJoin = { navController.navigate(JoinRoute) },
+            onReview = { navController.navigate(SyncConflictsRoute) { launchSingleTop = true } },
         )
     }
     composable<InviteRoute> {
@@ -30,5 +36,8 @@ fun NavGraphBuilder.householdGraph(navController: NavController) {
     }
     composable<JoinRoute> {
         JoinScreen(onBack = { navController.navigateUp() })
+    }
+    composable<SyncConflictsRoute> {
+        ConflictsScreen(onBack = { navController.navigateUp() })
     }
 }

@@ -9,6 +9,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.ui.backup.ImportRoute
 import io.github.kebasaa.littlewardrobes.ui.navigation.OverflowDestination
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyFormRoute
+import io.github.kebasaa.littlewardrobes.ui.sync.JoinRoute
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -45,6 +46,7 @@ fun NavGraphBuilder.childrenGraph(
             onAddChild = addChild,
             onAddPregnancy = addPregnancy,
             onImport = { navController.navigate(ImportRoute) { launchSingleTop = true } },
+            onJoinHousehold = { navController.navigate(JoinRoute) { launchSingleTop = true } },
             onManageChildren = manageChildren,
             onOverflowItem = openOverflow,
         )

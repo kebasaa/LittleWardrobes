@@ -32,6 +32,8 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.ui.children.HomeViewModel
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyRoute
+import io.github.kebasaa.littlewardrobes.ui.sync.status.SyncIndicator
+import io.github.kebasaa.littlewardrobes.ui.sync.status.SyncWhileOpen
 
 /**
  * The app's frame (work_plan.md B2 "Main navigation"): on the four main sections of a child or a
@@ -60,6 +62,7 @@ fun AppShell(
         TopLevelDestination.entries.firstOrNull { destination?.isInHierarchyOf(it.pregnancyRoute) == true }
     val topLevel = tabOfChild ?: tabOfPregnancy
     val hasOwnTopBar = destination?.isInHierarchyOf(PregnancyRoute) == true
+    SyncWhileOpen()
 
     Scaffold(
         topBar = {
@@ -69,6 +72,7 @@ fun AppShell(
                     childAvatar = childAvatar,
                     onOverflowItem = { navController.navigate(it.route) { launchSingleTop = true } },
                     onRemoveProfile = onRemoveProfile,
+                    onSyncStatus = { navController.navigate(HouseholdRoute) { launchSingleTop = true } },
                 )
             }
         },
@@ -119,11 +123,15 @@ private fun MainTopBar(
     childAvatar: @Composable () -> Unit,
     onOverflowItem: (OverflowDestination) -> Unit,
     onRemoveProfile: () -> Unit,
+    onSyncStatus: () -> Unit,
 ) {
     TopAppBar(
         title = { Text(title) },
         navigationIcon = childAvatar,
-        actions = { OverflowMenu(onOverflowItem, onRemoveProfile) },
+        actions = {
+            SyncIndicator(onClick = onSyncStatus)
+            OverflowMenu(onOverflowItem, onRemoveProfile)
+        },
     )
 }
 

@@ -11,6 +11,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,6 +51,7 @@ fun MediaThumbnail(
     @DrawableRes placeholder: Int? = null,
 ) {
     var failed by remember(asset?.sha256) { mutableStateOf(false) }
+    val arrival = rememberArrival(asset?.sha256, isMissing = failed)
     val description = if (contentDescription == null) {
         Modifier
     } else {
@@ -65,15 +67,17 @@ fun MediaThumbnail(
         contentAlignment = Alignment.Center,
     ) {
         if (asset != null) {
-            AsyncImage(
-                model = asset,
-                contentDescription = null,
-                imageLoader = appContainer().mediaImageLoader,
-                modifier = Modifier.fillMaxSize(),
-                onSuccess = { failed = false },
-                onError = { failed = true },
-                contentScale = contentScale,
-            )
+            key(arrival) {
+                AsyncImage(
+                    model = asset,
+                    contentDescription = null,
+                    imageLoader = appContainer().mediaImageLoader,
+                    modifier = Modifier.fillMaxSize(),
+                    onSuccess = { failed = false },
+                    onError = { failed = true },
+                    contentScale = contentScale,
+                )
+            }
         }
         if (asset == null || failed) {
             Icon(
