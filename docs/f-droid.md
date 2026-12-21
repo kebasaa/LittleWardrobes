@@ -35,15 +35,16 @@ No metadata field sets the Gradle version. Gradle 9.9.4 is in F-Droid's checksum
 
 ## What the repository needs
 
-Three changes to the build. The second and the third are made (WP-11.7); the first is the user's decision:
+Three changes to the build, all made (WP-11.7):
 
-1. **The Gradle version for F-Droid.** Either commit `gradle/wrapper/gradle-wrapper.properties` with one line:
+1. **The Gradle version for F-Droid.** `gradle/wrapper/gradle-wrapper.properties` has the Gradle version and its checksum (the user agreed on 2026-12-21):
 
    ```properties
    distributionUrl=https\://services.gradle.org/distributions/gradle-9.9.4-bin.zip
+   distributionSha256Sum=b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b
    ```
 
-   This is not a Gradle wrapper (no script, no jar), and the CI and the local "never build" rule are unaffected. Or let the F-Droid recipe write that file before each build (`prebuild`, below); then every Gradle update also needs a change in fdroiddata, and reviewers may ask for the file anyway.
+   This is not a Gradle wrapper: there is no `gradlew` script and no jar, and the CI and the "never build locally" rule are unaffected. The checksum is the one gradle.org publishes, and it is the same in F-Droid's Gradle transparency log. **A Gradle update changes this file and `gradle-version` in `.github/workflows/android-app.yml` together**, so that F-Droid builds with the same Gradle as the release.
 
 2. **A reproducible release date.** `BuildConfig.RELEASE_DATE` is the day of the built commit, from `SOURCE_DATE_EPOCH`. F-Droid's build server sets it to the commit time, and the CI does the same (`git log -1 --format=%ct`), so both builds have the same date. About shows the date of the release commit; a build without the variable (a local IDE sync) has today's.
 
@@ -114,10 +115,6 @@ Builds:
       - update-java-alternatives -s java-1.17.0-openjdk-amd64
     gradle:
       - yes
-    # Only if gradle/wrapper/gradle-wrapper.properties is not in the repository:
-    # prebuild:
-    #   - mkdir -p ../gradle/wrapper
-    #   - echo 'distributionUrl=https://services.gradle.org/distributions/gradle-9.9.4-bin.zip' > ../gradle/wrapper/gradle-wrapper.properties
 
 AllowedAPKSigningKeys: <sha-256 of the release certificate, lower case>
 
@@ -133,13 +130,13 @@ Notes:
 - Categories must be names from fdroiddata's `config/categories.yml`; check them when submitting.
 - The name, summary, description and changelogs come from `fastlane/metadata/android/en-US/`, so the recipe has none.
 - Keep `'0.9'` in quotes, or YAML reads it as a number.
-- With `AutoUpdateMode: Version` and `UpdateCheckMode: Tags`, F-Droid adds each new `v…` tag by itself. A changed build recipe (a new Gradle version with `prebuild`) still needs a change in fdroiddata.
+- With `AutoUpdateMode: Version` and `UpdateCheckMode: Tags`, F-Droid adds each new `v…` tag by itself, with the Gradle version of that tag's `gradle-wrapper.properties`.
 
 ## What the developer does
 
 Before submitting:
 
-1. Make the repository public on GitHub, and decide the three changes under "What the repository needs".
+1. Make the repository public on GitHub.
 2. Publish the release `v0.9` (the workflow attaches the signed APK). Check that the tag points at the commit that was built.
 3. Add the store graphics to fastlane (<https://f-droid.org/docs/All_About_Descriptions_Graphics_and_Screenshots/>):
    - `fastlane/metadata/android/en-US/images/icon.png` (512 × 512, from `img/logo.png`);
