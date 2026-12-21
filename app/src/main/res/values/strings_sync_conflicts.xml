@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The review after syncing: what the other values are about, in words (SYNC-14, WP-11.3). -->
+<resources>
+    <!-- What it is about. %1$s: a date -->
+    <string name="sync_what_shoe_size">shoe size of %1$s</string>
+
+    <!-- Fields -->
+    <string name="sync_field_birth_weight">Birth weight</string>
+    <string name="sync_field_birth_length">Birth length</string>
+    <string name="sync_field_reference">Growth curves to compare with</string>
+    <string name="sync_field_size_system">Clothing sizes shown</string>
+    <string name="sync_field_four_seasons">Spring and autumn</string>
+    <string name="sync_field_picture">Profile picture</string>
+    <string name="sync_field_corrected_age">Use corrected age</string>
+    <string name="sync_field_foot">Foot length (cm)</string>
+    <string name="sync_field_valid_from">From</string>
+    <string name="sync_field_category">Category</string>
+    <string name="sync_field_drawing">Drawing</string>
+    <string name="sync_field_season">Season</string>
+    <string name="sync_field_due_date_basis">Due date based on</string>
+    <string name="sync_field_status">State of the record</string>
+    <string name="sync_field_end_date">End date</string>
+    <string name="sync_field_entry_kind">Kind of entry</string>
+    <string name="sync_field_provider">Practitioner or place</string>
+    <string name="sync_field_position">Position</string>
+    <string name="sync_field_domain">Area</string>
+
+    <!-- Values -->
+    <!-- %1$s: a number, %2$s: its unit. "3400 g" -->
+    <string name="sync_value_unit">%1$s %2$s</string>
+    <!-- %1$s: the size in the child's system, %2$s: in the other one. "74 · 6–9 months" -->
+    <string name="sync_value_size">%1$s · %2$s</string>
+    <string name="sync_value_on">on</string>
+    <string name="sync_value_off">off</string>
+    <string name="sync_value_no_picture">the baby icon</string>
+    <string name="sync_value_picture">a photo</string>
+    <!-- %1$s: the day it was taken -->
+    <string name="sync_value_picture_taken">a photo taken %1$s</string>
+    <string name="sync_value_usual_drawing">the usual drawing</string>
+    <string name="sync_value_chosen_drawing">a chosen drawing</string>
+    <string name="sync_value_ongoing">ongoing</string>
+    <string name="sync_value_born">born</string>
+    <string name="sync_value_closed">closed</string>
+    <string name="sync_value_unknown_category">a category of a newer version of the app</string>
+</resources>

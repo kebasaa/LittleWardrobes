@@ -177,11 +177,17 @@ class MergeRepository(
             .toSet()
 
     private suspend fun store(plan: Plan) {
+        val open = openQuestions()
+        val now = Instant.ofEpochMilli(System.currentTimeMillis())
         for (planned in plan.rows) {
             val mine = planned.mine
             val merged = planned.merged.row
             if (merged == mine) continue
             val key = planned.incoming.key
+            // Before the conflicts of this merge are noted, which are new questions.
+            if (mine != null) {
+                open[key].orEmpty().filter { isDecided(it, mine, merged) }.forEach { conflicts.resolve(it.id, now) }
+            }
             if (mine == null) tableOf(key.table).insertVersion(merged) else tableOf(key.table).updateVersion(merged)
             for (change in newChanges(mine, planned.incoming.row)) {
                 changeLog.insert(
@@ -197,6 +203,23 @@ class MergeRepository(
         }
         // Once and not for each row, because it can write to the disk.
         plan.rows.maxOfOrNull { it.incoming.row.updatedAt }?.let { clock.observe(it) }
+    }
+
+    /** The questions about values that are open here, by their row. */
+    private suspend fun openQuestions(): Map<RowKey, List<SyncConflictEntity>> = conflicts.findAll()
+        .filter { it.resolvedAt == null && it.field != SyncConflictEntity.ERASED }
+        .groupBy { RowKey(it.tableName, it.rowId) }
+
+    /**
+     * Whether the value that [conflict] is about was changed or confirmed on another phone since: its clock is not the
+     * one it had here. Someone has decided then, also by choosing the value that is there (`SyncConflicts.keep`),
+     * and the question is not asked here any more (SYNC-14). The other phones need not have seen the question: it
+     * can be on several of them, from an import.
+     */
+    private fun isDecided(conflict: SyncConflictEntity, mine: RowVersion, merged: RowVersion): Boolean {
+        val fields = MergeRules.of(conflict.tableName).groups.firstOrNull { it.name == conflict.field }?.fields
+            ?: listOf(conflict.field)
+        return fields.any { merged.clocks[it] != mine.clocks[it] }
     }
 
     /**

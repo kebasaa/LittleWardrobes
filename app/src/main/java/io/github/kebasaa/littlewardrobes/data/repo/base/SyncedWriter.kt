@@ -177,6 +177,22 @@ class SyncedWriter(
         }
 
     /**
+     * Confirms the values that [fields] of the row [id] have, as if the user had entered them again now, and returns
+     * the row as stored; null if there is no such row. With [SyncMeta.DELETED_AT], it confirms whether the row is
+     * removed. Only for `SyncConflicts`, when the parents keep a value: the decision then reaches the other phones,
+     * which stop asking about it.
+     */
+    suspend fun <T : SyncedRow<T>> confirm(table: SyncedTable<T>, id: String, fields: Set<String>): T? =
+        store.inTransaction {
+            val existing = table.dao.findById(id)
+            if (existing == null || fields.isEmpty()) {
+                existing
+            } else {
+                change(table, existing, existing, fields, removed = existing.sync.deletedAt != null)
+            }
+        }
+
+    /**
      * Deletes the row [id] from the database for good, whether it was removed before or not. Returns false if
      * there is no such row. Only for `ErasureRepository`; everything else is removed with [remove].
      *

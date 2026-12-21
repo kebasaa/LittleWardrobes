@@ -44,6 +44,9 @@ data class OpenConflict(
  * Left out, since they say nothing to parents or are settled already:
  * - the order of lists (`sortOrder`), a file's own data (`MediaAsset`, `originalFileName`) and the technical fields
  *   of a phone's entry;
+ * - what a row is and belongs to, which no screen changes after it was created ([fixedFields]): its child, its
+ *   item or entry, the built-in key, where a size came from, and every field of a copy or move of clothes, which
+ *   is history (SYNC-14);
  * - the number of babies and the end of a pregnancy that ended in a birth: they follow the births;
  * - a conflict whose row is no longer there, or whose value has been changed since: someone has decided already.
  *
@@ -62,9 +65,19 @@ class SyncConflicts(
     val open: Flow<List<OpenConflict>> = dao.observeOpen().map { list -> list.mapNotNull { toReview(it) } }
         .distinctUntilChanged()
 
-    /** Keeps the value that is there. */
+    /**
+     * Keeps the value that is there, as a decision that reaches the other phones: one that has the same question,
+     * e.g. from an import, does not ask it any more (`MergeRepository`).
+     */
     suspend fun keep(id: Long) {
-        dao.resolve(id, now())
+        writer.transaction {
+            val conflict = dao.findById(id)?.takeIf { it.resolvedAt == null } ?: return@transaction
+            toReview(conflict)?.let { open ->
+                val fields = if (isGroup(open.table, open.field)) fieldsOf(conflict) else setOf(open.field)
+                onTable(open.table, Confirm(open.row.id, fields))
+            }
+            dao.resolve(id, now())
+        }
     }
 
     /** Takes the value of the other phone, if the conflict is still open. */
@@ -138,6 +151,12 @@ class SyncConflicts(
         }
     }
 
+    private inner class Confirm(private val id: String, private val fields: Set<String>) : TableAction {
+        override suspend fun <T : SyncedRow<T>> on(table: SyncedTable<T>) {
+            writer.confirm(table, id, fields)
+        }
+    }
+
     private inner class Remove(private val id: String) : TableAction {
         override suspend fun <T : SyncedRow<T>> on(table: SyncedTable<T>) {
             writer.remove(table, id)
@@ -175,14 +194,30 @@ class SyncConflicts(
     }
 
     companion object {
-        /** Fields whose conflicts are not shown, in any table. */
-        private val leftOutFields = setOf("sortOrder", "originalFileName")
+        /** Fields whose conflicts are not shown, in any table. `childId`: a row never moves to another child. */
+        private val leftOutFields = setOf("sortOrder", "originalFileName", "childId")
 
         /** Of a phone's entry, only its name is something to choose. */
         private val deviceFields = setOf("name")
 
+        /** What a row is: set when it is created and never changed by a screen. */
+        private val fixedFields = mapOf(
+            Tables.CLOTHING_SIZE_RECORD to setOf("source"),
+            Tables.INVENTORY_CATEGORY to setOf("kind", "builtInKey"),
+            Tables.INVENTORY_ITEM to setOf("builtInKey"),
+            Tables.INVENTORY_LINE to setOf("itemId"),
+            Tables.MEDIA_LINK to setOf("assetId", "ownerTable", "ownerId", "role"),
+            Tables.PREGNANCY_ENTRY to setOf("pregnancyId"),
+            Tables.PREGNANCY_BABY_VALUES to setOf("entryId", "babyIndex"),
+            Tables.MILESTONE_RECORD to setOf("definitionKey"),
+            Tables.TIMELINE_EVENT to setOf("type", "measurementId"),
+        )
+
         fun isLeftOut(table: String, field: String): Boolean = field in leftOutFields ||
             table == Tables.MEDIA_ASSET ||
-            (table == Tables.DEVICE && field !in deviceFields)
+            (table == Tables.DEVICE && field !in deviceFields) ||
+            // History: only whether it is there can differ.
+            (table == Tables.INVENTORY_TRANSFER && field != SyncMeta.DELETED_AT) ||
+            field in fixedFields[table].orEmpty()
     }
 }

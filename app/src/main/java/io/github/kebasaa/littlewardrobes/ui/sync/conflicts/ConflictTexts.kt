@@ -2,10 +2,16 @@ package io.github.kebasaa.littlewardrobes.ui.sync.conflicts
 
 import android.content.Context
 import android.content.res.Resources
+import androidx.annotation.StringRes
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.AppDatabase
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
+import io.github.kebasaa.littlewardrobes.data.db.DueDateBasis
+import io.github.kebasaa.littlewardrobes.data.db.MilestoneDomain
 import io.github.kebasaa.littlewardrobes.data.db.MilestoneRecordEntity
+import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntryKind
+import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
+import io.github.kebasaa.littlewardrobes.data.db.SizeSystem
 import io.github.kebasaa.littlewardrobes.data.db.SyncMeta
 import io.github.kebasaa.littlewardrobes.data.db.Tables
 import io.github.kebasaa.littlewardrobes.data.repo.Achieved
@@ -14,10 +20,17 @@ import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
 import io.github.kebasaa.littlewardrobes.data.sync.protocol.OpenConflict
 import io.github.kebasaa.littlewardrobes.domain.merge.MergeRules
 import io.github.kebasaa.littlewardrobes.domain.merge.RowVersion
+import io.github.kebasaa.littlewardrobes.reference.CatalogueNames
+import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneNames
+import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.children.childLabel
 import io.github.kebasaa.littlewardrobes.ui.growth.formatDate
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.labelRes
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.achievedText
+import io.github.kebasaa.littlewardrobes.ui.milestones.record.label as domainLabel
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.entry.PregnancyValue
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.entry.label as entryKindLabel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -47,6 +60,81 @@ data class ConflictText(
     val isRemoval: Boolean,
 )
 
+/** The numbers of a pregnancy entry, by the name of their field. */
+private val pregnancyValues = mapOf(
+    "motherWeightKg" to PregnancyValue.MOTHER_WEIGHT,
+    "bloodPressureSystolic" to PregnancyValue.SYSTOLIC,
+    "bloodPressureDiastolic" to PregnancyValue.DIASTOLIC,
+    "fundalHeightCm" to PregnancyValue.FUNDAL_HEIGHT,
+    "heartRateBpm" to PregnancyValue.HEART_RATE,
+    "estimatedWeightG" to PregnancyValue.ESTIMATED_WEIGHT,
+    "crownRumpMm" to PregnancyValue.CROWN_RUMP,
+    "biparietalMm" to PregnancyValue.BIPARIETAL,
+    "headCircumferenceMm" to PregnancyValue.HEAD,
+    "abdominalCircumferenceMm" to PregnancyValue.ABDOMINAL,
+    "femurLengthMm" to PregnancyValue.FEMUR,
+)
+
+/**
+ * What a field (or a group of [MergeRules]) is called in the review; null for one that has no name there. Every
+ * field that a conflict can be shown for has one (`ConflictTextsTest`); the others are left out by
+ * `SyncConflicts.isLeftOut`.
+ */
+@StringRes
+internal fun conflictFieldLabel(table: String, field: String): Int? {
+    pregnancyValues[field]?.let { return it.label }
+    return when (field) {
+        "name", "customName" -> R.string.sync_field_name
+        "birthDate" -> R.string.sync_field_birth_date
+        "gender" -> R.string.sync_field_gender
+        "note", "notes" -> R.string.sync_field_note
+        "haveCount" -> R.string.sync_field_have
+        "wantCount" -> R.string.sync_field_want
+        "heightCm" -> R.string.sync_field_height
+        "weightKg" -> R.string.sync_field_weight
+        "headCm" -> R.string.sync_field_head
+        "footCm" -> R.string.sync_field_foot
+        "date" -> R.string.sync_field_date
+        "title" -> R.string.sync_field_title
+        "description" -> R.string.sync_field_description
+        "caption" -> R.string.sync_field_caption
+        MergeRules.ARCHIVED_AT -> R.string.sync_field_archived
+        "dueDate" -> R.string.sync_field_due_date
+        "babyCount" -> R.string.sync_field_baby_count
+        "sizeKey" -> R.string.sync_field_size
+        "birthWeightG" -> R.string.sync_field_birth_weight
+        "birthLengthCm" -> R.string.sync_field_birth_length
+        "referenceSex" -> R.string.sync_field_reference
+        "sizeSystem" -> R.string.sync_field_size_system
+        "fourSeasons" -> R.string.sync_field_four_seasons
+        "photoAssetId" -> R.string.sync_field_picture
+        "correctedAge" -> R.string.sync_field_corrected_age
+        "validFrom" -> R.string.sync_field_valid_from
+        "categoryId" -> R.string.sync_field_category
+        "illustrationKey" -> R.string.sync_field_drawing
+        "season" -> R.string.sync_field_season
+        "dueDateBasis" -> R.string.sync_field_due_date_basis
+        "status" -> R.string.sync_field_status
+        "endDate" -> R.string.sync_field_end_date
+        "kind" -> R.string.sync_field_entry_kind.takeIf { table == Tables.PREGNANCY_ENTRY }
+        "provider" -> R.string.sync_field_provider
+        "position" -> R.string.sync_field_position
+        "domain" -> R.string.sync_field_domain
+        MergeRules.Pregnancy.name -> R.string.sync_field_pregnancy
+        MergeRules.Neutral.name -> R.string.sync_field_neutral
+        MergeRules.Achieved.name -> R.string.sync_field_date
+        else -> null
+    }
+}
+
+/** The unit of a number that the review shows with it; null where the label has it or there is none. */
+@StringRes
+private fun unitOf(field: String): Int? = pregnancyValues[field]?.unit ?: when (field) {
+    "birthWeightG" -> R.string.pregnancy_unit_g
+    "birthLengthCm" -> R.string.pregnancy_unit_cm
+    else -> null
+}
+
 /**
  * Puts [OpenConflict]s into words, from the records they belong to. Informational only: values are shown as they
  * were entered.
@@ -54,6 +142,8 @@ data class ConflictText(
 class ConflictTexts(private val context: Context, private val database: AppDatabase) {
     private val resources: Resources get() = context.resources
     private val milestoneNames by lazy { MilestoneNames(context) }
+    private val catalogueNames by lazy { CatalogueNames(context) }
+    private val sizeSlots by lazy { SizeSlots.load(context.assets) }
 
     suspend fun textOf(conflict: OpenConflict, today: LocalDate): ConflictText {
         val row = conflict.row
@@ -65,7 +155,8 @@ class ConflictTexts(private val context: Context, private val database: AppDatab
             // The milestone is what changed: "Mia" and "Waving goodbye: …".
             Tables.MILESTONE_RECORD ->
                 (childName ?: string(R.string.sync_what_record)) to milestoneName(row.textOf("definitionKey"))
-            else -> titleOf(conflict, childName) to fieldLabel(conflict.field)
+            else -> titleOf(conflict, childName) to
+                string(conflictFieldLabel(conflict.table, conflict.field) ?: R.string.sync_field_other)
         }
         val kept = valueText(conflict, conflict.kept, child)
         val other = valueText(conflict, conflict.other, child)
@@ -97,6 +188,7 @@ class ConflictTexts(private val context: Context, private val database: AppDatab
             Tables.CHILD -> childName ?: string(R.string.sync_what_record)
             Tables.MEASUREMENT -> dated(R.string.sync_what_measurement)
             Tables.CLOTHING_SIZE_RECORD -> dated(R.string.sync_what_size_record)
+            Tables.SHOE_SIZE_RECORD -> dated(R.string.sync_what_shoe_size)
             Tables.TIMELINE_EVENT -> dated(R.string.sync_what_event)
             Tables.SIZE_OVERRIDE -> ofChild(string(R.string.sync_what_size_override))
             Tables.INVENTORY_CATEGORY, Tables.INVENTORY_ITEM, Tables.INVENTORY_LINE ->
@@ -138,32 +230,7 @@ class ConflictTexts(private val context: Context, private val database: AppDatab
         }?.takeIf { it.isNotBlank() } ?: string(R.string.sync_what_milestone_unknown)
     }
 
-    private fun fieldLabel(field: String): String = string(
-        when (field) {
-            "name", "customName" -> R.string.sync_field_name
-            "birthDate" -> R.string.sync_field_birth_date
-            "gender" -> R.string.sync_field_gender
-            "note", "notes" -> R.string.sync_field_note
-            "haveCount" -> R.string.sync_field_have
-            "wantCount" -> R.string.sync_field_want
-            "heightCm" -> R.string.sync_field_height
-            "weightKg" -> R.string.sync_field_weight
-            "headCm" -> R.string.sync_field_head
-            "date" -> R.string.sync_field_date
-            "title" -> R.string.sync_field_title
-            "description" -> R.string.sync_field_description
-            "caption" -> R.string.sync_field_caption
-            MergeRules.ARCHIVED_AT -> R.string.sync_field_archived
-            "dueDate" -> R.string.sync_field_due_date
-            "babyCount" -> R.string.sync_field_baby_count
-            "sizeKey" -> R.string.sync_field_size
-            MergeRules.Pregnancy.name -> R.string.sync_field_pregnancy
-            MergeRules.Neutral.name -> R.string.sync_field_neutral
-            else -> R.string.sync_field_other
-        },
-    )
-
-    private fun valueText(conflict: OpenConflict, value: JsonElement, child: ChildEntity?): String = when {
+    private suspend fun valueText(conflict: OpenConflict, value: JsonElement, child: ChildEntity?): String = when {
         conflict.field == SyncMeta.DELETED_AT ->
             string(if (value is JsonNull) R.string.sync_conflict_keep_it else R.string.sync_conflict_remove_it)
         conflict.field == MergeRules.Achieved.name ->
@@ -179,13 +246,102 @@ class ConflictTexts(private val context: Context, private val database: AppDatab
                 else -> resources.getString(R.string.sync_value_baby, number ?: 1)
             }
         }
-        conflict.field == "gender" -> when ((value as? JsonPrimitive)?.contentOrNull) {
-            "GIRL" -> string(R.string.child_label_girl)
-            "BOY" -> string(R.string.child_label_boy)
-            "NEUTRAL" -> string(R.string.child_label_neutral)
-            else -> plainText(value)
+        value.isEmpty() -> emptyText(conflict.field)
+        else -> enumText(conflict.table, conflict.field, value)
+            ?: lookedUpText(conflict.field, value, child)
+            ?: unitOf(conflict.field)
+                ?.let { unit -> resources.getString(R.string.sync_value_unit, plainText(value), string(unit)) }
+            ?: plainText(value)
+    }
+
+    /** What an empty value means where "nothing" would say too little. */
+    private fun emptyText(field: String): String = string(
+        when (field) {
+            "photoAssetId" -> R.string.sync_value_no_picture
+            "illustrationKey" -> R.string.sync_value_usual_drawing
+            // Not set: on for a child born early, as the form says.
+            "correctedAge" -> R.string.sync_value_on
+            else -> R.string.sync_value_empty
+        },
+    )
+
+    /** A value of a fixed list in the words of the screens; null for any other value. */
+    private fun enumText(table: String, field: String, value: JsonElement): String? {
+        val name = (value as? JsonPrimitive)?.takeIf { it.isString }?.content
+        val id = when (field) {
+            "gender" -> when (name) {
+                "GIRL" -> R.string.child_label_girl
+                "BOY" -> R.string.child_label_boy
+                "NEUTRAL" -> R.string.child_label_neutral
+                else -> null
+            }
+            "referenceSex" -> when (name) {
+                "GIRL" -> R.string.child_label_girl
+                "BOY" -> R.string.child_label_boy
+                "BOTH" -> R.string.child_form_reference_both
+                else -> null
+            }
+            "sizeSystem" -> when (name) {
+                "EU" -> R.string.child_form_sizes_eu
+                "AGE" -> R.string.child_form_sizes_age
+                else -> null
+            }
+            "correctedAge" -> (value as? JsonPrimitive)?.booleanOrNull
+                ?.let { if (it) R.string.sync_value_on else R.string.sync_value_off }
+            "season" -> Season.entries.firstOrNull { it.name == name }?.labelRes
+            "dueDateBasis" -> when (name) {
+                DueDateBasis.LAST_PERIOD.name -> R.string.pregnancy_basis_last_period
+                DueDateBasis.ULTRASOUND.name -> R.string.pregnancy_basis_ultrasound
+                DueDateBasis.OTHER.name -> R.string.pregnancy_basis_other
+                else -> null
+            }
+            "status" -> when (name) {
+                PregnancyStatus.ONGOING.name -> R.string.sync_value_ongoing
+                PregnancyStatus.BORN.name -> R.string.sync_value_born
+                PregnancyStatus.CLOSED.name -> R.string.sync_value_closed
+                else -> null
+            }
+            "kind" -> PregnancyEntryKind.entries
+                .firstOrNull { it.name == name && table == Tables.PREGNANCY_ENTRY }?.entryKindLabel
+            "domain" -> MilestoneDomain.entries.firstOrNull { it.name == name }?.domainLabel
+            "illustrationKey" -> R.string.sync_value_chosen_drawing
+            else -> null
         }
-        else -> plainText(value)
+        return id?.let { string(it) }
+    }
+
+    /** A value that names another record: a size, a category or a photo. Null for any other value. */
+    private suspend fun lookedUpText(field: String, value: JsonElement, child: ChildEntity?): String? {
+        val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+        return when (field) {
+            "sizeKey" -> sizeText(text, child)
+            "categoryId" -> database.inventoryCategoryDao().findById(text)?.let { category ->
+                category.customName?.takeIf { it.isNotBlank() }
+                    ?: category.builtInKey?.let { key -> catalogueName { catalogueNames.category(key) } }
+            } ?: string(R.string.sync_value_unknown_category)
+            "photoAssetId" -> database.mediaAssetDao().findById(text)?.takenAt
+                ?.let { resources.getString(R.string.sync_value_picture_taken, formatDate(it.toLocalDate())) }
+                ?: string(R.string.sync_value_picture)
+            else -> null
+        }
+    }
+
+    /** "74 · 6–9 months", in the child's system first; the key itself for a size this version does not know. */
+    private fun sizeText(key: String, child: ChildEntity?): String {
+        val slot = sizeSlots[key] ?: return key
+        val eu = slot.euSize.toString()
+        val age = catalogueName { catalogueNames.ageLabel(key) } ?: return eu
+        return when (child?.sizeSystem ?: SizeSystem.EU) {
+            SizeSystem.EU -> resources.getString(R.string.sync_value_size, eu, age)
+            SizeSystem.AGE -> resources.getString(R.string.sync_value_size, age, eu)
+        }
+    }
+
+    /** A name of the catalogue; null for a key of a newer version of the app. */
+    private fun catalogueName(name: () -> String): String? = try {
+        name()
+    } catch (e: IllegalArgumentException) {
+        null
     }
 
     private fun neutralText(value: JsonElement): String {
