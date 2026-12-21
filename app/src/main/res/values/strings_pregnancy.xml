@@ -105,6 +105,8 @@
     <string name="pregnancy_count_current">Current week</string>
     <string name="pregnancy_count_current_example">Week 25 (24 + 3). Common in Switzerland, Germany and Austria.</string>
     <string name="pregnancy_settings_records">Closed and earlier records</string>
+    <!-- On that screen once there are none (any more) -->
+    <string name="pregnancy_settings_records_none">No closed or earlier records.</string>
 
     <!-- Adding or changing an entry -->
     <string name="pregnancy_entry_new">New entry</string>

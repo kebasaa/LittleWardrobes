@@ -39,8 +39,9 @@ import kotlinx.coroutines.flow.stateIn
 
 /** The pregnancies that are no profiles any more: closed, or before a birth. */
 internal class PregnancyRecordsViewModel(pregnancies: PregnancyRepository) : ViewModel() {
-    val records: StateFlow<List<PregnancyProfile>> = pregnancies.notOngoing
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = emptyList())
+    /** Null until they have been read. */
+    val records: StateFlow<List<PregnancyProfile>?> = pregnancies.notOngoing
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = null)
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
@@ -59,8 +60,20 @@ internal fun PregnancyRecordsScreen(
     onOpen: (pregnancyId: String) -> Unit,
     viewModel: PregnancyRecordsViewModel = viewModel(factory = PregnancyRecordsViewModel.Factory),
 ) {
-    val records by viewModel.records.collectAsStateWithLifecycle()
+    val read by viewModel.records.collectAsStateWithLifecycle()
     SecondaryScreenScaffold(title = stringResource(R.string.pregnancy_settings_title), onBack = onBack) { padding ->
+        val records = read ?: return@SecondaryScreenScaffold
+        // The last one can have been reopened, or deleted on another phone, while this list was open.
+        if (records.isEmpty()) {
+            Text(
+                text = stringResource(R.string.pregnancy_settings_records_none),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier
+                    .padding(padding)
+                    .padding(16.dp),
+            )
+            return@SecondaryScreenScaffold
+        }
         LazyColumn(
             Modifier
                 .fillMaxSize()
