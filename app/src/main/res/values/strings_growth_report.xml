@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The growth report as a PDF (WP-11.6): the button on the Growth tab and the texts of the report. -->
+<resources>
+    <string name="growth_report_export">Export as PDF</string>
+    <string name="growth_report_working">Making the PDF…</string>
+    <string name="growth_report_saved">The PDF is saved.</string>
+    <string name="growth_report_failed">The PDF could not be saved.</string>
+    <string name="growth_report_no_app">There is no app on this phone to save the file with.</string>
+    <!-- Below the child's name: %1$s the date of birth, %2$s the day the report was made -->
+    <string name="growth_report_details">Born %1$s · Report of %2$s</string>
+    <!-- %1$s the measure (Height), %2$s the ages the chart shows (0–2 years) -->
+    <string name="growth_report_title">%1$s, %2$s</string>
+    <string name="growth_report_continued">%1$s (continued)</string>
+    <string name="growth_report_page">Page %1$d of %2$d</string>
+    <string name="growth_report_date">Date</string>
+    <string name="growth_report_age">Age</string>
+    <string name="growth_report_percentile">WHO percentile</string>
+    <string name="growth_report_age_corrected">%1$s (corrected age %2$s)</string>
+    <string name="growth_report_age_before_due_date">%1$s (before the due date)</string>
+    <string name="growth_report_no_percentile">–</string>
+    <string name="growth_report_points">Points joined by a line: the values of %1$s.</string>
+    <string name="growth_report_both_sexes">Solid lines: boys. Dashed lines: girls.</string>
+    <string name="growth_report_no_curves">The app has no WHO curves for the head circumference: these are the values as they were entered.</string>
+</resources>

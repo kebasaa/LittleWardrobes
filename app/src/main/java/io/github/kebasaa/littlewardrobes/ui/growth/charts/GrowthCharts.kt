@@ -65,6 +65,7 @@ import io.github.kebasaa.littlewardrobes.ui.common.ComparisonDisclaimer
 import io.github.kebasaa.littlewardrobes.ui.common.CorrectedAgeNote
 import io.github.kebasaa.littlewardrobes.ui.growth.GrowthState
 import io.github.kebasaa.littlewardrobes.ui.growth.MeasurementFormRoute
+import io.github.kebasaa.littlewardrobes.ui.growth.report.GrowthReportButton
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -208,6 +209,7 @@ fun GrowthCharts(
         )
         if (basis != null && basis.isCorrected) CorrectedAgeNote(basis)
         ComparisonDisclaimer(corrected = basis?.isCorrected == true)
+        GrowthReportButton(state)
     }
 }
 
