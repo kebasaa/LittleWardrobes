@@ -36,6 +36,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.TimelineRepository
 import io.github.kebasaa.littlewardrobes.data.repo.TransferRepository
 import io.github.kebasaa.littlewardrobes.data.repo.base.LocalDevice
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
+import io.github.kebasaa.littlewardrobes.data.sync.discovery.HouseholdDiscovery
 import io.github.kebasaa.littlewardrobes.data.sync.identity.DeviceIdentity
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
 import io.github.kebasaa.littlewardrobes.domain.pregnancy.FetalGrowthReference
@@ -188,6 +189,9 @@ class AppContainer(context: Context) {
 
     /** Children and pregnancies that another phone deleted: whether to delete them here too. */
     val deletionQuestions: DeletionQuestionRepository by lazy { DeletionQuestionRepository(database, erasure) }
+
+    /** Finding the household's phones on the Wi-Fi, and being found (WP-9.3); started and stopped by the sync. */
+    val discovery: HouseholdDiscovery by lazy { HouseholdDiscovery.create(appContext, database, deviceIdentity) }
 
     /** How the weeks of a pregnancy are counted (Settings > Pregnancies). */
     val weekCountStore: WeekCountStore by lazy { WeekCountStore.create(appContext) }
