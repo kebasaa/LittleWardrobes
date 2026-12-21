@@ -257,6 +257,9 @@ class Importer(
         }
         val left = planMedia(prepared.archive, content, report)
         val deletedHere = prepared.profiles.deletedHere(report)
+        // While they were deleted here, the sync refused what the other phones had for them. Reading their logs from
+        // the start again brings it now (work_plan.md B8 "Protocol"); reading something twice does no harm.
+        if (bringBackDeleted && deletedHere.isNotEmpty()) database.syncPeerDao().readAllAgain()
         return Saved(
             report = ImportReport(
                 counts = ImportCounts(

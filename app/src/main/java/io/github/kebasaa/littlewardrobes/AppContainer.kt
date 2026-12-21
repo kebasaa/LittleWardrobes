@@ -9,6 +9,7 @@ import io.github.kebasaa.littlewardrobes.data.backup.system.GoogleBackupStore
 import io.github.kebasaa.littlewardrobes.data.db.AppDatabase
 import io.github.kebasaa.littlewardrobes.data.db.DatabaseSyncStore
 import io.github.kebasaa.littlewardrobes.data.db.SyncedTables
+import io.github.kebasaa.littlewardrobes.data.media.MediaFiles
 import io.github.kebasaa.littlewardrobes.data.media.MediaStore
 import io.github.kebasaa.littlewardrobes.data.merge.ChangeSource
 import io.github.kebasaa.littlewardrobes.data.merge.DeletionQuestionRepository
@@ -42,8 +43,14 @@ import io.github.kebasaa.littlewardrobes.data.sync.pairing.DeviceNames
 import io.github.kebasaa.littlewardrobes.data.sync.pairing.Pairing
 import io.github.kebasaa.littlewardrobes.data.sync.pairing.WifiAddresses
 import io.github.kebasaa.littlewardrobes.data.sync.peers.PeerRepository
+import io.github.kebasaa.littlewardrobes.data.sync.protocol.DiscoveryNetwork
+import io.github.kebasaa.littlewardrobes.data.sync.protocol.HouseholdSync
+import io.github.kebasaa.littlewardrobes.data.sync.protocol.MediaArrivals
+import io.github.kebasaa.littlewardrobes.data.sync.protocol.SyncConflicts
+import io.github.kebasaa.littlewardrobes.data.sync.protocol.SyncData
 import io.github.kebasaa.littlewardrobes.data.sync.transport.TlsTransport
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
+import io.github.kebasaa.littlewardrobes.notifications.PhotoReminderWorker
 import io.github.kebasaa.littlewardrobes.domain.pregnancy.FetalGrowthReference
 import io.github.kebasaa.littlewardrobes.domain.pregnancy.WeekCount
 import io.github.kebasaa.littlewardrobes.reference.fetal.FetalGrowthLoader
@@ -57,6 +64,7 @@ import io.github.kebasaa.littlewardrobes.ui.common.media.createMediaImageLoader
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.BirthReminderStore
 import io.github.kebasaa.littlewardrobes.ui.settings.appearance.AppearanceStore
 import io.github.kebasaa.littlewardrobes.ui.settings.pregnancies.WeekCountStore
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -202,6 +210,35 @@ class AppContainer(context: Context) {
     val peers: PeerRepository by lazy {
         PeerRepository(database, tables, writer, DatabaseSyncStore(database, localDevice.clock), merge, localDevice::id)
     }
+
+    /** Photos and videos that a sync has just brought: a thumbnail shown without its file loads again. */
+    val mediaArrivals: MediaArrivals by lazy { MediaArrivals() }
+
+    /** Runs the household sync as long as the app does. */
+    private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** The household sync: listening, syncing with the phones found on the Wi-Fi, and what it is doing (WP-9.4). */
+    val sync: HouseholdSync by lazy {
+        HouseholdSync(
+            data = SyncData(
+                database = database,
+                changes = changes,
+                merge = merge,
+                media = MediaFiles(File(appContext.filesDir, "media")),
+                arrivals = mediaArrivals,
+                deviceId = localDevice::id,
+            ),
+            transport = TlsTransport(deviceIdentity::key),
+            network = DiscoveryNetwork(discovery),
+            peers = peers,
+            scope = syncScope,
+            // A child whose birth has arrived gets its photo reminder at once.
+            afterSync = { PhotoReminderWorker.schedule(appContext) },
+        )
+    }
+
+    /** What two phones changed at the same time, for the parents to review. */
+    val syncConflicts: SyncConflicts by lazy { SyncConflicts(database, tables, writer) }
 
     /** Pairing another phone with a QR code. */
     val pairing: Pairing by lazy {
