@@ -8,6 +8,10 @@
          which data/sync/transport allows only at private, link-local and loopback addresses.
          The app talks to no server. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Finding the household's phones on the Wi-Fi with mDNS (work_plan.md B8 "Discovery"). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
     <!-- allowBackup has to be on for the direct transfer to a new phone and for the optional
          Google backup. GoogleBackupAgent keeps the latter off until the user turns it on in
