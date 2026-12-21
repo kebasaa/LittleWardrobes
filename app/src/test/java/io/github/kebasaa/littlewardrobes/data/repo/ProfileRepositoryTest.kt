@@ -9,6 +9,7 @@ import io.github.kebasaa.littlewardrobes.data.db.AppDatabaseRule
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntity
+import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.media.MediaFiles
 import io.github.kebasaa.littlewardrobes.data.media.MediaStore
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
@@ -175,6 +176,20 @@ class ProfileRepositoryTest {
     @Test
     fun expectedBabiesAreNumberedToo() = runBlocking {
         phone.writer.add(phone.tables.pregnancies, PregnancyEntity("p", babyCount = 2))
+        val ids = listOf(1, 2).map { index ->
+            val id = FixedIds.expectedBaby("p", index)
+            phone.writer.add(phone.tables.children, ChildEntity(id, pregnancyId = "p", babyIndex = index)).id
+        }
+        assertEquals(mapOf(ids[0] to 1, ids[1] to 2), children.numbers.first())
+    }
+
+    /** For the copy or move of their clothes. */
+    @Test
+    fun theBabiesOfAClosedPregnancyAreNumberedToo() = runBlocking {
+        phone.writer.add(
+            phone.tables.pregnancies,
+            PregnancyEntity("p", babyCount = 2, status = PregnancyStatus.CLOSED),
+        )
         val ids = listOf(1, 2).map { index ->
             val id = FixedIds.expectedBaby("p", index)
             phone.writer.add(phone.tables.children, ChildEntity(id, pregnancyId = "p", babyIndex = index)).id

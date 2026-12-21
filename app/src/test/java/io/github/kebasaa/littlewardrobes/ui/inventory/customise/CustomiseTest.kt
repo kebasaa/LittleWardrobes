@@ -217,6 +217,32 @@ class CustomiseTest {
         }
     }
 
+    /** A mark that came along from a sibling can be taken away, in the line and in the category's menu. */
+    @Test
+    fun aMarkThatCameAlongToANeutralChildCanBeRemoved() {
+        val ben = app.addSibling("Ben", ageMonths = 5, sizeKey = "eu68", gender = Gender.NEUTRAL)
+        val sleepsuits = app.addClothes(ben, SLEEPSUIT_KEY, have = 4, want = 6)
+        val rompers = app.addClothes(ben, "clothing.romper_footed", have = 1, want = 2)
+        runBlocking { app.container.catalogue.setNeutral(listOf(sleepsuits.id, rompers.id), true) }
+        fun neutral() = runBlocking {
+            app.container.inventory.lines(ben, InventoryKind.CLOTHING).first().map { it.line }
+                .filter { it.isNeutral }
+                .map { "${it.haveCount}/${it.wantCount}" }
+                .toSet()
+        }
+        start {
+            compose.waitFor(hasText("4/6")).performClick()
+            assertNotShown(hasText(text(R.string.suggestion_neutral_mark)))
+            tap(R.string.suggestion_neutral_remove)
+            compose.waitFor(hasText(text(R.string.suggestion_neutral_removed))).assertIsDisplayed()
+            compose.waitUntil(timeoutMillis = 10_000) { neutral() == setOf("1/2") }
+
+            openCategoryMenu("One-pieces")
+            tap(R.string.suggestion_neutral_remove)
+            compose.waitUntil(timeoutMillis = 10_000) { neutral().isEmpty() }
+        }
+    }
+
     /** "Cape" in the category "Dressing up". */
     private fun addCape(childId: String) = runBlocking {
         app.container.catalogue.createItem(

@@ -45,6 +45,21 @@ interface ChildDao : SyncedDao<ChildEntity> {
     )
     fun observeExpectedBabies(): Flow<List<ChildEntity>>
 
+    /**
+     * The babies of all pregnancies that were never born, also of closed ones, for their numbers: unnamed twins of
+     * a closed pregnancy are "Baby 1" and "Baby 2" when their clothes are copied or moved.
+     */
+    @Query(
+        """
+        SELECT baby.* FROM Child AS baby
+        JOIN Pregnancy AS pregnancy ON pregnancy.id = baby.pregnancyId
+        WHERE baby.birthDate IS NULL AND baby.archivedAt IS NULL AND baby.deletedAt IS NULL
+            AND pregnancy.deletedAt IS NULL
+        ORDER BY pregnancy.sortOrder, pregnancy.createdAt, baby.babyIndex
+        """,
+    )
+    fun observeUnbornBabies(): Flow<List<ChildEntity>>
+
     /** The expected babies of one pregnancy, whatever its status. */
     @Query(
         """

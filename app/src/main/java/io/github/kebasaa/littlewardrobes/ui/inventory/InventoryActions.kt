@@ -97,8 +97,7 @@ private fun InventoryLinks.editAction(line: InventoryLineDetails): InventoryActi
 /** As below, for one line. With several pieces the parents are asked how many of them are neutral. */
 private fun InventoryLinks.neutralAction(line: InventoryLineDetails, gender: Gender): InventoryAction? {
     val customise = customise ?: return null
-    if (gender == Gender.NEUTRAL) return null
-    if (line.line.haveCount < 2) return neutralAction(listOf(line), gender)
+    if (gender == Gender.NEUTRAL || line.line.haveCount < 2) return neutralAction(listOf(line), gender)
     val label = if (line.line.isNeutral) neutralOrText(gender) else R.string.suggestion_neutral_mark
     return InventoryAction(label) { customise.askNeutral(line, gender) }
 }
@@ -106,11 +105,19 @@ private fun InventoryLinks.neutralAction(line: InventoryLineDetails, gender: Gen
 /**
  * Marks clothes as neutral, so that they are suggested for a younger sibling of any gender (XFER-08). If all of
  * [lines] have the mark, the same button makes them girls' or boys' clothes again, as the child is of that
- * [gender]. Not offered for a neutral child, whose clothes all count as neutral.
+ * [gender]. Not offered for a neutral child, whose clothes all count as neutral; there a mark that came along
+ * with a copy or move can only be taken away.
  */
 private fun InventoryLinks.neutralAction(lines: List<InventoryLineDetails>, gender: Gender): InventoryAction? {
     val customise = customise ?: return null
-    if (lines.isEmpty() || gender == Gender.NEUTRAL) return null
+    if (gender == Gender.NEUTRAL) {
+        val marked = lines.filter { it.line.isNeutral }
+        if (marked.isEmpty()) return null
+        return InventoryAction(backToGenderText(gender)) {
+            customise.setNeutral(marked.map { it.line.id }, isNeutral = false, gender = gender)
+        }
+    }
+    if (lines.isEmpty()) return null
     val isNeutral = lines.all { it.line.isNeutral }
     return InventoryAction(if (isNeutral) backToGenderText(gender) else R.string.suggestion_neutral_mark) {
         customise.setNeutral(lines.map { it.line.id }, !isNeutral, gender)

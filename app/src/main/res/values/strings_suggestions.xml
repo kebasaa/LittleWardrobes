@@ -31,6 +31,9 @@
          question below. -->
     <string name="suggestion_neutral_to_girl">Change to girls\' clothes</string>
     <string name="suggestion_neutral_to_boy">Change to boys\' clothes</string>
+    <!-- In the same place in the wardrobe of a child whose gender is neutral, for clothes that came with the mark
+         from a sibling: there all clothes count as neutral, so the mark only goes away -->
+    <string name="suggestion_neutral_remove">Remove the neutral mark</string>
     <!-- In the same place for a line with several pieces that has the mark. Opens the question below. -->
     <string name="suggestion_neutral_or_girl">Neutral or girls\' clothes…</string>
     <string name="suggestion_neutral_or_boy">Neutral or boys\' clothes…</string>
@@ -42,6 +45,7 @@
     <string name="suggestion_neutral_marked">Marked as neutral. These clothes are also suggested for a brother or sister.</string>
     <string name="suggestion_neutral_now_girl">Changed to girls\' clothes</string>
     <string name="suggestion_neutral_now_boy">Changed to boys\' clothes</string>
+    <string name="suggestion_neutral_removed">Neutral mark removed</string>
 
     <!-- At the end of a closed pregnancy record. The parents may have lost this baby (PREG-11): the text names
          what the button does and nothing else. It asks nothing and suggests nothing, and speaks of no other

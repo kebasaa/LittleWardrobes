@@ -50,11 +50,14 @@ class ChildRepository(
     /** The photo the parents chose, else null (CHD-08). */
     fun picture(childId: String): Flow<MediaAssetEntity?> = database.pictureDao().observeByChild(childId)
 
-    /** The numbers of the children and expected babies without a name, by ID ([childNumbers]). */
+    /**
+     * The numbers of the children and expected babies without a name, by ID ([childNumbers]). Also of the babies of
+     * closed pregnancies, whose clothes can still be copied or moved.
+     */
     val numbers: Flow<Map<String, Int>> = combine(
         children,
         archivedChildren,
-        database.childDao().observeExpectedBabies(),
+        database.childDao().observeUnbornBabies(),
         database.pregnancyDao().observeAll(),
     ) { children, archived, expected, pregnancies ->
         childNumbers(children + archived + expected, pregnancies.associate { it.id to it.babyCount })
