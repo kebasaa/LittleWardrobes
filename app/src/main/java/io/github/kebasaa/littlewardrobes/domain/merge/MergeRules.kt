@@ -15,6 +15,12 @@ data class MergeRules(
     val meaningfulEmpty: Set<String> = emptySet(),
     /** Whether the user is asked if one phone removed the row while the other one changed it. */
     val asksAboutRemoval: Boolean = true,
+    /**
+     * A field that, set on one phone, brings the row back from an archiving that the other phone made at the same
+     * time while it was still empty. For a child: a birth entered on one phone, while the other one entered the
+     * birth of the twin only and so set this baby aside (`PregnancyRepository.recordBirth`).
+     */
+    val unarchivedBy: String? = null,
 ) {
     companion object {
         /** In every table that has it. Two dates of archiving mean the same. */
@@ -32,7 +38,11 @@ data class MergeRules(
         private val default = MergeRules()
 
         private val byTable = mapOf(
-            Tables.CHILD to MergeRules(listOf(Pregnancy), meaningfulEmpty = setOf(Pregnancy.name, "birthDate")),
+            Tables.CHILD to MergeRules(
+                listOf(Pregnancy),
+                meaningfulEmpty = setOf(Pregnancy.name, "birthDate"),
+                unarchivedBy = "birthDate",
+            ),
             Tables.INVENTORY_LINE to MergeRules(listOf(Neutral)),
             Tables.MILESTONE_RECORD to MergeRules(listOf(Achieved)),
             // Removed by the cleanup and not by a parent. One that is still needed is restored after the merge.

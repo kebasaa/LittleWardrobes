@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import io.github.kebasaa.littlewardrobes.data.db.AppDatabase
 import io.github.kebasaa.littlewardrobes.data.db.ChangeLogEntity
 import io.github.kebasaa.littlewardrobes.data.db.MediaLinkEntity
+import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.db.SyncConflictEntity
 import io.github.kebasaa.littlewardrobes.data.db.SyncedTables
 import io.github.kebasaa.littlewardrobes.data.db.Tables
@@ -12,6 +13,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedTable
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
 import io.github.kebasaa.littlewardrobes.domain.hlc.Hlc
 import io.github.kebasaa.littlewardrobes.domain.hlc.HlcClock
+import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
 import io.github.kebasaa.littlewardrobes.domain.merge.FieldConflict
 import io.github.kebasaa.littlewardrobes.domain.merge.MergeRules
 import io.github.kebasaa.littlewardrobes.domain.merge.MergedRow
@@ -48,7 +50,7 @@ class MergeRepository(
 
     /** Stores a part of the changes of another phone, all or nothing. Applying it again changes nothing. */
     suspend fun apply(batch: ChangeBatch): MergeReport = database.withTransaction {
-        val plan = plan(batch.rows, isFile = false, bringBackDeleted = false)
+        val plan = plan(inThisHousehold(batch.rows), isFile = false, bringBackDeleted = false)
         store(plan)
         batch.erased.forEach { noteDeletion(it) }
         plan.report()
@@ -61,7 +63,10 @@ class MergeRepository(
      */
     suspend fun finish() {
         database.withTransaction {
-            database.pregnancyDao().findIds().forEach { pregnancies.alignBabies(it) }
+            database.pregnancyDao().findIds().forEach {
+                pregnancies.alignBabies(it)
+                countBornBabies(it)
+            }
             joinDuplicateLinks()
             database.mediaAssetDao().findRemovedInUse().forEach { writer.restore(tables.mediaAssets, it.id) }
             // The categories last: they come back with an item that has.
@@ -229,6 +234,37 @@ class MergeRepository(
                 otherHlc = erased.hlc,
             ),
         )
+    }
+
+    /**
+     * The rows of another phone, with the household of this one. They are the same household; but a phone that
+     * joined one keeps the ID of its own in rows made before, until they are merged here (see
+     * `PeerRepository.joinHousehold`, which moves them on that phone).
+     */
+    private suspend fun inThisHousehold(rows: List<SentRow>): List<SentRow> {
+        val household = database.householdDao().findCurrent()?.id ?: return rows
+        return rows.map { sent ->
+            if (sent.table == Tables.HOUSEHOLD || sent.row.householdId == household) {
+                sent
+            } else {
+                sent.copy(row = sent.row.copy(householdId = household))
+            }
+        }
+    }
+
+    /**
+     * A pregnancy that ended in a birth counts as many babies as were born of it. Two phones that entered the
+     * birth of twins differently (one both, the other only one, before they synced) have each counted their own.
+     */
+    private suspend fun countBornBabies(pregnancyId: String) {
+        val pregnancy = database.pregnancyDao().findById(pregnancyId) ?: return
+        if (pregnancy.sync.deletedAt != null || pregnancy.status != PregnancyStatus.BORN) return
+        val born = database.erasureDao().childrenOf(pregnancyId).count { child ->
+            val number = child.babyIndex
+            child.sync.deletedAt == null && child.birthDate != null && number != null &&
+                child.id == FixedIds.expectedBaby(pregnancyId, number)
+        }
+        if (born > pregnancy.babyCount) writer.update(tables.pregnancies, pregnancyId) { it.copy(babyCount = born) }
     }
 
     private suspend fun fromFile(rows: List<TableRow>): List<SentRow> {

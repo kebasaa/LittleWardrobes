@@ -167,7 +167,10 @@ class PeerRepository(
                 merge.apply(batchOf(household))
                 // It may have been removed here before, if this phone was in the household once.
                 writer.restore(tables.households, householdId)
-                if (current != null) writer.remove(tables.households, current.id)
+                if (current != null) {
+                    writer.remove(tables.households, current.id)
+                    moveRows(from = current.id, to = householdId)
+                }
             }
             acceptPeer(listOf(device), deviceId)
         }
@@ -189,6 +192,18 @@ class PeerRepository(
             trust(deviceId)
             savePeer(deviceId)
             devices.findById(deviceId)!!.toPaired()
+        }
+    }
+
+    /**
+     * Puts the records of this phone into the household it joins. `householdId` is no field that phones merge
+     * (each one gives what it receives its own household, `MergeRepository.apply`), so this is no change to
+     * sync and not in `ChangeLog`. Called inside a transaction.
+     */
+    private fun moveRows(from: String, to: String) {
+        val sql = database.openHelper.writableDatabase
+        for (table in tables.all.map { it.name }.filter { it != Tables.HOUSEHOLD }) {
+            sql.execSQL("UPDATE `$table` SET householdId = ? WHERE householdId = ?", arrayOf<Any?>(to, from))
         }
     }
 

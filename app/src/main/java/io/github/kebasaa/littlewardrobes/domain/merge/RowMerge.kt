@@ -59,6 +59,8 @@ data class MergedRow(val row: RowVersion, val conflicts: List<FieldConflict>)
  * - A field that has been empty since the row was created does not count as a change. So if two phones created
  *   the same row (`FixedIds`), what only one of them filled in is kept.
  * - A removed row stays removed only if nothing was changed later on the other phone.
+ * - An archiving made while [MergeRules.unarchivedBy] was empty gives way to a value of it set at the same time on
+ *   the other phone, without a conflict: the twins case of B8.
  */
 fun mergeRows(mine: RowVersion, theirs: RowVersion, rules: MergeRules = MergeRules()): MergedRow {
     require(mine.id == theirs.id) { "Two different rows" }
@@ -70,9 +72,16 @@ fun mergeRows(mine: RowVersion, theirs: RowVersion, rules: MergeRules = MergeRul
     val fields = mutableMapOf<String, JsonElement>()
     val clocks = mutableMapOf<String, Hlc>()
     val conflicts = mutableListOf<FieldConflict>()
+    val unarchiving = unarchiving(mine, theirs, rules)
     for (group in groupsOf(mine, theirs, rules)) {
         val my = Value(mine, group)
         val their = Value(theirs, group)
+        if (unarchiving != null && group.name == MergeRules.ARCHIVED_AT) {
+            val kept = if (unarchiving === mine) my else their
+            fields += kept.fields
+            clocks += kept.clocks
+            continue
+        }
         val isMineKept = my >= their
         val kept = if (isMineKept) my else their
         val other = if (isMineKept) their else my
@@ -104,6 +113,27 @@ fun mergeRows(mine: RowVersion, theirs: RowVersion, rules: MergeRules = MergeRul
         fields = fields,
     )
     return MergedRow(merged, conflicts)
+}
+
+/**
+ * The version whose `archivedAt` counts whatever its clock, if the other one archived the row while
+ * [MergeRules.unarchivedBy] was empty there and this one set that field without knowing of it. Null otherwise.
+ */
+private fun unarchiving(mine: RowVersion, theirs: RowVersion, rules: MergeRules): RowVersion? {
+    val field = rules.unarchivedBy ?: return null
+    fun JsonElement?.isEmpty(): Boolean =
+        this == null || this is JsonNull || (this is JsonPrimitive && isString && content.isBlank())
+    fun unarchives(setting: RowVersion, archived: RowVersion): Boolean {
+        val setAt = setting.clocks[field] ?: return false
+        return archived.fields[MergeRules.ARCHIVED_AT].isEmpty().not() && archived.fields[field].isEmpty() &&
+            setting.fields[MergeRules.ARCHIVED_AT].isEmpty() && !setting.fields[field].isEmpty() &&
+            setAt != setting.createdAt && !archived.seen.includes(setAt)
+    }
+    return when {
+        unarchives(mine, theirs) -> mine
+        unarchives(theirs, mine) -> theirs
+        else -> null
+    }
 }
 
 /** The fields that are merged each for itself, as groups of one, and those that belong together. */
