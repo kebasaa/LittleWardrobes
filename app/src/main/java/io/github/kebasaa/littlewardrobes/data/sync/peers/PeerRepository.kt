@@ -152,7 +152,8 @@ class PeerRepository(
     /**
      * The joining phone takes the household and the device of the inviting one ([rows] from [inviterRows]). If it
      * had a household of its own, that one is removed: its records stay and are shared with the household in the
-     * first sync. Throws [IllegalArgumentException] if [rows] are not what was expected.
+     * first sync. The phones it was paired with there are not phones of the new household: they are removed
+     * ([leaveOldPhones]). Throws [IllegalArgumentException] if [rows] are not what was expected.
      */
     internal suspend fun joinHousehold(rows: List<SentRow>, householdId: String, deviceId: String): PairedDevice {
         val household = rows.singleOrNull { it.table == Tables.HOUSEHOLD }
@@ -169,6 +170,7 @@ class PeerRepository(
                 writer.restore(tables.households, householdId)
                 if (current != null) {
                     writer.remove(tables.households, current.id)
+                    leaveOldPhones(current.id, inviter = deviceId)
                     moveRows(from = current.id, to = householdId)
                 }
             }
@@ -192,6 +194,20 @@ class PeerRepository(
             trust(deviceId)
             savePeer(deviceId)
             devices.findById(deviceId)!!.toPaired()
+        }
+    }
+
+    /**
+     * The other phones of the household [old] that this phone leaves: removed from the list and from the trust, so
+     * that their rows, which go to the new household with all others, make no phone there trust them. Pairing one
+     * of them again brings it back ([trust]). Called inside a transaction.
+     */
+    private suspend fun leaveOldPhones(old: String, inviter: String) {
+        val ids = database.query("SELECT id FROM Device WHERE householdId = ? AND deletedAt IS NULL", arrayOf(old))
+            .use { rows -> buildList { while (rows.moveToNext()) add(rows.getString(0)) } }
+        for (id in ids.filter { it != localDeviceId() && it != inviter }) {
+            writer.update(tables.devices, id) { it.copy(revokedAt = it.revokedAt ?: now()) }
+            writer.remove(tables.devices, id)
         }
     }
 
@@ -225,11 +241,17 @@ class PeerRepository(
         return devices.findById(id)!!
     }
 
-    /** The row of [id] live and not revoked: a later change than the removal, so it wins on every phone. */
+    /**
+     * The row of [id] live and not revoked. A phone counts as paired if it was paired after it was removed
+     * (`MergeRepository`), so the new date of pairing is later than the removal, also if this phone's clock is behind
+     * the one of the phone that removed it.
+     */
     private suspend fun trust(id: String) {
         val row = devices.findById(id) ?: return
         if (row.sync.deletedAt != null) writer.restore(tables.devices, id)
-        if (row.revokedAt != null) writer.update(tables.devices, id) { it.copy(revokedAt = null, pairedAt = now()) }
+        val removed = row.revokedAt ?: return
+        val paired = maxOf(now(), removed.plusMillis(1))
+        writer.update(tables.devices, id) { it.copy(revokedAt = null, pairedAt = paired) }
     }
 
     /** A `SyncPeer` for [deviceId]; one that is there already is kept as it is. */

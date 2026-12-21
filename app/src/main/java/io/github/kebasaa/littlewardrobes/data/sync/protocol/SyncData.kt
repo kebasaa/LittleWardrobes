@@ -85,7 +85,7 @@ class SyncData(
     /** Merges a part of the changes of [peerId] and notes how far its log has been read, both or neither. */
     suspend fun take(peerId: String, batch: ChangeBatch) {
         database.withTransaction {
-            merge.apply(batch)
+            merge.apply(batch, from = peerId)
             updatePeer(peerId) { it.copy(lastSeq = batch.lastSeq) }
         }
     }

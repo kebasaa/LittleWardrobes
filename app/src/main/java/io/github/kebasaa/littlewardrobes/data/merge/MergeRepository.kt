@@ -6,6 +6,7 @@ import io.github.kebasaa.littlewardrobes.data.db.ChangeLogEntity
 import io.github.kebasaa.littlewardrobes.data.db.MediaLinkEntity
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.db.SyncConflictEntity
+import io.github.kebasaa.littlewardrobes.data.db.SyncMeta
 import io.github.kebasaa.littlewardrobes.data.db.SyncedTables
 import io.github.kebasaa.littlewardrobes.data.db.Tables
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
@@ -21,6 +22,9 @@ import io.github.kebasaa.littlewardrobes.domain.merge.RowVersion
 import io.github.kebasaa.littlewardrobes.domain.merge.mergeRows
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
@@ -48,9 +52,15 @@ class MergeRepository(
     private val changeLog = database.changeLogDao()
     private val conflicts = database.syncConflictDao()
 
-    /** Stores a part of the changes of another phone, all or nothing. Applying it again changes nothing. */
-    suspend fun apply(batch: ChangeBatch): MergeReport = database.withTransaction {
-        val plan = plan(inThisHousehold(batch.rows), isFile = false, bringBackDeleted = false)
+    /**
+     * Stores a part of the changes of another phone, all or nothing. Applying it again changes nothing.
+     *
+     * @param from the device ID of the phone it comes from in a sync. Then only the rows are taken that it may send
+     *   ([allowedFrom]). Null for what a pairing has checked already.
+     */
+    suspend fun apply(batch: ChangeBatch, from: String? = null): MergeReport = database.withTransaction {
+        val rows = if (from == null) batch.rows else allowedFrom(batch.rows, from)
+        val plan = plan(inThisHousehold(rows), isFile = false, bringBackDeleted = false)
         store(plan)
         batch.erased.forEach { noteDeletion(it) }
         plan.report()
@@ -120,10 +130,10 @@ class MergeRepository(
 
         fun planned(sent: SentRow): PlannedRow {
             val here = mine[sent.key]
-            val merged = if (here == null) {
-                MergedRow(sent.row, emptyList())
-            } else {
-                mergeRows(here, sent.row, MergeRules.of(sent.table))
+            val merged = when {
+                here == null -> MergedRow(sent.row, emptyList())
+                sent.table == Tables.DEVICE -> pairingKept(here, sent.row, mergeRows(here, sent.row))
+                else -> mergeRows(here, sent.row, MergeRules.of(sent.table))
             }
             return PlannedRow(sent, here, merged)
         }
@@ -237,6 +247,76 @@ class MergeRepository(
     }
 
     /**
+     * Of the rows that the phone [from] sent in a sync, those that it may send. Which phones a phone syncs with comes
+     * from the `Device` rows, so a phone that was removed must not make itself trusted again through one that has
+     * not heard of the removal yet (work_plan.md B8 "Trust"):
+     *
+     * - Whether a phone is paired (`revokedAt`, `pairedAt`, its removal) is never taken from that phone itself: only
+     *   the others decide it, by removing it or by pairing it again ([pairingKept]).
+     * - A `Device` row is the phone with that certificate: one whose fingerprint is not its ID is left out.
+     * - Only this household's row is taken, and not its removal: another household, or an older one, would take
+     *   its place (`HouseholdDao.findCurrent`), and then no phone of the household would sync with this one.
+     */
+    private suspend fun allowedFrom(rows: List<SentRow>, from: String): List<SentRow> {
+        val household = database.householdDao().findCurrent()?.id
+        return rows.mapNotNull { sent ->
+            when (sent.table) {
+                Tables.HOUSEHOLD -> sent.takeIf { it.row.id == household && it.row.deletedAt == null }
+                Tables.DEVICE -> when {
+                    sent.row.text(CERTIFICATE_FINGERPRINT) != sent.row.id -> null
+                    sent.row.id != from -> sent
+                    else -> tables.devices.findVersion(from)?.let { here -> sent.copy(row = sent.row.trustOf(here)) }
+                }
+                else -> sent
+            }
+        }
+    }
+
+    /**
+     * Whether a phone is paired goes by the dates in its `Device` row and not by the clocks of the changes: the last
+     * removal and the last pairing that any phone made count, and the phone is paired if it was paired after it was
+     * removed. A removal therefore holds against every change that is not a pairing, whatever its clock says; and
+     * pairing a removed phone again (`PeerRepository.trust`) reaches all phones. Never a conflict.
+     */
+    private fun pairingKept(here: RowVersion, sent: RowVersion, merged: MergedRow): MergedRow {
+        val versions = listOf(here, sent)
+        fun latest(field: String): Pair<Instant, JsonElement>? = versions
+            .mapNotNull { version -> version.instant(field)?.let { it to checkNotNull(version.fields[field]) } }
+            .maxByOrNull { it.first }
+        val removed = latest(REVOKED_AT)
+        val paired = latest(PAIRED_AT)
+        val revokedAt = removed?.takeIf { paired == null || it.first >= paired.first }
+        val conflicts = merged.conflicts.filter { it.field !in TRUST_FIELDS }
+        val row = merged.row
+        if (row.instant(REVOKED_AT) == revokedAt?.first && row.instant(PAIRED_AT) == paired?.first) {
+            return MergedRow(row, conflicts)
+        }
+        val fields = row.fields.toMutableMap()
+        fields[REVOKED_AT] = revokedAt?.second ?: JsonNull
+        paired?.let { fields[PAIRED_AT] = it.second }
+        val clocks = row.clocks.toMutableMap()
+        for (field in TRUST_FIELDS) {
+            listOfNotNull(here.clocks[field], sent.clocks[field]).maxOrNull()?.let { clocks[field] = it }
+        }
+        return MergedRow(row.copy(fields = fields, clocks = clocks), conflicts)
+    }
+
+    private fun RowVersion.instant(field: String): Instant? =
+        text(field)?.let { runCatching { Instant.parse(it) }.getOrNull() }
+
+    /** This version with the fields of [here] that say whether the phone is paired. */
+    private fun RowVersion.trustOf(here: RowVersion): RowVersion {
+        val fields = fields.toMutableMap()
+        val clocks = clocks.toMutableMap()
+        for (field in TRUST_FIELDS) {
+            here.fields[field]?.let { fields[field] = it } ?: fields.remove(field)
+            here.clocks[field]?.let { clocks[field] = it } ?: clocks.remove(field)
+        }
+        here.clocks[SyncMeta.DELETED_AT]?.let { clocks[SyncMeta.DELETED_AT] = it } ?: clocks.remove(SyncMeta.DELETED_AT)
+        return copy(fields = fields, clocks = clocks, deletedAt = here.deletedAt)
+    }
+
+    /**
      * The rows of another phone, with the household of this one. They are the same household; but a phone that
      * joined one keeps the ID of its own in rows made before, until they are merged here (see
      * `PeerRepository.joinHousehold`, which moves them on that phone).
@@ -324,6 +404,14 @@ class MergeRepository(
     companion object {
         /** SQLite takes 999 in one query on older phones. */
         private const val MAX_SQL_VALUES = 500
+
+        private const val CERTIFICATE_FINGERPRINT = "certificateFingerprint"
+
+        private const val REVOKED_AT = "revokedAt"
+        private const val PAIRED_AT = "pairedAt"
+
+        /** The fields of a `Device` row that say whether it is paired. */
+        private val TRUST_FIELDS = listOf(REVOKED_AT, PAIRED_AT)
 
         /**
          * All rows of another database, also the removed ones, for [preview] and [importRows]. For the database of
