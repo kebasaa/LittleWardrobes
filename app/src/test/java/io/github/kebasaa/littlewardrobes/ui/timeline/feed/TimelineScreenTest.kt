@@ -125,7 +125,8 @@ class TimelineScreenTest {
 
             compose.waitFor(all).assertIsSelected()
             // Subtracted from what was entered, so no estimate.
-            compose.waitFor(withPhoto and hasText("6.5 cm taller than in ", substring = true)).assertIsDisplayed()
+            val gain = "${cm("6.5")} taller than in "
+            compose.waitFor(withPhoto and hasText(gain, substring = true)).assertIsDisplayed()
 
             compose.waitFor(tab(TimelineFilter.MILESTONES)).performScrollTo().performClick()
             waitUntilGone(measured)

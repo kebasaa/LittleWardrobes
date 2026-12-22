@@ -1,6 +1,7 @@
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
     alias(libs.plugins.android.application)
@@ -107,6 +108,8 @@ tasks.withType<Test>().configureEach {
     // in memory adds up from class to class, so a new process takes over now and then.
     maxHeapSize = "2g"
     forkEvery = 40
+    // The message of a failed test in the log of the CI, not only its line.
+    testLogging.exceptionFormat = TestExceptionFormat.FULL
     jvmArgs(
         "--add-opens=java.base/java.lang=ALL-UNNAMED",
         "--add-opens=java.base/java.util=ALL-UNNAMED",

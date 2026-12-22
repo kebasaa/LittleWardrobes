@@ -282,11 +282,12 @@ class SizeStatusTest {
         start {
             val minimum = with(Density(app)) { 48.dp.toPx() }
             listOf(
+                // First, while the list is at its top: scrolling to a size moves only the rail it is on, not the page.
+                tile("74"),
                 note,
                 hasText("Clothing still needed: 2 in size 74"),
                 button(R.string.prediction_no),
                 button(R.string.prediction_move_yes),
-                tile("74"),
             ).forEach { matcher ->
                 val bounds = compose.scrollTo(matcher).assertIsDisplayed().fetchSemanticsNode().touchBoundsInRoot
                 assertTrue("${bounds.width} x ${bounds.height}", minOf(bounds.width, bounds.height) >= minimum - 1)
