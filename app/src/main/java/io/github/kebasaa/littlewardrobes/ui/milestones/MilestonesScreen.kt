@@ -72,6 +72,7 @@ import io.github.kebasaa.littlewardrobes.ui.milestones.record.label
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.milestoneEntries
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.narrowedTo
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.rememberMilestoneTexts
+import io.github.kebasaa.littlewardrobes.ui.timeline.EntryRoute
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -203,7 +204,7 @@ private fun BoxScope.ChildMilestones(
     val isSearching = query.isNotBlank()
     val isByDomain = isSearching || choice != MilestoneFilter.RECORDED
     val isWhole = !isSearching && choice == null
-    // A phone with viewing only records nothing: the rows only show.
+    // A phone with viewing only records nothing: only what is recorded opens there, to look at it.
     val canChange = LocalCanChange.current
     // A search covers everything, whatever was chosen before.
     val groups: List<List<MilestoneEntry>> = remember(state, texts, query, choice) {
@@ -259,7 +260,10 @@ private fun BoxScope.ChildMilestones(
             if (isWhole) {
                 item(key = "upcoming") { upcoming(state) }
                 if (state.entries.none { it.record != null }) {
-                    item(key = "hint") { Hint(stringResource(R.string.milestones_hint)) }
+                    item(key = "hint") {
+                        val hint = if (canChange) R.string.milestones_hint else R.string.milestones_hint_viewer
+                        Hint(stringResource(hint))
+                    }
                 }
             }
             if (groups.all { it.isEmpty() }) {
@@ -271,7 +275,15 @@ private fun BoxScope.ChildMilestones(
                                 .takeIf { canChange },
                         )
                     } else {
-                        Hint(stringResource(R.string.milestones_none_recorded))
+                        Hint(
+                            stringResource(
+                                if (canChange) {
+                                    R.string.milestones_none_recorded
+                                } else {
+                                    R.string.milestones_none_recorded_viewer
+                                },
+                            ),
+                        )
                     }
                 }
             }
@@ -283,6 +295,13 @@ private fun BoxScope.ChildMilestones(
                     }
                 }
                 items(group, key = { it.type.definitionKey }, contentType = { "milestone" }) { entry ->
+                    val definitionKey = entry.type.definitionKey
+                    val recordId = entry.record?.id
+                    val route = when {
+                        canChange -> MilestoneFormRoute(child.id, definitionKey, recordId)
+                        recordId != null -> EntryRoute(child.id, recordId, definitionKey)
+                        else -> null
+                    }
                     MilestoneRow(
                         name = texts.nameOf(entry.type),
                         details = listOfNotNull(
@@ -291,9 +310,7 @@ private fun BoxScope.ChildMilestones(
                         ),
                         isRecorded = entry.record != null,
                         actions = actionsFor(entry.type),
-                        onClick = {
-                            onOpen(MilestoneFormRoute(child.id, entry.type.definitionKey, entry.record?.id))
-                        }.takeIf { canChange },
+                        onClick = route?.let { { onOpen(it) } },
                     )
                 }
             }
@@ -378,7 +395,8 @@ private fun Hint(text: String) {
  * One milestone. A recorded one has a tick and says when; the others have no mark at all, so that
  * nothing looks like a task that is still open.
  *
- * @param onClick null for an archived one, which has only its [actions], and on a phone with viewing only.
+ * @param onClick null for an archived one, which has only its [actions], and on a phone with viewing only for one
+ *   that is not recorded.
  */
 @Composable
 private fun MilestoneRow(

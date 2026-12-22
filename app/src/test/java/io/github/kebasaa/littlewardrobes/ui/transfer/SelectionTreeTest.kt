@@ -10,6 +10,7 @@ import io.github.kebasaa.littlewardrobes.domain.transfer.WardrobeItem
 import io.github.kebasaa.littlewardrobes.domain.transfer.WardrobeLine
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -65,7 +66,7 @@ class SelectionTreeTest {
     fun sizesAndCategoriesAreClosedUntilTheyAreOpened() {
         val closed = listOf(
             "kind-CLOTHING",
-            "all-sizes",
+            "all-sizes-CLOTHING",
             "size-eu68",
             "size-eu74",
             "kind-ESSENTIAL",
@@ -105,6 +106,30 @@ class SelectionTreeTest {
             tree.seasonIds,
         )
         assertEquals(7, tree.lineIds.size)
+    }
+
+    @Test
+    fun aSeasonCanBeSelectedInAllShoeSizesToo() {
+        val sizes = ShoeSizes.load(ApplicationProvider.getApplicationContext<Context>().assets)
+        val shoes = selectionTree(
+            slots,
+            clothing = emptyList(),
+            essentials = emptyList(),
+            shoeSizes = sizes,
+            shoes = listOf(
+                line("boots22", "shoes", "shoe_eu22", Season.WINTER),
+                line("boots23", "shoes", "shoe_eu23", Season.WINTER),
+                line("sandals23", "shoes", "shoe_eu23", Season.SUMMER),
+            ),
+        )
+        assertEquals(
+            mapOf(Season.SUMMER to listOf("sandals23"), Season.WINTER to listOf("boots22", "boots23")),
+            shoes.shoeSeasonIds,
+        )
+        assertEquals(
+            listOf("kind-SHOES", "all-sizes-SHOES", "size-shoe_eu22", "size-shoe_eu23"),
+            shoes.rows(emptySet()).map { it.key },
+        )
     }
 
     @Test

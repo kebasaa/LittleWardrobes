@@ -1,14 +1,12 @@
 package io.github.kebasaa.littlewardrobes.data.repo
 
 import io.github.kebasaa.littlewardrobes.data.db.AppDatabaseRule
-import io.github.kebasaa.littlewardrobes.data.db.ClothingSizeRecordEntity
 import io.github.kebasaa.littlewardrobes.data.db.InventoryCategoryEntity
 import io.github.kebasaa.littlewardrobes.data.db.InventoryItemEntity
 import io.github.kebasaa.littlewardrobes.data.db.InventoryLineEntity
 import io.github.kebasaa.littlewardrobes.data.db.InventorySection
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
-import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.joinAll
@@ -173,17 +171,5 @@ class InventoryRepositoryTest {
             listOf(none.id),
             inventory.stillNeeded("child", InventoryKind.CLOTHING).first().map { it.line.id },
         )
-    }
-
-    @Test
-    fun theLatestRecordedSizeCounts() = runTest {
-        assertNull(inventory.recordedSize("child").first())
-        suspend fun record(id: String, sizeKey: String, day: Int) = phone.writer.add(
-            phone.tables.clothingSizeRecords,
-            ClothingSizeRecordEntity(id, "child", LocalDate.of(2026, 5, day), sizeKey),
-        )
-        record("new", "eu74", day = 9)
-        record("old", "eu68", day = 2)
-        assertEquals("eu74", inventory.recordedSize("child").first())
     }
 }

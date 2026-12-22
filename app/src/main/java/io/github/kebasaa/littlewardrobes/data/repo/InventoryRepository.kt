@@ -12,8 +12,6 @@ import io.github.kebasaa.littlewardrobes.domain.transfer.NeutralMark
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
 /** How many pieces are still needed (INV-06). Having more than wanted needs nothing. */
 val InventoryLineEntity.missingCount: Int get() = (wantCount - haveCount).coerceAtLeast(0)
@@ -30,7 +28,7 @@ internal fun InventoryLineEntity.withMark(mark: NeutralMark): InventoryLineEntit
  * essentials. Works the same for an expected baby. Categories and items are added by WP-2.4.
  */
 class InventoryRepository(
-    private val database: AppDatabase,
+    database: AppDatabase,
     private val tables: SyncedTables,
     private val writer: SyncedWriter,
 ) {
@@ -50,11 +48,6 @@ class InventoryRepository(
 
     /** The sizes and seasons with clothing, with how many pieces are missing in each. */
     fun sections(childId: String): Flow<List<InventorySection>> = lineDao.observeSections(childId)
-
-    /** The latest size the parents recorded, null if they recorded none. */
-    fun recordedSize(childId: String): Flow<String?> = database.clothingSizeRecordDao().observeByChild(childId)
-        .map { records -> records.firstOrNull()?.sizeKey }
-        .distinctUntilChanged()
 
     /**
      * Adds [by] to the number the parents have, never going below 0. The number is changed inside

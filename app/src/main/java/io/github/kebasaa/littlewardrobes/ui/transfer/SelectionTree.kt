@@ -49,8 +49,13 @@ internal data class SelectionTree(
     val essentialIds: List<String> get() = essentials.flatMap { it.lineIds }
 
     /** The lines of each season in all clothing sizes together. */
-    val seasonIds: Map<Season, List<String>>
-        get() = sizes.flatMap { it.seasons }.groupBy { it.season }.toSortedMap()
+    val seasonIds: Map<Season, List<String>> get() = seasonsOf(sizes)
+
+    /** The lines of each season in all shoe sizes together. */
+    val shoeSeasonIds: Map<Season, List<String>> get() = seasonsOf(shoes)
+
+    private fun seasonsOf(sizes: List<SizeNode>): Map<Season, List<String>> =
+        sizes.flatMap { it.seasons }.groupBy { it.season }.toSortedMap()
             .mapValues { (_, nodes) -> nodes.flatMap { it.lineIds } }
 }
 
@@ -91,9 +96,9 @@ internal sealed interface SelectionRow {
         override val key: String get() = "kind-$kind"
     }
 
-    /** The chips that select a season in all sizes. */
-    data class AllSizes(val seasons: Map<Season, List<String>>) : SelectionRow {
-        override val key: String get() = "all-sizes"
+    /** The chips that select a season in all sizes of clothing or of shoes. */
+    data class AllSizes(val kind: InventoryKind, val seasons: Map<Season, List<String>>) : SelectionRow {
+        override val key: String get() = "all-sizes-$kind"
     }
 
     data class Size(val node: SizeNode, val isOpen: Boolean) : SelectionRow {
@@ -120,10 +125,13 @@ internal fun essentialsRowKey(categoryId: String): String = "essentials-$categor
 internal fun SelectionTree.rows(open: Set<String>): List<SelectionRow> = buildList {
     if (sizes.isNotEmpty()) {
         add(SelectionRow.Kind(InventoryKind.CLOTHING, clothingIds))
-        if (sizes.size > 1) add(SelectionRow.AllSizes(seasonIds))
+        if (sizes.size > 1) add(SelectionRow.AllSizes(InventoryKind.CLOTHING, seasonIds))
     }
     addSizes(sizes, open)
-    if (shoes.isNotEmpty()) add(SelectionRow.Kind(InventoryKind.SHOES, shoeIds))
+    if (shoes.isNotEmpty()) {
+        add(SelectionRow.Kind(InventoryKind.SHOES, shoeIds))
+        if (shoes.size > 1) add(SelectionRow.AllSizes(InventoryKind.SHOES, shoeSeasonIds))
+    }
     addSizes(shoes, open)
     if (essentials.isNotEmpty()) add(SelectionRow.Kind(InventoryKind.ESSENTIAL, essentialIds))
     for (category in essentials) {

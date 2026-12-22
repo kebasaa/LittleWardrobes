@@ -5,7 +5,7 @@ import androidx.room.Query
 
 /**
  * What belongs to a child or a pregnancy, for deleting it for good (`ErasureRepository`). Unlike the other
- * DAOs, every query also finds the rows that are removed already.
+ * DAOs, every query but [hasRecordsBeforeBirth] also finds the rows that are removed already.
  */
 @Dao
 interface ErasureDao {
@@ -58,6 +58,20 @@ interface ErasureDao {
         """,
     )
     suspend fun babyValuesOf(pregnancyId: String, babyIndex: Int): List<String>
+
+    /** Whether there is a wardrobe or a value of a check-up of a baby that is not born, and is not removed. */
+    @Query(
+        """
+        SELECT EXISTS (SELECT 1 FROM InventoryLine WHERE childId = :babyId AND deletedAt IS NULL)
+            OR EXISTS (
+                SELECT 1 FROM PregnancyBabyValues AS baby
+                JOIN PregnancyEntry AS entry ON entry.id = baby.entryId
+                WHERE entry.pregnancyId = :pregnancyId AND baby.babyIndex = :babyIndex
+                    AND baby.deletedAt IS NULL AND entry.deletedAt IS NULL
+            )
+        """,
+    )
+    suspend fun hasRecordsBeforeBirth(babyId: String, pregnancyId: String, babyIndex: Int?): Boolean
 
     /** The links of the photos, videos and reports of a record. [ownerTable]: [Tables]. */
     @Query("SELECT * FROM MediaLink WHERE ownerTable = :ownerTable AND ownerId = :ownerId")

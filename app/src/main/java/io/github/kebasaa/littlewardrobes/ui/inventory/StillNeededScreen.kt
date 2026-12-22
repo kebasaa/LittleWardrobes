@@ -107,8 +107,8 @@ internal fun stillNeededCount(
     slots: SizeSlots,
     clothing: List<InventoryLineDetails>,
     essentials: List<InventoryLineDetails>,
-    shoeSizes: ShoeSizes = ShoeSizes.NONE,
-    shoes: List<InventoryLineDetails> = emptyList(),
+    shoeSizes: ShoeSizes,
+    shoes: List<InventoryLineDetails>,
 ): Int = stillNeededGroups(slots, clothing, ids = clothing.map { it.line.id }.toSet()).sumOf { it.missingCount } +
     stillNeededGroups(shoeSizes, shoes, ids = shoes.map { it.line.id }.toSet()).sumOf { it.missingCount } +
     essentials.sumOf { it.line.missingCount }

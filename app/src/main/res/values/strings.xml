@@ -29,5 +29,5 @@
     <string name="channel_photo_reminders">Photo reminders</string>
     <string name="channel_photo_reminders_description">Reminders to take this month\'s photo of a child.</string>
     <string name="channel_sync">Household sync</string>
-    <string name="channel_sync_description">Progress and problems while syncing with your household\'s devices.</string>
+    <string name="channel_sync_description">When there is something to review after syncing with your household\'s devices.</string>
 </resources>

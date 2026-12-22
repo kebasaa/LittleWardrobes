@@ -19,6 +19,9 @@
     <string name="milestones_recorded">Recorded</string>
     <string name="milestones_hint">Tap a milestone to record it. There is no order to follow, and every child is different.</string>
     <string name="milestones_none_recorded">What you record appears here, the latest first.</string>
+    <!-- In place of the two above on a phone with viewing only -->
+    <string name="milestones_hint_viewer">Milestones that are recorded on another phone get a tick here. There is no order to follow, and every child is different.</string>
+    <string name="milestones_none_recorded_viewer">What is recorded on another phone appears here, the latest first.</string>
     <string name="milestones_nothing_found">Nothing found for “%1$s”</string>
     <!-- TalkBack: "Double-tap to …" -->
     <string name="milestones_record">record it</string>
