@@ -32,6 +32,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.PregnancyDetails
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyEntryDetails
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -72,6 +73,7 @@ internal suspend fun SyncPhone.export(
         database = db,
         media = mediaFiles,
         sizeSlots = { SizeSlots.load(context.assets) },
+        shoeSizes = { ShoeSizes.load(context.assets) },
         settings = { settings },
         now = { Instant.parse("2026-12-18T09:30:00Z") },
     )
@@ -136,7 +138,7 @@ internal class ImportPhone(val phone: SyncPhone) {
 
     /** What is left of an import that should have cleared up after itself. */
     fun leftovers(): List<File> =
-        listOf(File(context.cacheDir, "import"), placing).filter { it.exists() } +
+        listOf(File(context.cacheDir, "import"), placing, File("${placing.path}_settings")).filter { it.exists() } +
             File(phone.mediaFolder, "incoming").listFiles().orEmpty()
 }
 

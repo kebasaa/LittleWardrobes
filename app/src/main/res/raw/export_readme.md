@@ -37,8 +37,9 @@ JSON, CSV and SQLite hold the same data. Use the one that suits you.
 - In the export of one child or pregnancy, a photo or video that only removed entries show is left out. Its line in
   `MediaLink` is still there.
 - In a spreadsheet, choose UTF-8 when you open a CSV file, or accents may look wrong.
-- What is not in any export: the settings for the look of the app, and everything for the connection with other phones.
-  The app never writes a key or password into an export.
+- What is not in any export: the settings for the look of the app, and what the phones need to connect with each other.
+  The export of the household lists its phones in the table `Device`, with their names and public fingerprints. The app
+  never writes a key or password into an export.
 - The app can import this file again, on this phone or another one. It only takes it as it is: after any change to a
   file in it, the checksums do not fit any more.
 - `manifest.json` is written last. A ZIP file without it is not complete.

@@ -4,6 +4,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import io.github.kebasaa.littlewardrobes.data.db.Tables
 import io.github.kebasaa.littlewardrobes.reference.CatalogueNames
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import java.io.OutputStream
 import java.util.Base64
@@ -54,9 +55,13 @@ internal class ExtraColumns(val names: List<String>, val valuesOf: (Cursor) -> L
 
 /**
  * What the keys in `InventoryLine` mean, so that its CSV file can be read without the app. The names of the
- * catalogue are in the language of the phone.
+ * catalogue are in the language of the phone. Shoes have their EU shoe size and no age.
  */
-internal fun SQLiteDatabase.inventoryLineNames(names: CatalogueNames, sizes: SizeSlots): ExtraColumns {
+internal fun SQLiteDatabase.inventoryLineNames(
+    names: CatalogueNames,
+    sizes: SizeSlots,
+    shoeSizes: ShoeSizes,
+): ExtraColumns {
     /** The name by ID. An unknown key is from a newer version of the app and stays without one. */
     fun namesOf(table: String, nameOf: (String) -> String): Map<String, String?> =
         rawQuery("SELECT id, customName, builtInKey FROM `$table`", null).use { rows ->
@@ -76,11 +81,13 @@ internal fun SQLiteDatabase.inventoryLineNames(names: CatalogueNames, sizes: Siz
     }
     return ExtraColumns(listOf("itemName", "categoryName", "euSize", "ageLabel")) { row ->
         val itemId = row.getString(row.getColumnIndexOrThrow("itemId"))
-        val size = row.getString(row.getColumnIndexOrThrow("sizeKey"))?.let { sizes[it] }
+        val sizeKey = row.getString(row.getColumnIndexOrThrow("sizeKey"))
+        val size = sizeKey?.let { sizes[it] }
+        val shoeSize = sizeKey?.let { shoeSizes[it] }
         listOf(
             itemNames[itemId],
             categoryOfItem[itemId]?.let { categoryNames[it] },
-            size?.euSize?.toString(),
+            (size?.euSize ?: shoeSize?.euSize)?.toString(),
             size?.let { knownOrNull { names.ageLabel(it.key) } },
         )
     }

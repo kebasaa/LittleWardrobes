@@ -404,4 +404,19 @@ class ImporterTest {
         // Only the open question, which would be lost otherwise.
         assertEquals(listOf<Instant?>(null), conflictsOf(phone).map { it.resolvedAt })
     }
+
+    /** A parent has entered the name again since: an older file does not bring the question back. */
+    @Test
+    fun aQuestionThatWasDecidedSinceTheExportIsNotAsked() = runTest {
+        old.addChild("ben", "Ben")
+        addConflict(old, "ben")
+        val export = old.export()
+        sync(old, phone)
+        phone.later().writer.update(phone.tables.children, "ben") { it.copy(name = "Benno") }
+
+        val report = target.take(export)
+        assertEquals("Benno", phone.child("ben")?.name)
+        assertEquals(emptyList<SyncConflictEntity>(), conflictsOf(phone))
+        assertEquals(0, report.counts.conflicts)
+    }
 }

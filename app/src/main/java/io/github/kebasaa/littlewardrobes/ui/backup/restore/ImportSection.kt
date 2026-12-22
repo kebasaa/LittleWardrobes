@@ -34,10 +34,12 @@ private val ZipTypes = arrayOf("application/zip", "application/x-zip-compressed"
 /**
  * Backup & export > Import (DATA-06): choosing a file, what is in it and what would happen, and how it went.
  *
+ * @param onReview opens the page with the values that were changed in two places.
  * @param onFinished called when the user has read that an import has succeeded.
  */
 @Composable
 internal fun ImportSection(
+    onReview: () -> Unit,
     onFinished: () -> Unit = {},
     viewModel: ImportViewModel = viewModel(factory = ImportViewModel.Factory),
 ) {
@@ -60,6 +62,7 @@ internal fun ImportSection(
             else -> {
                 ImportResult(
                     state = current,
+                    onReview = onReview,
                     onClose = {
                         viewModel.dismiss()
                         if (current is ImportState.Done) onFinished()

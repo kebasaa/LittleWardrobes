@@ -41,6 +41,7 @@ import io.github.kebasaa.littlewardrobes.domain.hlc.Hlc
 import io.github.kebasaa.littlewardrobes.reference.CatalogueNames
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -112,6 +113,7 @@ class ExporterTest {
         database = phone.db,
         media = MediaFiles(folder.root, phone.wall),
         sizeSlots = { SizeSlots.load(context.assets) },
+        shoeSizes = { ShoeSizes.load(context.assets) },
         settings = { settings() },
         now = { Instant.parse("2026-12-18T09:30:00Z") },
     )
@@ -434,6 +436,28 @@ class ExporterTest {
         assertEquals("68", row["euSize"])
         assertEquals(names.ageLabel("eu68"), row["ageLabel"])
         assertEquals("4", row["haveCount"])
+    }
+
+    @Test
+    fun theShoesInCsvHaveTheirSize() {
+        fillHousehold()
+        runBlocking {
+            phone.writer.add(
+                phone.tables.inventoryLines,
+                InventoryLineEntity(
+                    id = "boots",
+                    childId = ANNA,
+                    itemId = "item-$ANNA",
+                    sizeKey = "shoe_eu24",
+                    season = Season.WINTER,
+                    haveCount = 1,
+                    wantCount = 1,
+                ),
+            )
+        }
+        val row = exported(ExportScope.Household).csvRow(Tables.INVENTORY_LINE, "boots")
+        assertEquals("24", row["euSize"])
+        assertNull(row["ageLabel"])
     }
 
     @Test

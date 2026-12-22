@@ -174,6 +174,7 @@ class ExportRunner(
                 database = container.database,
                 media = MediaFiles(File(context.filesDir, "media")),
                 sizeSlots = { container.sizeSlots.await() },
+                shoeSizes = { container.shoeSizes.await() },
                 settings = {
                     val sizeReminders = container.sizeReminders.settings.first()
                     ExportedSettings(

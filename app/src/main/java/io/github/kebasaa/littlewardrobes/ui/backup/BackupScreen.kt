@@ -19,7 +19,7 @@ import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
  * imports nothing.
  */
 @Composable
-fun BackupScreen(onBack: () -> Unit) {
+fun BackupScreen(onReview: () -> Unit, onBack: () -> Unit) {
     SecondaryScreenScaffold(title = stringResource(R.string.menu_backup), onBack = onBack) { padding ->
         Column(
             Modifier
@@ -28,7 +28,7 @@ fun BackupScreen(onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState()),
         ) {
             ExportSection()
-            if (LocalCanChange.current) ImportSection()
+            if (LocalCanChange.current) ImportSection(onReview)
         }
     }
 }

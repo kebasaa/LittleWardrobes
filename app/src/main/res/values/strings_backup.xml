@@ -78,7 +78,7 @@
     <string name="backup_import_deleted_title">Deleted before</string>
     <string name="backup_import_deleted">You deleted this for good, but it is in the file: %1$s</string>
     <string name="backup_import_bring_back">Bring it back</string>
-    <string name="backup_import_bring_back_detail">With all records and photos that the file has. Otherwise it stays deleted.</string>
+    <string name="backup_import_bring_back_detail">Only on this phone, with all records and photos that the file has. Another phone where it was deleted does not get it back by syncing: import the file there too. If you do not choose it, it stays deleted.</string>
 
     <!-- What the import would do -->
     <string name="backup_import_plan_title">What the import does</string>
@@ -96,8 +96,8 @@
         <item quantity="other">%1$d photos and videos are copied to this phone.</item>
     </plurals>
     <plurals name="backup_import_conflicts">
-        <item quantity="one">%1$d value was changed in two places. You see the newer one. The other one is kept too, so that a later version of the app can show you both.</item>
-        <item quantity="other">%1$d values were changed in two places. You see the newer ones. The others are kept too, so that a later version of the app can show you both.</item>
+        <item quantity="one">%1$d value was changed in two places. The newer one counts. The other one is kept too, and after the import you can choose between them.</item>
+        <item quantity="other">%1$d values were changed in two places. The newer ones count. The others are kept too, and after the import you can choose between them.</item>
     </plurals>
     <plurals name="backup_import_missing">
         <item quantity="one">%1$d photo or video is missing: its file was not on the phone when the export was made. Its record is kept.</item>
@@ -122,6 +122,11 @@
     <plurals name="backup_import_was_copied">
         <item quantity="one">%1$d photo or video was copied to this phone.</item>
         <item quantity="other">%1$d photos and videos were copied to this phone.</item>
+    </plurals>
+    <!-- With the button "Review", which leads to the page where the parents choose -->
+    <plurals name="backup_import_had_conflicts">
+        <item quantity="one">%1$d value was changed in two places. You see the newer one. You can look at both and choose.</item>
+        <item quantity="other">%1$d values were changed in two places. You see the newer ones. You can look at both and choose.</item>
     </plurals>
     <!-- Names, separated by commas. The same in the next one. -->
     <string name="backup_import_back">Back again: %1$s</string>

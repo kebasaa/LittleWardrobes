@@ -64,7 +64,8 @@ private val tableNotes: Map<String, String> = mapOf(
     Tables.INVENTORY_CATEGORY to "The categories of clothing and essentials that a child uses.",
     Tables.INVENTORY_ITEM to "The items of a child, for all sizes and seasons.",
     Tables.INVENTORY_LINE to "How many pieces of an item the parents have and want, in one size and season. The CSV " +
-        "file has four more columns with the names of the item, its category and the size.",
+        "file has four more columns with the names of the item and its category, the EU size (for shoes the EU shoe " +
+        "size) and the age it is for (not for shoes).",
     Tables.INVENTORY_TRANSFER to "The history of copying and moving clothes from one child to another.",
     Tables.MEASUREMENT to "What was measured on a day.",
     Tables.CLOTHING_SIZE_RECORD to "The size a child wears from a day on.",

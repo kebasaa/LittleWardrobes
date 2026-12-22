@@ -49,6 +49,19 @@ class ImportTest {
         assertEquals(old.rows().size, phone.changes.read(0, forDevice = "other").rows.size)
     }
 
+    /** The phone that made the file has joined another household since. This one stays in its own. */
+    @Test
+    fun aHouseholdThatTheOtherPhoneLeftStaysHere() = runTest {
+        fillOld()
+        phone.merge.importRows(file())
+        val household = checkNotNull(phone.db.householdDao().findCurrent()).id
+        phones.later(old).writer.remove(old.tables.households, household)
+
+        phone.merge.importRows(file())
+
+        assertEquals(household, phone.db.householdDao().findCurrent()?.id)
+    }
+
     private fun addedRecords(report: MergeReport): Set<String> =
         report.added.filter { it.table in listOf(Tables.CHILD, Tables.MEASUREMENT) }.map { it.id }.toSet()
 

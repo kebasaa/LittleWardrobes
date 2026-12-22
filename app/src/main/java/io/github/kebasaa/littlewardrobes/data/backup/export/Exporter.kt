@@ -9,6 +9,7 @@ import io.github.kebasaa.littlewardrobes.data.db.AppDatabase
 import io.github.kebasaa.littlewardrobes.data.db.Tables
 import io.github.kebasaa.littlewardrobes.data.media.MediaFiles
 import io.github.kebasaa.littlewardrobes.reference.CatalogueNames
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import java.io.File
 import java.io.FileInputStream
@@ -55,6 +56,7 @@ class Exporter(
     private val database: AppDatabase,
     private val media: MediaFiles,
     private val sizeSlots: suspend () -> SizeSlots,
+    private val shoeSizes: suspend () -> ShoeSizes,
     private val settings: suspend () -> ExportedSettings,
     private val now: () -> Instant = Instant::now,
 ) {
@@ -137,7 +139,11 @@ class Exporter(
         for (table in copy.tables.map { it.name }) {
             currentCoroutineContext().ensureActive()
             zip.add(ExportPaths.json(table)) { copy.db.writeJson(table, it) }
-            val extra = if (table == Tables.INVENTORY_LINE) copy.db.inventoryLineNames(names, sizes) else null
+            val extra = if (table == Tables.INVENTORY_LINE) {
+                copy.db.inventoryLineNames(names, sizes, shoeSizes())
+            } else {
+                null
+            }
             zip.add(ExportPaths.csv(table)) { copy.db.writeCsv(table, extra, it) }
         }
     }

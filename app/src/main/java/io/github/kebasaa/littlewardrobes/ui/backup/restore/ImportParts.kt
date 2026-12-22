@@ -201,7 +201,8 @@ private fun countLines(counts: ImportCounts, isDone: Boolean): List<String> {
         lines += pluralStringResource(text, counts.photos, counts.photos)
     }
     if (counts.conflicts > 0) {
-        lines += pluralStringResource(R.plurals.backup_import_conflicts, counts.conflicts, counts.conflicts)
+        val text = if (isDone) R.plurals.backup_import_had_conflicts else R.plurals.backup_import_conflicts
+        lines += pluralStringResource(text, counts.conflicts, counts.conflicts)
     }
     if (counts.missingMedia > 0) {
         lines += pluralStringResource(R.plurals.backup_import_missing, counts.missingMedia, counts.missingMedia)
@@ -212,13 +213,22 @@ private fun countLines(counts: ImportCounts, isDone: Boolean): List<String> {
     return lines
 }
 
-/** How the last import went; nothing if there was none. Stays until it is closed or the next one starts. */
+/**
+ * How the last import went; nothing if there was none. Stays until it is closed or the next one starts.
+ *
+ * @param onReview opens the page with the values that were changed in two places.
+ */
 @Composable
-internal fun ImportResult(state: ImportState, onClose: () -> Unit) {
+internal fun ImportResult(state: ImportState, onReview: () -> Unit, onClose: () -> Unit) {
     when (state) {
         ImportState.Idle, is ImportState.Running, is ImportState.Ready -> {}
         is ImportState.Done ->
             ResultCard(R.string.backup_import_done_title, doneLines(state.report), onClose) {
+                if (state.report.counts.conflicts > 0) {
+                    OutlinedButton(onClick = onReview, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.sync_review_button))
+                    }
+                }
                 ReminderHint(state.report)
             }
         is ImportState.Stopped -> {

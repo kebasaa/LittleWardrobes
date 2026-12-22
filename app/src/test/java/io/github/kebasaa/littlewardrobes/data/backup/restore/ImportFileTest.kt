@@ -1,6 +1,7 @@
 package io.github.kebasaa.littlewardrobes.data.backup.restore
 
 import io.github.kebasaa.littlewardrobes.data.backup.export.ExportPaths
+import io.github.kebasaa.littlewardrobes.data.backup.export.ExportedSettings
 import io.github.kebasaa.littlewardrobes.data.backup.export.unzip
 import io.github.kebasaa.littlewardrobes.data.db.PhotoReminderEntity
 import io.github.kebasaa.littlewardrobes.data.db.Tables
@@ -317,6 +318,24 @@ class ImportFileTest {
         val report = target.take(export)
         assertTrue(report.isReminderLost)
         assertEquals("Anna", phone.child("anna")?.name)
+        assertEquals(emptyList<File>(), target.leftovers())
+    }
+
+    /** The records are stored when the app is ended: the next time, the reminders are taken over. */
+    @Test
+    fun theRemindersComeAlsoIfTheAppIsEndedBeforeTheyAreStored() = runTest {
+        val third = phones.add("third")
+        third.addChild("dora", "Dora")
+        val settings = ExportedSettings(setOf("dora", "gone"), sizeReminderWeeks = 4, birthRemindersOff = emptySet())
+        target.onSettings = { throw NotImplementedError("Ended") }
+        val failure = runCatching { target.take(third.export(settings = settings)) }.exceptionOrNull()
+        assertTrue("$failure", failure is NotImplementedError)
+        assertEquals("Dora", phone.child("dora")?.name)
+        assertNull(target.settings)
+
+        target.onSettings = {}
+        target.importer.clearUp()
+        assertEquals(setOf("dora"), target.settings?.first?.sizeReminderChildIds)
         assertEquals(emptyList<File>(), target.leftovers())
     }
 

@@ -17,10 +17,13 @@ import io.github.kebasaa.littlewardrobes.data.merge.text
 import io.github.kebasaa.littlewardrobes.domain.hlc.Hlc
 import io.github.kebasaa.littlewardrobes.domain.hlc.HlcClock
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
+import io.github.kebasaa.littlewardrobes.domain.merge.MergeRules
+import io.github.kebasaa.littlewardrobes.domain.merge.RowVersion
 import java.io.File
 import java.io.IOException
 import java.time.Instant
 import java.time.format.DateTimeParseException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
@@ -59,7 +62,7 @@ class PreparedImport internal constructor(
  * One at a time, see [ImportRunner].
  *
  * @param placing remembers which files are being put among the photos, in case the app is ended before the
- *   database knows them.
+ *   database knows them. A file beside it remembers the choices for [applySettings] in the same way.
  * @param applySettings the choices outside the database, already without those of children that were here. The
  *   number of weeks in them is for all children, and is only to be set if `isNewPhone`.
  * @param freeBytes on this phone.
@@ -80,6 +83,9 @@ class Importer(
     private val changeLog = database.changeLogDao()
     private val conflicts = database.syncConflictDao()
     private val photoReminders = database.photoReminderDao()
+
+    /** The settings of an import whose records are stored, until [applySettings] has taken them over. */
+    private val pendingSettings = File("${placing.path}_settings")
 
     /** For the copy of the database. Empty except while [check] runs. */
     private val folder = File(context.cacheDir, "import")
@@ -203,8 +209,9 @@ class Importer(
     ): ImportReport {
         val saved = try {
             placing.writeText(copies.filter { media.find(it.sha256) == null }.joinToString("\n") { it.sha256 })
-            database.withTransaction { store(prepared, bringBackDeleted, copies) }
+            database.withTransaction { store(prepared, bringBackDeleted, copies).also { remember(it) } }
         } catch (e: Exception) {
+            pendingSettings.delete()
             try {
                 clearUp()
             } catch (_: Exception) {
@@ -217,11 +224,45 @@ class Importer(
         val settings = saved.settings ?: return saved.report
         return try {
             applySettings(settings, saved.isNewPhone)
+            pendingSettings.delete()
             saved.report.copy(sizeReminders = settings.sizeReminderChildIds.isNotEmpty())
         } catch (_: Exception) {
             // The records are here all the same.
+            pendingSettings.delete()
             saved.report.copy(isReminderLost = true)
         }
+    }
+
+    /** Before the records are stored for good, so that the settings are not lost if the app is ended just then. */
+    private fun remember(saved: Saved) {
+        val settings = saved.settings ?: return
+        try {
+            pendingSettings.writeText("${saved.isNewPhone}\n${settings.toJson()}")
+        } catch (_: IOException) {
+            // Then they are only taken over if the app is not ended.
+            pendingSettings.delete()
+        }
+    }
+
+    /** Takes over the settings of an import after which the app was ended, if its records were stored. */
+    private suspend fun applyRemembered() {
+        if (!pendingSettings.exists()) return
+        try {
+            val (wasNewPhone, text) = pendingSettings.readText().split('\n', limit = 2)
+            val all = ExportedSettings.parse(text)
+            val settings = all.copy(
+                sizeReminderChildIds = all.sizeReminderChildIds
+                    .filter { isStored(RowKey(Tables.CHILD, it)) }.toSet(),
+                birthRemindersOff = all.birthRemindersOff
+                    .filter { isStored(RowKey(Tables.PREGNANCY, it)) }.toSet(),
+            )
+            applySettings(settings, wasNewPhone.toBoolean() && !isNewPhone())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Not readable: the parents choose their reminders again.
+        }
+        pendingSettings.delete()
     }
 
     /** Called inside a transaction: if anything fails, the database is as before. */
@@ -304,8 +345,8 @@ class Importer(
     /**
      * The notes about values that two phones had changed, and about deletions on another phone. With a row that is
      * new here all of them come along, also the answered ones, so that nobody is asked twice. For the other rows
-     * only an open question about a value, which would be lost otherwise; whether to delete something is asked by
-     * the sync itself.
+     * only an open question about a value, which would be lost otherwise, unless the value was decided since the
+     * export ([isDecidedSince]); whether to delete something is asked by the sync itself.
      *
      * @param newRows the rows that are new here.
      */
@@ -316,8 +357,24 @@ class Importer(
     ): List<SyncConflictEntity> {
         if (content.conflicts.isEmpty()) return emptyList()
         val known = conflicts.findAll().map { it.question }.toSet()
+        val inFile = content.rows.associateBy { it.key }
         return content.conflicts.distinctBy { it.question }.filter {
-            it.question !in known && (it.rowKey in newRows || (it.isOpenValue && isHere(it.rowKey)))
+            it.question !in known &&
+                (it.rowKey in newRows ||
+                    (it.isOpenValue && isHere(it.rowKey) && !isDecidedSince(it, inFile[it.rowKey]?.row)))
+        }
+    }
+
+    /**
+     * Whether the value that [conflict] is about was changed or confirmed after the export [inFile], here or on
+     * another phone: then a parent has decided, and an older file does not ask again (SYNC-14).
+     */
+    private suspend fun isDecidedSince(conflict: SyncConflictEntity, inFile: RowVersion?): Boolean {
+        val here = tableByName[conflict.tableName]?.findVersion(conflict.rowId) ?: return false
+        return MergeRules.of(conflict.tableName).fieldsOf(conflict.field).any { field ->
+            val clock = here.clocks[field]
+            val before = inFile?.clocks?.get(field)
+            clock != null && before != null && clock > before
         }
     }
 
@@ -387,6 +444,7 @@ class Importer(
                 }
                 placing.delete()
             }
+            applyRemembered()
         }
     }
 }

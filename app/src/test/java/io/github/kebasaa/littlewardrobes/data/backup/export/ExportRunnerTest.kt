@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.data.db.AppDatabaseRule
 import io.github.kebasaa.littlewardrobes.data.media.MediaFiles
 import io.github.kebasaa.littlewardrobes.data.media.MediaStore
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -43,6 +44,7 @@ class ExportRunnerTest {
             database = phone.db,
             media = MediaFiles(media, phone.wall),
             sizeSlots = { SizeSlots.load(context.assets) },
+            shoeSizes = { ShoeSizes.load(context.assets) },
             settings = { ExportedSettings(emptySet(), sizeReminderWeeks = 4, birthRemindersOff = emptySet()) },
         ),
         unfinished = unfinished,

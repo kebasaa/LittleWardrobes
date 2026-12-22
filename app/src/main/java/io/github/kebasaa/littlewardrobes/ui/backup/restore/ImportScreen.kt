@@ -16,7 +16,7 @@ import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
  * leads back, where the imported profiles are then.
  */
 @Composable
-internal fun ImportScreen(onBack: () -> Unit) {
+internal fun ImportScreen(onReview: () -> Unit, onBack: () -> Unit) {
     SecondaryScreenScaffold(title = stringResource(R.string.backup_import_welcome), onBack = onBack) { padding ->
         Column(
             Modifier
@@ -24,7 +24,7 @@ internal fun ImportScreen(onBack: () -> Unit) {
                 .padding(padding)
                 .verticalScroll(rememberScrollState()),
         ) {
-            ImportSection(onFinished = onBack)
+            ImportSection(onReview = onReview, onFinished = onBack)
         }
     }
 }
