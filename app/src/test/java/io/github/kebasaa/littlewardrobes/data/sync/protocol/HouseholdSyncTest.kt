@@ -491,7 +491,9 @@ class HouseholdSyncTest {
 
         assertEquals(household, anna.phone.db.childDao().findById("leo")?.sync?.householdId)
         assertEquals(household, ben.phone.db.childDao().findById("mia")?.sync?.householdId)
-        assertSame(anna, ben)
+        // The household that Ben's phone left stays there as a removed row; no other phone takes it.
+        val bensRows = ben.phone.rows().filterNot { it.table == Tables.HOUSEHOLD && it.row.id == bensOwn }
+        assertEquals(anna.phone.rows(), bensRows.toSet())
     }
 
     @Test

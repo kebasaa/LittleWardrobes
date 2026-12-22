@@ -235,8 +235,15 @@ class NsdServiceDiscovery(private val nsd: NsdManager?) : ServiceDiscovery {
     }
 
     companion object {
-        fun create(context: Context): NsdServiceDiscovery =
-            NsdServiceDiscovery(context.applicationContext.getSystemService(NsdManager::class.java))
+        /** `NsdManager` connects to its service when it is created, and throws if it cannot: then nothing is found. */
+        fun create(context: Context): NsdServiceDiscovery {
+            val manager = try {
+                context.applicationContext.getSystemService(NsdManager::class.java)
+            } catch (e: RuntimeException) {
+                null
+            }
+            return NsdServiceDiscovery(manager)
+        }
     }
 }
 

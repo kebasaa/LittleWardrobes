@@ -371,13 +371,14 @@ class HouseholdSync(
         block: suspend () -> SyncProblem?,
     ): SyncProblem? {
         var problem: SyncProblem? = null
-        activity.update { it.copy(running = it.running + peer) }
         try {
             coroutineScope {
                 val job = launch(start = CoroutineStart.LAZY) {
                     problem = orOnFailure({ problemOf(it) }) { connection.closingOnCancel { block() } }
                 }
                 jobs[peer] = job
+                // Only now, so that a stop finds the job of every sync that is shown as running.
+                activity.update { it.copy(running = it.running + peer) }
                 try {
                     job.join()
                 } finally {

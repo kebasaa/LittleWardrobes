@@ -183,8 +183,9 @@ class Pairing(
          * called or the coroutine is cancelled.
          */
         suspend fun awaitJoiner(): PairingResult = coroutineScope {
+            val remaining = Duration.between(clock(), expiresAt).toMillis().coerceAtLeast(0)
             val timer = launch {
-                delay(Duration.between(clock(), expiresAt).toMillis().coerceAtLeast(0))
+                delay(remaining)
                 isExpired = true
                 closer.close()
             }

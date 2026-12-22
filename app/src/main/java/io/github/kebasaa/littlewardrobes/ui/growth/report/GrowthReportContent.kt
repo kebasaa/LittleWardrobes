@@ -3,6 +3,7 @@ package io.github.kebasaa.littlewardrobes.ui.growth.report
 import android.content.res.Resources
 import androidx.annotation.StringRes
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.repo.details
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthIndicator
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex

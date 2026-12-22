@@ -14,6 +14,7 @@ import io.github.kebasaa.littlewardrobes.data.sync.transport.TlsTransport
 import io.github.kebasaa.littlewardrobes.data.sync.transport.TransportTimeouts
 import java.net.InetAddress
 import java.time.Instant
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -84,7 +85,8 @@ suspend fun pair(
     role: DeviceRole = DeviceRole.FULL,
 ): Pair<PairingResult, PairingResult> = coroutineScope {
     val invitation = inviter.pairing.invite(role)
-    val hosting = async(Dispatchers.IO) { invitation.awaitJoiner() }
+    // Undispatched: the window's timer has read the clock before [beforeJoin] can change it.
+    val hosting = async(Dispatchers.IO, CoroutineStart.UNDISPATCHED) { invitation.awaitJoiner() }
     beforeJoin()
     val joined = joiner.pairing.join(scanned(invitation.code))
     if (inviterWaits) invitation.cancel()

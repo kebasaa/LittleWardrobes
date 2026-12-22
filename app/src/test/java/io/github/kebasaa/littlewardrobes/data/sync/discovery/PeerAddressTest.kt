@@ -30,8 +30,8 @@ class PeerAddressTest {
     fun aLinkLocalAddressKeepsItsScope() {
         val bytes = ip("fe80::1").address
         val scoped = Inet6Address.getByAddress(null, bytes, 3)
-        val parsed = PeerAddress.parse(PeerAddress(scoped, 40_123).toString())
-        assertEquals(3, (parsed?.address as Inet6Address).scopeId)
+        val parsed = checkNotNull(PeerAddress.parse(PeerAddress(scoped, 40_123).toString()))
+        assertEquals(3, (parsed.address as Inet6Address).scopeId)
         assertEquals(40_123, parsed.port)
     }
 

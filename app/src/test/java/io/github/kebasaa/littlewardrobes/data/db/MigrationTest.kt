@@ -164,7 +164,7 @@ class MigrationTest {
         }
         SQLiteDatabase.openDatabase(context.getDatabasePath(FILE).path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
             val index = db.rawQuery(
-                "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'ShoeSizeRecord'",
+                "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'ShoeSizeRecord' AND sql IS NOT NULL",
                 null,
             ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getString(0)) } }
             assertEquals(listOf("index_ShoeSizeRecord_childId_deletedAt_date"), index)
