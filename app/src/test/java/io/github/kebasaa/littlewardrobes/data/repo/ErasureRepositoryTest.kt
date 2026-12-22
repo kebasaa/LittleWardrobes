@@ -262,11 +262,13 @@ class ErasureRepositoryTest {
         assertEquals(0, folder.root.walk().count { it.isFile })
     }
 
-    /** Also the baby that was set aside: it is in no list, so nobody could delete it later. */
+    /** Also the baby that was set aside before: it is in no list, so nobody could delete it later. */
     @Test
     fun thePregnancyGoesWithItsOnlyChild() = runTest {
         val photo = addPhoto("scan")
-        val id = pregnancies.create(PregnancyDetails(babyCount = 2, names = listOf(null, null))).id
+        val both = PregnancyDetails(babyCount = 2, names = listOf(null, null))
+        val id = pregnancies.create(both).id
+        pregnancies.update(id, both, PregnancyDetails(babyCount = 1, names = listOf(null), setAside = setOf(2)))
         addCheckup(id, photo, 1)
         val child = pregnancies.recordBirth(id, mapOf(1 to BabyBirth(day))).single()
 
@@ -275,6 +277,55 @@ class ErasureRepositoryTest {
         assertEquals(emptyList<String>(), babies(id))
         assertEquals(false, isStored(Tables.PREGNANCY to id))
         assertNull(mediaStore.fileOf(photo))
+    }
+
+    /** The other twin is a child of its own, also if its birth has not been entered yet. */
+    @Test
+    fun aTwinWhoseBirthIsNotEnteredYetStays() = runTest {
+        val photo = addPhoto("scan")
+        val id = pregnancies.create(PregnancyDetails(babyCount = 2, names = listOf(null, "Mia"))).id
+        addCheckup(id, photo, 1, 2)
+        val second = FixedIds.expectedBaby(id, 2)
+        val rows = fill(second, addPhoto("photo"))
+        val first = pregnancies.recordBirth(id, mapOf(1 to BabyBirth(day))).single()
+
+        erasure.eraseChild(first.id)
+
+        assertEquals(rows.toSet(), stored(rows).toSet())
+        assertEquals(listOf(second), babies(id))
+        assertEquals(setOf(2), valuesOf(id))
+        assertNotNull(mediaStore.fileOf(photo))
+        // Not among the profiles by itself, but it can be reopened.
+        assertEquals(PregnancyStatus.CLOSED, checkNotNull(pregnancies.pregnancy(id).first()).pregnancy.status)
+        pregnancies.reopen(id)
+        val profile = checkNotNull(pregnancies.pregnancy(id).first())
+        assertEquals(listOf(2), profile.babyNumbers)
+        assertEquals(listOf("Mia"), profile.names)
+    }
+
+    /** The app said that nothing is deleted when the parents counted one baby fewer. */
+    @Test
+    fun aBabySetAsideBeforeTheBirthStaysWithWhatWasRecorded() = runTest {
+        val twins = PregnancyDetails(babyCount = 2, names = listOf(null, null))
+        val one = PregnancyDetails(names = listOf(null), setAside = setOf(2))
+        val id = pregnancies.create(twins).id
+        val second = FixedIds.expectedBaby(id, 2)
+        val rows = fill(second, addPhoto("photo"))
+        pregnancies.update(id, twins, one)
+        val first = pregnancies.recordBirth(id, mapOf(1 to BabyBirth(day))).single()
+
+        erasure.eraseChild(first.id)
+
+        assertEquals(rows.toSet(), stored(rows).toSet())
+        assertEquals(listOf(second), babies(id))
+        assertEquals(PregnancyStatus.CLOSED, checkNotNull(pregnancies.pregnancy(id).first()).pregnancy.status)
+
+        // Without anything recorded, there is nothing to keep the pregnancy for.
+        val other = pregnancies.create(twins).id
+        pregnancies.update(other, twins, one)
+        erasure.eraseChild(pregnancies.recordBirth(other, mapOf(1 to BabyBirth(day))).single().id)
+        assertEquals(false, isStored(Tables.PREGNANCY to other))
+        assertEquals(emptyList<String>(), babies(other))
     }
 
     @Test

@@ -60,6 +60,26 @@ interface ChildDao : SyncedDao<ChildEntity> {
     )
     fun observeUnbornBabies(): Flow<List<ChildEntity>>
 
+    /**
+     * The babies of pregnancies completed by a birth that are not born and not counted. Not the profile that a linked
+     * child has taken the place of (`PregnancyRepository.link`).
+     */
+    @Query(
+        """
+        SELECT baby.* FROM Child AS baby
+        JOIN Pregnancy AS pregnancy ON pregnancy.id = baby.pregnancyId
+        WHERE baby.birthDate IS NULL AND baby.archivedAt IS NOT NULL AND baby.deletedAt IS NULL
+            AND pregnancy.status = 'BORN' AND pregnancy.deletedAt IS NULL
+            AND NOT EXISTS (
+                SELECT 1 FROM Child AS born
+                WHERE born.pregnancyId = baby.pregnancyId AND born.babyIndex = baby.babyIndex
+                    AND born.birthDate IS NOT NULL AND born.deletedAt IS NULL
+            )
+        ORDER BY pregnancy.sortOrder, pregnancy.createdAt, baby.babyIndex
+        """,
+    )
+    fun observeSetAsideAfterBirth(): Flow<List<ChildEntity>>
+
     /** The expected babies of one pregnancy, whatever its status. */
     @Query(
         """

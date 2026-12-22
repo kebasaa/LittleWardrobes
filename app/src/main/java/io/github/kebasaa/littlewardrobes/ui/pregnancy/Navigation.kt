@@ -24,6 +24,7 @@ import io.github.kebasaa.littlewardrobes.ui.common.ChildSwitcher
 import io.github.kebasaa.littlewardrobes.ui.common.RemovalKind
 import io.github.kebasaa.littlewardrobes.ui.common.removalFrom
 import io.github.kebasaa.littlewardrobes.ui.common.returnWithRemoval
+import io.github.kebasaa.littlewardrobes.ui.navigation.HouseholdRoute
 import io.github.kebasaa.littlewardrobes.ui.navigation.OverflowMenu
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.BirthCard
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.BirthRoute
@@ -35,6 +36,7 @@ import io.github.kebasaa.littlewardrobes.ui.pregnancy.wardrobe.ClosedWardrobeEnt
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.wardrobe.WardrobeCard
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.wardrobe.babyWardrobeGraph
 import io.github.kebasaa.littlewardrobes.ui.settings.pregnancies.PregnancyRecordsScreen
+import io.github.kebasaa.littlewardrobes.ui.sync.status.SyncIndicator
 import kotlinx.serialization.Serializable
 
 /** The page of the current profile, if that is a pregnancy: where the app is at home then (B11). */
@@ -98,7 +100,10 @@ fun NavGraphBuilder.pregnancyGraph(
                             onAddPregnancy = { open(PregnancyFormRoute()) },
                         )
                     },
-                    actions = { OverflowMenu(onSelect = { open(it.route) }, onRemoveProfile = onRemoveProfile) },
+                    actions = {
+                        SyncIndicator(onClick = { open(HouseholdRoute) })
+                        OverflowMenu(onSelect = { open(it.route) }, onRemoveProfile = onRemoveProfile)
+                    },
                     cards = {
                         WardrobeCard(it.pregnancy.id, onOpen = open)
                         BirthCard(it, onOpen = open)

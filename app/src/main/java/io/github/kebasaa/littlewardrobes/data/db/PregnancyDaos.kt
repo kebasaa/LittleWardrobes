@@ -82,10 +82,6 @@ interface PregnancyBabyValuesDao : SyncedDao<PregnancyBabyValuesEntity> {
     /** The values of one baby; its ID is `FixedIds.pregnancyBabyValues(entryId, babyIndex)`. */
     @Query("SELECT * FROM PregnancyBabyValues WHERE id = :id AND deletedAt IS NULL")
     fun observeById(id: String): Flow<PregnancyBabyValuesEntity?>
-
-    /** The values of all babies in one entry. */
-    @Query("SELECT * FROM PregnancyBabyValues WHERE entryId = :entryId AND deletedAt IS NULL ORDER BY babyIndex")
-    fun observeByEntry(entryId: String): Flow<List<PregnancyBabyValuesEntity>>
 }
 
 /** An entry with the values of each baby that has any, by `babyIndex`. */

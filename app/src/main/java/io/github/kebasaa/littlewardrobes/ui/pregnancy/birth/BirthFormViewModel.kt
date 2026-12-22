@@ -96,7 +96,7 @@ internal class BirthFormViewModel(
         }
         saving = true
         launchChange {
-            val child = pregnancies.recordBirth(pregnancyId, births).firstOrNull()
+            val child = pregnancies.recordBirth(pregnancyId, births, before = pregnancy?.unborn.orEmpty()).firstOrNull()
             if (child != null) onSaved()
             result = if (child == null) Result.Closed else Result.Born(child.id)
         }

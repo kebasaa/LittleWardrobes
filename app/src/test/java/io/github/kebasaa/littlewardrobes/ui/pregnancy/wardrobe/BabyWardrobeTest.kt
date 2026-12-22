@@ -111,7 +111,7 @@ class BabyWardrobeTest {
 
     private fun wardrobes(pregnancyId: String): List<BabyWardrobe> = runBlocking {
         with(app.container) {
-            babyWardrobes(pregnancyId, database.childDao(), children, inventory, sizeSlots)
+            babyWardrobes(pregnancyId, pregnancies, children, inventory, sizeSlots, shoeSizes)
         }.first()
     }
 
@@ -155,6 +155,18 @@ class BabyWardrobeTest {
             assertEquals(listOf(1), lines(baby(id), InventoryKind.CLOTHING).map { it.line.haveCount })
             assertIsInNoListOfChildren()
         }
+    }
+
+    /** Shoes count like the rest (INV-12). */
+    @Test
+    fun aWardrobeWithOnlyShoesIsStarted() {
+        val id = app.addPregnancy()
+        app.addClothes(baby(id), "shoes.trainers", have = 1, want = 3, sizeKey = "shoe_eu16")
+
+        val wardrobe = wardrobes(id).single()
+
+        assertEquals(true, wardrobe.isStarted)
+        assertEquals(2, wardrobe.neededCount)
     }
 
     private fun assertIsInNoListOfChildren() = runBlocking {
@@ -219,6 +231,20 @@ class BabyWardrobeTest {
             compose.waitFor(button(R.string.pregnancy_wardrobe_prepare_for, "Baby 1")).performClick()
             compose.waitFor(hasText(text(R.string.inventory_empty_title))).assertIsDisplayed()
             compose.waitFor(hasText(text(R.string.pregnancy_wardrobe_of, "Baby 1"))).assertIsDisplayed()
+        }
+    }
+
+    /** The shoes can be prepared, but a baby that is not born has no foot to measure (INV-14). */
+    @Test
+    fun theShoeSizeIsNotAskedForBeforeTheBirth() {
+        val id = app.addPregnancy()
+        app.addClothes(baby(id), "shoes.trainers", have = 1, want = 3, sizeKey = "shoe_eu16")
+        start {
+            compose.waitFor(wardrobeRow).performClick()
+            compose.waitFor(button(R.string.shoes_kind)).performClick()
+            compose.waitFor(hasText("1/3")).assertIsDisplayed()
+            assertNotShown(hasText(text(R.string.shoes_size_none)))
+            assertNotShown(button(R.string.shoes_size_new))
         }
     }
 

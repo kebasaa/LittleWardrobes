@@ -36,8 +36,9 @@ import io.github.kebasaa.littlewardrobes.ui.inventory.StillNeededRoute
 
 /**
  * The wardrobes of the expected babies on the page of the pregnancy (PREG-13), one row for each baby.
- * It is one quiet row until the parents start one. Nothing is shown for a pregnancy that is closed or
- * completed by a birth. A phone with viewing only shows only the wardrobes that have been started.
+ * It is one quiet row until the parents start one. Nothing is shown for a pregnancy that is closed. After a birth, the
+ * wardrobe of a baby that is still to come stays here, if one was started. A phone with viewing only shows only the
+ * wardrobes that have been started.
  *
  * @param onOpen shows the screen of a route.
  */
@@ -64,8 +65,8 @@ internal fun WardrobeCard(
             if (position > 0) HorizontalDivider()
             WardrobeRow(
                 wardrobe = wardrobe,
-                // The header of the page says it already if there is only one.
-                name = if (wardrobes.size > 1) {
+                // The header of the page says it already if there is only one, but not after the birth of another one.
+                name = if (wardrobes.size > 1 || wardrobe.isLeftOut) {
                     childLabel(resources, wardrobe.baby, wardrobe.babyNumber, today)
                 } else {
                     null

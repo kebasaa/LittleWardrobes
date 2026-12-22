@@ -131,7 +131,6 @@ class ChildAndPregnancyDaoTest {
 
         phone.writer.remove(phone.tables.pregnancyBabyValues, firstBaby.id)
         val values = phone.db.pregnancyBabyValuesDao()
-        assertEquals(listOf(secondBaby), values.observeByEntry("late").first())
         assertNull(values.observeById(firstBaby.id).first())
         assertEquals(secondBaby, values.observeById(secondBaby.id).first())
     }

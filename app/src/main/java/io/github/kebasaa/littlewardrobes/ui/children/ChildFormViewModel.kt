@@ -29,6 +29,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
 import io.github.kebasaa.littlewardrobes.domain.children.gestationAtBirth
 import io.github.kebasaa.littlewardrobes.domain.pregnancy.PREGNANCY_DAYS
+import io.github.kebasaa.littlewardrobes.notifications.PhotoReminderWorker
 import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -124,6 +125,8 @@ class ChildFormViewModel(
     private val savedState: SavedStateHandle,
     private val children: ChildRepository,
     private val pregnancies: PregnancyRepository,
+    /** The photo reminder of an archived child stops. */
+    private val onArchived: () -> Unit = {},
 ) : ViewModel() {
 
     /** Where the form ends. */
@@ -261,6 +264,7 @@ class ChildFormViewModel(
         val id = childId ?: return
         viewModelScope.launch {
             children.archive(id)
+            onArchived()
             result = Result.Closed
         }
     }
@@ -277,6 +281,7 @@ class ChildFormViewModel(
                     savedState = savedState,
                     children = app.container.children,
                     pregnancies = app.container.pregnancies,
+                    onArchived = { PhotoReminderWorker.schedule(app) },
                 )
             }
         }

@@ -19,6 +19,7 @@ import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
+import io.github.kebasaa.littlewardrobes.domain.children.gestationAtBirth
 import io.github.kebasaa.littlewardrobes.domain.pregnancy.gestationalAgeOn
 import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import java.time.LocalDate
@@ -107,10 +108,15 @@ internal class LinkPregnancyViewModel(
     }
 
     private suspend fun load() {
-        val birthDate = children.child(childId).first()?.birthDate
+        val child = children.child(childId).first()
+        val birthDate = child?.birthDate
         if (birthDate == null) {
             result = Result.Closed
         } else {
+            // The one from the child's profile, for the corrected age, unless it cannot be right.
+            if (savedState.get<String>(DRAFT) == null && gestationAtBirth(birthDate, child.dueDate) != null) {
+                form = form.copy(dueDate = child.dueDate)
+            }
             val recorded = pregnancies.ongoing.first() + pregnancies.notOngoing.first()
             offer = Offer(birthDate, linkChoices(recorded, birthDate))
         }

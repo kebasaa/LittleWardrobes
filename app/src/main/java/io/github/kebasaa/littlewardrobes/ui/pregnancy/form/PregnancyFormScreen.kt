@@ -292,7 +292,7 @@ private val DueDateBasis.label: Int
     }
 
 /** How long ago a pregnancy can have been that is recorded afterwards. */
-private const val YEARS_BACK = 30L
+internal const val YEARS_BACK = 30L
 
 /** A little more than a whole pregnancy ahead. */
 private const val DAYS_AHEAD = PREGNANCY_DAYS + 20

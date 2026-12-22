@@ -551,6 +551,22 @@ class PregnancyRepositoryTest {
         assertNull(child().pregnancyId)
     }
 
+    /** It never had a profile of its own, so the baby gets one now, and what is typed for it is kept. */
+    @Test
+    fun aPregnancyThatWasAddedAfterwardsCanBeReopened() = runTest {
+        addChild()
+        val id = checkNotNull(pregnancies.createFor("anna", dueDate)).id
+        pregnancies.unlink("anna")
+
+        pregnancies.reopen(id)
+        assertEquals(PregnancyStatus.ONGOING, pregnancy(id).status)
+        assertEquals(listOf(FixedIds.expectedBaby(id, 1)), babies(id).map { it.id })
+
+        val before = profile(id).details
+        pregnancies.update(id, before, before.copy(names = listOf("Mia")))
+        assertEquals(listOf("Mia"), profile(id).names)
+    }
+
     /** The child takes the place of the profile that was prepared, which is kept. */
     @Test
     fun aChildIsLinkedToAnOngoingPregnancy() = runTest {
@@ -733,6 +749,19 @@ class PregnancyRepositoryTest {
             assertEquals(listOf(3400, 51.0), listOf<Number?>(child.birthWeightG, child.birthLengthCm))
             assertEquals(PregnancyStatus.BORN, on.db.pregnancyDao().findById(id)?.status)
         }
+    }
+
+    /** While the form was open, a sync has brought the name and the gender. */
+    @Test
+    fun aBirthKeepsWhatAnotherPhoneHasEnteredSinceTheFormWasOpened() = runTest {
+        val before = PregnancyDetails(dueDate)
+        val id = pregnancies.create(before).id
+        val opened = profile(id).unborn
+        pregnancies.update(id, before, before.copy(names = listOf("Mia"), genders = mapOf(1 to Gender.GIRL)))
+
+        val born = pregnancies.recordBirth(id, mapOf(1 to BabyBirth(birth)), before = opened).single()
+
+        assertEquals("Mia" to Gender.GIRL, born.name to born.gender)
     }
 
     /** No one who was born disappears from the pregnancy, whichever phone was later. */

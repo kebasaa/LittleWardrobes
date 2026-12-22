@@ -11,7 +11,9 @@
     <string name="birth_hint">Only the date of birth is needed. Everything you have recorded or prepared stays in the profile.</string>
     <string name="birth_hint_several">Only the date of birth is needed. Everything you have recorded or prepared stays in each profile. Switch off a profile that you don\'t want to enter now.</string>
     <!-- In place of the fields of a baby that is switched off -->
-    <string name="birth_set_aside">This profile will no longer be shown. Nothing is deleted, and you can enter it at any time under Edit pregnancy.</string>
+    <string name="birth_set_aside">This profile will no longer be shown. Nothing is deleted: a wardrobe that you have prepared stays on the page of the pregnancy, and you can enter the birth at any time under Edit pregnancy.</string>
+    <!-- Below the date of birth if it cannot be right together with the due date -->
+    <string name="birth_far_from_due_date">This date is far from the due date, so the corrected age is not used. If the due date is wrong, you can change it under Edit pregnancy.</string>
     <string name="birth_none">Switch on at least one profile to save.</string>
     <!-- In "Edit pregnancy" after a birth, if a profile was set aside -->
     <string name="birth_enter_another">Enter another birth</string>

@@ -42,6 +42,7 @@ import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
 import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.ClosePregnancyRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.OptionalDateField
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.form.YEARS_BACK
 import java.time.LocalDate
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -127,7 +128,8 @@ internal fun ClosePregnancyScreen(
             OptionalDateField(
                 label = stringResource(R.string.pregnancy_close_date),
                 date = date,
-                earliest = today.minusYears(1),
+                // As far back as the due date of an earlier pregnancy.
+                earliest = today.minusYears(YEARS_BACK),
                 latest = today,
                 today = today,
                 onChange = { date = it },

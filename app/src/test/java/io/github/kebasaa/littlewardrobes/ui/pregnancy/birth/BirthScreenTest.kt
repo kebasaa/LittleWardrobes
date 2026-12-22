@@ -165,6 +165,7 @@ class BirthScreenTest {
     @Test
     fun theBirthOfASecondBabyCanBeEnteredLater() {
         val id = app.addPregnancy(twins)
+        app.addClothes(FixedIds.expectedBaby(id, 2), "clothing.sleepsuit_footed", have = 4, want = 6, sizeKey = "eu56")
         start {
             compose.scrollToAndClick(button(R.string.birth_card_several))
             compose.waitFor(hasText(text(R.string.birth_hint_several))).assertIsDisplayed()
@@ -182,6 +183,16 @@ class BirthScreenTest {
 
             openProfileOf("Baby")
             compose.waitFor(button(R.string.pregnancy_title)).performScrollTo().performClick()
+
+            // Her wardrobe stays on the page of the pregnancy.
+            compose.waitFor(hasText(text(R.string.pregnancy_wardrobe_of, "Mia")) and hasClickAction()).performClick()
+            compose.waitFor(hasText("4/6")).assertIsDisplayed()
+            goBack()
+            val needed = app.resources.getQuantityString(R.plurals.pregnancy_wardrobe_needed, 2, 2)
+            compose.waitFor(hasText(needed) and hasClickAction()).performClick()
+            compose.waitFor(hasContentDescription(text(R.string.inventory_have_more, "Sleepsuit (footed)", 4)))
+            goBack()
+
             compose.waitFor(hasContentDescription(text(R.string.pregnancy_edit))).performClick()
             compose.waitFor(button(R.string.birth_enter_another)).performScrollTo().performClick()
             compose.waitFor(field(R.string.pregnancy_name) and hasText("Mia"))
@@ -190,6 +201,21 @@ class BirthScreenTest {
             compose.waitFor(hasContentDescription(text(R.string.child_switcher_description, "Mia")))
             assertEquals(listOf(null, "Mia"), children().map { it.name })
             assertEquals(listOf(1, 2), pregnancy(id).babyNumbers)
+        }
+    }
+
+    /** Both dates are kept, but the corrected age would be of no use (GRO-07). */
+    @Test
+    fun aBirthFarFromTheDueDateSaysThatTheCorrectedAgeIsNotUsed() {
+        app.addPregnancy(PregnancyDetails(dueDate = today.plusDays(200)))
+        start {
+            compose.scrollToAndClick(button(R.string.birth_card))
+            compose.waitFor(hasText(text(R.string.birth_hint)))
+            assertNotShown(hasText(text(R.string.birth_far_from_due_date)))
+            chooseToday()
+            compose.waitFor(hasText(text(R.string.birth_far_from_due_date)))
+            save()
+            compose.waitForWardrobe()
         }
     }
 
@@ -408,6 +434,25 @@ class BirthScreenTest {
             compose.waitFor(button(R.string.birth_link_add))
             assertNull(children().single().pregnancyId)
             assertEquals(PregnancyStatus.CLOSED, pregnancy(id).pregnancy.status)
+        }
+    }
+
+    /** The due date that the parents have entered for the corrected age need not be entered again. */
+    @Test
+    fun theNewPregnancyHasTheDueDateOfTheChild() {
+        val anna = app.addChild("Anna")
+        val dueDate = checkNotNull(anna.birthDate).plusWeeks(6)
+        runBlocking {
+            with(app.container) { writer.update(tables.children, anna.id) { it.copy(dueDate = dueDate) } }
+        }
+        start {
+            openProfileOf("Anna")
+            compose.waitFor(button(R.string.birth_link_add)).performScrollTo().performClick()
+            compose.waitFor(hasText(text(R.string.birth_link_hint)))
+            save()
+
+            compose.waitFor(hasContentDescription(text(R.string.pregnancy_edit)))
+            assertEquals(dueDate, pregnancy(checkNotNull(children().single().pregnancyId)).pregnancy.dueDate)
         }
     }
 

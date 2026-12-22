@@ -26,13 +26,18 @@ import io.github.kebasaa.littlewardrobes.ui.children.remove.RemoveProfile
 import io.github.kebasaa.littlewardrobes.ui.common.ChildSwitcher
 import io.github.kebasaa.littlewardrobes.ui.growth.ClothingSizesRoute
 import io.github.kebasaa.littlewardrobes.ui.inventory.ClothingViewModel
+import io.github.kebasaa.littlewardrobes.ui.inventory.StillNeededRoute
+import io.github.kebasaa.littlewardrobes.ui.inventory.shoes.ShoeSizesRoute
 import io.github.kebasaa.littlewardrobes.ui.navigation.AppShell
 import io.github.kebasaa.littlewardrobes.ui.navigation.TopLevelDestination
 import io.github.kebasaa.littlewardrobes.ui.navigation.WardrobeRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyFormRoute
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyRecordRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.BirthReminder
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.BirthRoute
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.wardrobe.BabyWardrobeRoute
+import io.github.kebasaa.littlewardrobes.ui.sync.SyncConflictsRoute
 import io.github.kebasaa.littlewardrobes.ui.timeline.ChildPhotoFormRoute
 import io.github.kebasaa.littlewardrobes.ui.timeline.ChildPhotosRoute
 import kotlinx.coroutines.flow.filterNotNull
@@ -60,6 +65,7 @@ import kotlinx.coroutines.launch
  *   top, as soon as there are screens. Not if the child was archived or removed since.
  * @param sizeRequest the size of a size reminder that was tapped: the wardrobe of its child opens on it,
  *   under the same conditions. A form that is open stays below it.
+ * @param reviewRequest the notification after a sync was tapped: what there is to review opens on top.
  */
 @Composable
 fun AppHome(
@@ -67,6 +73,8 @@ fun AppHome(
     onPhotoRequestHandled: () -> Unit = {},
     sizeRequest: SizeRequest? = null,
     onSizeRequestHandled: () -> Unit = {},
+    reviewRequest: Boolean = false,
+    onReviewRequestHandled: () -> Unit = {},
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -105,7 +113,7 @@ fun AppHome(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     LaunchedEffect(backStackEntry?.id, home) {
-        val target = backStackEntry?.let { redirectFrom(it, home) }
+        val target = backStackEntry?.let { redirectFrom(it, navController.previousBackStackEntry?.destination, home) }
         when (target) {
             null -> {}
             WelcomeRoute, ProfileSelectionRoute -> navController.startAgainAt(target)
@@ -119,6 +127,12 @@ fun AppHome(
                 // Also on top of another photo form, which keeps what is in it.
                 navController.navigate(ChildPhotoFormRoute(photoRequest))
             }
+        }
+    }
+    LaunchedEffect(reviewRequest, destination == null) {
+        if (reviewRequest && destination != null) {
+            onReviewRequestHandled()
+            navController.navigate(SyncConflictsRoute) { launchSingleTop = true }
         }
     }
     // The size on which the wardrobe is being opened, until it is shown.
@@ -159,7 +173,7 @@ fun AppHome(
     }
     BirthReminder(
         isAtHome = destination?.isHome() == true,
-        isForSomethingElse = photoRequest != null || sizeRequest != null,
+        isForSomethingElse = photoRequest != null || sizeRequest != null || reviewRequest,
         onEnter = { pregnancyId -> navController.navigate(BirthRoute(pregnancyId)) { launchSingleTop = true } },
     )
 }
@@ -184,15 +198,28 @@ private fun homeRoute(kind: ProfileKind): Any = when (kind) {
     ProfileKind.PREGNANCY -> PregnancyRoute
 }
 
-/** Where to go if the screen no longer fits the profiles; null if it does. */
-private fun redirectFrom(entry: NavBackStackEntry, home: ProfilesState): Any? {
+/** A page of a pregnancy, or of a baby that is not born, from which the screens of its wardrobe open. */
+private fun NavDestination.isOfPregnancy(): Boolean =
+    isTabOfPregnancy() || hasRoute<PregnancyRecordRoute>() || hasRoute<BabyWardrobeRoute>()
+
+/**
+ * Where to go if the screen no longer fits the profiles; null if it does.
+ *
+ * @param previous the screen below this one.
+ */
+private fun redirectFrom(entry: NavBackStackEntry, previous: NavDestination?, home: ProfilesState): Any? {
     val destination = entry.destination
     val shownChild = when {
         destination.hasRoute<ClothingSizesRoute>() -> entry.toRoute<ClothingSizesRoute>().childId
         destination.hasRoute<ChildPhotosRoute>() -> entry.toRoute<ChildPhotosRoute>().childId
+        destination.hasRoute<ShoeSizesRoute>() -> entry.toRoute<ShoeSizesRoute>().childId
+        destination.hasRoute<StillNeededRoute>() -> entry.toRoute<StillNeededRoute>().childId
         else -> null
     }
-    if (shownChild != null && home.profiles.none { it.key == ProfileKey(ProfileKind.CHILD, shownChild) }) {
+    // A baby that is not born is no profile: its wardrobe goes with the page of its pregnancy.
+    if (shownChild != null && previous?.isOfPregnancy() != true &&
+        home.profiles.none { it.key == ProfileKey(ProfileKind.CHILD, shownChild) }
+    ) {
         val current = home.current ?: return startRoute(home)
         return homeRoute(current.key.kind)
     }

@@ -5,7 +5,7 @@
     <string name="child_remove_question">Delete %1$s?</string>
     <string name="child_remove_text">All data of this profile will be permanently deleted: the wardrobe, measurements, clothing sizes, milestones, events, and all photos and videos.</string>
     <!-- Added if the child has the record of a pregnancy -->
-    <string name="child_remove_text_pregnancy">The record of the pregnancy is deleted too, unless it also belongs to another child.</string>
+    <string name="child_remove_text_pregnancy">The record of the pregnancy is deleted too, unless it also belongs to another child or to a baby whose birth has not been entered yet. For such a baby, it stays in Settings under Pregnancies.</string>
     <!-- In place of child_remove_text for a pregnancy -->
     <string name="child_remove_text_expected">All data of this pregnancy will be permanently deleted: the entries, reports, the wardrobe, and all photos and videos.</string>
     <!-- Added if several babies are expected -->

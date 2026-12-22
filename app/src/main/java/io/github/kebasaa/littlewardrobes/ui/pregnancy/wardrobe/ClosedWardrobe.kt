@@ -101,10 +101,11 @@ internal class ClosedWardrobeViewModel(
 
     private fun canBeEmptied(babyId: String): Flow<Boolean> = combine(
         inventory.lines(babyId, InventoryKind.CLOTHING),
+        inventory.lines(babyId, InventoryKind.SHOES),
         inventory.lines(babyId, InventoryKind.ESSENTIAL),
         transfers.receivers(babyId),
-    ) { clothing, essentials, receivers ->
-        receivers.isNotEmpty() && (clothing.isNotEmpty() || essentials.isNotEmpty())
+    ) { clothing, shoes, essentials, receivers ->
+        receivers.isNotEmpty() && (clothing.isNotEmpty() || shoes.isNotEmpty() || essentials.isNotEmpty())
     }
 
     companion object {

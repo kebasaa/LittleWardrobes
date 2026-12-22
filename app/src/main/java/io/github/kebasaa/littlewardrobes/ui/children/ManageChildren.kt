@@ -35,6 +35,7 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.ChildProfile
 import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
+import io.github.kebasaa.littlewardrobes.notifications.PhotoReminderWorker
 import io.github.kebasaa.littlewardrobes.ui.common.ProfileRow
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
 import kotlinx.coroutines.flow.SharingStarted
@@ -48,6 +49,8 @@ data class ManageChildrenState(val children: List<ChildProfile>, val archived: L
 class ManageChildrenViewModel(
     private val children: ChildRepository,
     profiles: ProfileRepository,
+    /** The photo reminder of a child that is there again goes on. */
+    private val onRestored: () -> Unit,
 ) : ViewModel() {
 
     /** Null until the database has been read. */
@@ -67,14 +70,21 @@ class ManageChildrenViewModel(
     }
 
     fun restore(childId: String) {
-        viewModelScope.launch { children.unarchive(childId) }
+        viewModelScope.launch {
+            children.unarchive(childId)
+            onRestored()
+        }
     }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as LittleWardrobesApp
-                ManageChildrenViewModel(app.container.children, app.container.profiles)
+                ManageChildrenViewModel(
+                    children = app.container.children,
+                    profiles = app.container.profiles,
+                    onRestored = { PhotoReminderWorker.schedule(app) },
+                )
             }
         }
     }

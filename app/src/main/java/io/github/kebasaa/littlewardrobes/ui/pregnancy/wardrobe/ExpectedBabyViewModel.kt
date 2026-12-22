@@ -7,12 +7,12 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
-import io.github.kebasaa.littlewardrobes.data.db.ChildDao
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.SizeSystem
 import io.github.kebasaa.littlewardrobes.data.db.SyncedTables
 import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
+import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
 import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,8 +25,8 @@ internal sealed interface ExpectedBabyState {
     data class Shown(val baby: ChildEntity, val number: Int?) : ExpectedBabyState
 
     /**
-     * The pregnancy was closed or completed, or no longer counts this baby, e.g. on the other
-     * parent's phone. The wardrobe is kept, but its screens are left.
+     * The baby was born, or the pregnancy was closed or no longer counts it, e.g. on the other parent's phone. The
+     * wardrobe is kept, but its screens are left.
      */
     data object Hidden : ExpectedBabyState
 }
@@ -37,16 +37,16 @@ internal sealed interface ExpectedBabyState {
  */
 internal class ExpectedBabyViewModel(
     private val childId: String,
-    childDao: ChildDao,
+    pregnancies: PregnancyRepository,
     children: ChildRepository,
     private val tables: SyncedTables,
     private val writer: SyncedWriter,
 ) : ViewModel() {
     /** Null until everything has been read. */
     val state: StateFlow<ExpectedBabyState?> =
-        combine(childDao.observeExpectedBabies(), children.numbers) { babies, numbers ->
+        combine(pregnancies.babiesWithWardrobe, children.numbers) { babies, numbers ->
             val baby = babies.firstOrNull { it.id == childId }
-            if (baby == null) ExpectedBabyState.Hidden else ExpectedBabyState.Shown(baby, numbers[childId])
+            if (baby == null) ExpectedBabyState.Hidden else ExpectedBabyState.Shown(baby, numbers.numberOf(baby))
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = null)
 
     fun setGender(gender: Gender) = change { it.copy(gender = gender) }
@@ -65,7 +65,7 @@ internal class ExpectedBabyViewModel(
                 val container = (this[APPLICATION_KEY] as LittleWardrobesApp).container
                 ExpectedBabyViewModel(
                     childId = childId,
-                    childDao = container.database.childDao(),
+                    pregnancies = container.pregnancies,
                     children = container.children,
                     tables = container.tables,
                     writer = container.writer,

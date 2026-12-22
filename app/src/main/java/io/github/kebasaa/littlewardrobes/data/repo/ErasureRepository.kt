@@ -31,7 +31,8 @@ class ErasureRepository(
 
     /**
      * Deletes a child, also an archived one. The record of its pregnancy goes too, unless it also belongs to
-     * another child or to a baby that is still expected: then only what was entered for this one goes.
+     * another child, to a baby that is still expected or to one whose birth has not been entered yet: then only
+     * what was entered for this one goes.
      */
     suspend fun eraseChild(childId: String) {
         writer.transaction {
@@ -39,11 +40,14 @@ class ErasureRepository(
             if (child != null) {
                 val assetIds = mutableSetOf<String>()
                 val pregnancyId = child.pregnancyId
-                val keepsPregnancy = pregnancyId != null &&
-                    erasure.childrenOf(pregnancyId).any { it.id != childId && it.needsPregnancy() }
-                if (pregnancyId == null || keepsPregnancy) eraseChild(child, assetIds)
+                val others = if (pregnancyId == null) emptyList() else othersOf(pregnancyId, child)
+                if (pregnancyId == null || others.isNotEmpty()) eraseChild(child, assetIds)
                 if (pregnancyId != null) {
-                    if (keepsPregnancy) leavePregnancy(pregnancyId, child) else erasePregnancy(pregnancyId, assetIds)
+                    if (others.isEmpty()) {
+                        erasePregnancy(pregnancyId, assetIds)
+                    } else {
+                        leavePregnancy(pregnancyId, child, others)
+                    }
                 }
                 mediaStore.eraseUnused(assetIds)
             }
@@ -59,9 +63,30 @@ class ErasureRepository(
         }
     }
 
-    /** Not for a baby that was set aside: it is only kept to be brought back. */
-    private fun ChildEntity.needsPregnancy(): Boolean =
-        sync.deletedAt == null && (birthDate != null || archivedAt == null)
+    /**
+     * The other children and babies that need the pregnancy of [child]. Also a baby that is set aside: one that was
+     * left out when the birth was entered, since its birth can still be entered, and one that the parents had set
+     * aside before if anything was recorded for it, since the app says then that nothing is deleted. Not a profile
+     * that [child] took the place of when it was linked.
+     */
+    private suspend fun othersOf(pregnancyId: String, child: ChildEntity): List<ChildEntity> {
+        val pregnancy = tables.pregnancies.dao.findById(pregnancyId)
+        return erasure.childrenOf(pregnancyId).filter { other ->
+            other.id != child.id && other.sync.deletedAt == null &&
+                (
+                    other.birthDate != null || other.archivedAt == null ||
+                        (
+                            other.babyIndex != child.babyIndex &&
+                                (pregnancy?.let { other.wasLeftOutBy(it) } == true || hasRecords(pregnancyId, other))
+                        )
+                )
+        }
+    }
+
+    /** Whether the parents have recorded anything for a baby that is not born. */
+    private suspend fun hasRecords(pregnancyId: String, baby: ChildEntity): Boolean =
+        !baby.name.isNullOrBlank() || baby.photoAssetId != null ||
+            erasure.hasRecordsBeforeBirth(baby.id, pregnancyId, baby.babyIndex)
 
     /** @param assetIds gets those that were used by what is deleted. */
     private suspend fun eraseChild(child: ChildEntity, assetIds: MutableSet<String>) {
@@ -90,8 +115,12 @@ class ErasureRepository(
         erase(tables.pregnancies, pregnancyId, assetIds)
     }
 
-    /** The pregnancy stays for another child, without [child] and its values. */
-    private suspend fun leavePregnancy(pregnancyId: String, child: ChildEntity) {
+    /**
+     * The pregnancy stays for the [others], without [child] and its values. If none of them is born, it becomes a
+     * closed record, as when a child is unlinked: it is in the list of pregnancies and can be reopened, but it does
+     * not appear among the profiles by itself.
+     */
+    private suspend fun leavePregnancy(pregnancyId: String, child: ChildEntity, others: List<ChildEntity>) {
         val babyIndex = child.babyIndex
         if (babyIndex != null) {
             erasure.babyValuesOf(pregnancyId, babyIndex).forEach {
@@ -100,13 +129,20 @@ class ErasureRepository(
         }
         // Else the app would count a baby that has no profile any more, see countedBabies. If the child was
         // deleted on another phone first, the number has already arrived from there.
-        val bornCount = erasure.childrenOf(pregnancyId).count { it.birthDate != null && it.sync.deletedAt == null }
+        val bornCount = others.count { it.birthDate != null }
         writer.update(tables.pregnancies, pregnancyId) { pregnancy ->
-            if (pregnancy.status == PregnancyStatus.BORN) {
-                pregnancy.copy(babyCount = minOf(pregnancy.babyCount, maxOf(bornCount, 1)))
-            } else {
-                pregnancy
+            when {
+                pregnancy.status != PregnancyStatus.BORN -> pregnancy
+                bornCount > 0 -> pregnancy.copy(babyCount = minOf(pregnancy.babyCount, bornCount))
+                else -> pregnancy.copy(
+                    status = PregnancyStatus.CLOSED,
+                    endDate = null,
+                    babyCount = others.mapNotNull { it.babyIndex }.distinct().size.coerceAtLeast(1),
+                )
             }
+        }
+        if (bornCount == 0) {
+            others.forEach { baby -> writer.update(tables.children, baby.id) { it.copy(archivedAt = null) } }
         }
     }
 

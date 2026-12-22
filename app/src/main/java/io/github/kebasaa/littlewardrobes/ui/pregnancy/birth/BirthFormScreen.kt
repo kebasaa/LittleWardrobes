@@ -44,6 +44,7 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.repo.ExpectedBaby
 import io.github.kebasaa.littlewardrobes.domain.children.ageOn
+import io.github.kebasaa.littlewardrobes.domain.children.gestationAtBirth
 import io.github.kebasaa.littlewardrobes.ui.children.BirthValueFields
 import io.github.kebasaa.littlewardrobes.ui.children.ageText
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
@@ -124,6 +125,7 @@ internal fun BirthFormScreen(
                     if (baby.isIncluded) {
                         BabyFields(
                             baby = baby,
+                            dueDate = pregnancy.pregnancy.dueDate,
                             today = today,
                             showErrors = viewModel.failedSaves > 0,
                             onEdit = { change -> viewModel.edit(baby.number, change) },
@@ -207,11 +209,16 @@ private fun BabyHeading(
 @Composable
 private fun BabyFields(
     baby: BabyBirthForm,
+    dueDate: LocalDate?,
     today: LocalDate,
     showErrors: Boolean,
     onEdit: ((BabyBirthForm) -> BabyBirthForm) -> Unit,
 ) {
     BirthDate(baby, today, showErrors, onEdit)
+    val birthDate = baby.birthDate
+    if (birthDate != null && dueDate != null && gestationAtBirth(birthDate, dueDate) == null) {
+        Hint(stringResource(R.string.birth_far_from_due_date), isAnnounced = true)
+    }
     OutlinedTextField(
         value = baby.name,
         onValueChange = { name -> onEdit { it.copy(name = name) } },

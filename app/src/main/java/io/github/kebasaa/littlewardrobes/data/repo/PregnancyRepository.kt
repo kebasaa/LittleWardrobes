@@ -156,6 +156,19 @@ class PregnancyRepository(
             database.pregnancyDao().observeAll().map { all -> all.filter { it.status != PregnancyStatus.ONGOING } },
         )
 
+    /**
+     * The babies whose wardrobe is shown with their pregnancy (PREG-13): the expected ones, and those that were left
+     * out when the birth of another one was entered ([wasLeftOutBy]), which are still to come.
+     */
+    val babiesWithWardrobe: Flow<List<ChildEntity>> = combine(
+        database.childDao().observeExpectedBabies(),
+        database.childDao().observeSetAsideAfterBirth(),
+        database.pregnancyDao().observeAll(),
+    ) { expected, setAside, pregnancies ->
+        val byId = pregnancies.associateBy { it.id }
+        expected + setAside.filter { baby -> byId[baby.pregnancyId]?.let { baby.wasLeftOutBy(it) } == true }
+    }.distinctUntilChanged()
+
     /** Whatever its status; null if there is none with this ID, or no longer. */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun pregnancy(id: String): Flow<PregnancyProfile?> = database.pregnancyDao().observeById(id)
@@ -304,13 +317,25 @@ class PregnancyRepository(
         }
     }
 
-    /** Undoes [close]. The notes stay. */
+    /**
+     * Undoes [close]. The notes stay. A baby that never had a profile, because the pregnancy was added for a child
+     * who had one already ([createFor], [unlink]), gets it now.
+     */
     suspend fun reopen(id: String) {
-        writer.update(tables.pregnancies, id) { row ->
-            if (row.status != PregnancyStatus.CLOSED) {
-                row
-            } else {
-                row.copy(status = PregnancyStatus.ONGOING, endDate = null)
+        val babies = database.childDao().observeByPregnancy(id).first()
+        writer.transaction {
+            val saved = writer.update(tables.pregnancies, id) { row ->
+                if (row.status != PregnancyStatus.CLOSED) {
+                    row
+                } else {
+                    row.copy(status = PregnancyStatus.ONGOING, endDate = null)
+                }
+            }
+            if (saved != null && saved.status == PregnancyStatus.ONGOING) {
+                val known = babies.mapNotNull { it.babyIndex }.toSet()
+                for (number in countedBabies(babies, saved.babyCount)) {
+                    if (number !in known) addBaby(id, number, name = null, gender = Gender.NEUTRAL)
+                }
             }
         }
     }
@@ -326,24 +351,31 @@ class PregnancyRepository(
      * If another phone has entered the same birth, the rows are the same too, so there is one child each.
      *
      * @param births by the number of the baby.
+     * @param before the babies as the form was opened. A name or a gender that was not changed there stays as it is
+     *   now, so that one that another phone has entered in the meantime is kept.
      * @return the children, in the order of their numbers; none if the pregnancy is no longer there.
      */
-    suspend fun recordBirth(id: String, births: Map<Int, BabyBirth>): List<ChildEntity> {
+    suspend fun recordBirth(
+        id: String,
+        births: Map<Int, BabyBirth>,
+        before: List<ExpectedBaby> = emptyList(),
+    ): List<ChildEntity> {
         require(births.isNotEmpty() && births.keys.all { it in 1..MAX_BABIES }) { "No possible baby" }
         val babies = database.childDao().observeByPregnancy(id).first()
         val last = database.childDao().observeChildren().first().maxOfOrNull { it.sortOrder } ?: -1
         return writer.transaction {
             complete(id, babies, births.mapValues { it.value.birthDate }) ?: return@transaction emptyList()
             births.entries.sortedBy { it.key }.mapIndexedNotNull { position, (number, birth) ->
+                val opened = before.find { it.number == number }
                 addBaby(id, number, birth.name, birth.gender)
                 writer.update(tables.children, FixedIds.expectedBaby(id, number)) { baby ->
                     baby.copy(
-                        name = birth.name,
+                        name = if (opened == null) birth.name else merged(opened.name, birth.name, baby.name),
                         birthDate = birth.birthDate,
                         // If it is born already, the other phone may have entered them meanwhile.
                         birthWeightG = birth.weightG ?: baby.birthWeightG.takeIf { baby.birthDate != null },
                         birthLengthCm = birth.lengthCm ?: baby.birthLengthCm.takeIf { baby.birthDate != null },
-                        gender = birth.gender,
+                        gender = if (opened == null) birth.gender else merged(opened.gender, birth.gender, baby.gender),
                         sortOrder = if (baby.birthDate == null) last + 1 + position else baby.sortOrder,
                         archivedAt = null,
                     )
@@ -368,13 +400,8 @@ class PregnancyRepository(
         val (babies, linked) = rows.filter { it.birthDate != null }.partition { it.beganAsPregnancy() }
         if (babies.isEmpty()) return false
         val isOngoing = linked.isEmpty()
-        // The birth has set them aside after the status was changed; the parents did so before it.
-        val completedAt = database.pregnancyDao().observeById(id).first()?.sync?.fieldClocks?.get(STATUS)
-        val setAsideByBirth = rows.filter { baby ->
-            val archivedAt = baby.sync.fieldClocks[ARCHIVED_AT]
-            baby.birthDate == null && baby.archivedAt != null &&
-                completedAt != null && archivedAt != null && archivedAt > completedAt
-        }
+        val completed = database.pregnancyDao().observeById(id).first()
+        val setAsideByBirth = rows.filter { baby -> completed != null && baby.wasLeftOutBy(completed) }
         val count = (babies + setAsideByBirth).size
         return writer.transaction {
             writer.update(tables.pregnancies, id) { row ->
@@ -738,6 +765,16 @@ internal fun countedBabies(babies: List<ChildEntity>, babyCount: Int): List<Int>
         .take(maxOf(babyCount, bornCount, 1))
         .sorted()
         .toList()
+}
+
+/**
+ * Whether this baby is set aside because its birth was not entered with that of the others. The birth sets it aside
+ * after the status of its [pregnancy] was changed; the parents, who count one baby fewer, do so before it.
+ */
+internal fun ChildEntity.wasLeftOutBy(pregnancy: PregnancyEntity): Boolean {
+    val completedAt = pregnancy.sync.fieldClocks[STATUS] ?: return false
+    val setAsideAt = sync.fieldClocks[ARCHIVED_AT] ?: return false
+    return birthDate == null && archivedAt != null && setAsideAt > completedAt
 }
 
 /** The field of `Child`, as in `SyncMeta.fieldClocks`. */

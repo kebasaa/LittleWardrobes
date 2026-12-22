@@ -48,6 +48,7 @@ import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.common.ProfileRow
 import io.github.kebasaa.littlewardrobes.ui.navigation.OverflowDestination
 import io.github.kebasaa.littlewardrobes.ui.navigation.OverflowMenu
+import io.github.kebasaa.littlewardrobes.ui.sync.status.SyncIndicator
 
 /** The first start, without any child or ongoing pregnancy. */
 @Composable
@@ -213,7 +214,10 @@ private fun StartScaffold(
         topBar = {
             TopAppBar(
                 title = { if (title != null) Text(title) },
-                actions = { OverflowMenu(onOverflowItem) },
+                actions = {
+                    SyncIndicator(onClick = { onOverflowItem(OverflowDestination.HOUSEHOLD) })
+                    OverflowMenu(onOverflowItem)
+                },
             )
         },
     ) { padding -> content(Modifier.padding(padding)) }
