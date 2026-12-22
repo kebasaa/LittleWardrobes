@@ -29,6 +29,7 @@ import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import io.github.kebasaa.littlewardrobes.ui.milestones.addMilestone
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

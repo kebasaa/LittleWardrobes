@@ -213,8 +213,8 @@ class InventoryScreenTest {
             compose.scrollTo(hasText(plural(R.plurals.inventory_needed_button, 4))).performClick()
 
             compose.waitFor(hasText(text(R.string.inventory_needed_title))).assertIsDisplayed()
-            compose.onNode(hasText("5 of 6")).assertIsDisplayed()
-            compose.onNode(hasText("0 of 3")).assertIsDisplayed()
+            compose.waitFor(hasText("5 of 6")).assertIsDisplayed()
+            compose.waitFor(hasText("0 of 3")).assertIsDisplayed()
             assertNotShown(hasText("2 of 2"))
 
             compose.onNode(described(R.string.inventory_have_more, sleepsuit, 5)).performClick()

@@ -130,7 +130,7 @@ class AppHomeTest {
         app.addChild("Anna")
         start { scenario ->
             compose.waitFor(hasText(text(R.string.app_name))).assertIsDisplayed()
-            compose.onNode(button(R.string.start_add)).assertIsDisplayed()
+            compose.waitFor(button(R.string.start_add)).assertIsDisplayed()
             assertNotShown(tab(R.string.nav_wardrobe))
 
             compose.onNode(hasText("Anna") and hasClickAction()).performClick()
@@ -219,7 +219,7 @@ class AppHomeTest {
             compose.waitFor(hasText(text(R.string.app_name))).assertIsDisplayed()
             assertNotShown(tab(R.string.nav_wardrobe))
 
-            compose.onNode(hasText("Anna") and hasClickAction()).performClick()
+            compose.waitFor(hasText("Anna") and hasClickAction()).performClick()
 
             compose.waitForWardrobe().assertIsSelected()
             compose.waitFor(avatarOf("Anna")).assertIsDisplayed()
@@ -261,7 +261,7 @@ class AppHomeTest {
         app.addPregnancy()
         start {
             compose.waitFor(hasText(text(R.string.app_name))).assertIsDisplayed()
-            compose.onNode(hasText("Baby") and hasClickAction()).performClick()
+            compose.waitFor(hasText("Baby") and hasClickAction()).performClick()
 
             compose.waitFor(hasText(text(R.string.pregnancy_empty_title))).assertIsDisplayed()
             compose.waitFor(avatarOf("Baby")).assertIsDisplayed()
@@ -275,7 +275,7 @@ class AppHomeTest {
         app.addPregnancy(PregnancyDetails(babyCount = 2))
         start {
             compose.waitFor(hasText(text(R.string.app_name))).assertIsDisplayed()
-            compose.onNode(hasText("Anna") and hasClickAction()).assertIsDisplayed()
+            compose.waitFor(hasText("Anna") and hasClickAction()).assertIsDisplayed()
 
             compose.onNode(hasText("Baby 1 and Baby 2") and hasClickAction()).performClick()
 

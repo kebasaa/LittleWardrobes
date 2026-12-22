@@ -259,6 +259,15 @@ private fun ChartPage(chart: GrowthChart?, selected: GrowthDot?, onSelect: (Grow
     val height = (250 + 30 * LocalDensity.current.fontScale.coerceIn(1f, 2f)).dp
     if (chart == null) {
         Spacer(Modifier.height(height))
+    } else if (chart.curves.isEmpty() && chart.dots.isEmpty()) {
+        // Vico cannot draw a chart without any line: no curves, and no value at the ages that were chosen.
+        Box(Modifier.fillMaxWidth().height(height)) {
+            Text(
+                text = stringResource(R.string.growth_chart_no_values),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     } else {
         Box(
             Modifier

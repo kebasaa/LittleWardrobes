@@ -47,6 +47,7 @@
     <!-- TalkBack, on the value that was tapped: "Double-tap to …" -->
     <string name="growth_chart_open">open this measurement</string>
     <string name="growth_chart_open_profile">open the profile of your child</string>
+    <string name="growth_chart_no_values">There is no value at these ages.</string>
     <string name="growth_chart_no_curve">The WHO has no curve for this age.</string>
 
     <!-- The percentile of a value, after the word "Estimate:". A language without such endings uses

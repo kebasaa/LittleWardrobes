@@ -233,7 +233,13 @@ class AddItemsScreenTest {
             scenario.onActivity { activity ->
                 activity.setContent {
                     LittleWardrobesTheme {
-                        AddItemsScreen(baby.id, InventoryPlace(), onOwnItem = {}, onEditItem = {}, onBack = {})
+                        AddItemsScreen(
+                            childId = baby.id,
+                            place = InventoryPlace(),
+                            onOwnItem = { _, _ -> },
+                            onEditItem = { _, _ -> },
+                            onBack = {},
+                        )
                     }
                 }
             }
@@ -270,7 +276,13 @@ class AddItemsScreenTest {
             scenario.onActivity { activity ->
                 activity.setContent {
                     LittleWardrobesTheme {
-                        AddItemsScreen(baby.id, InventoryPlace(), onOwnItem = {}, onEditItem = {}, onBack = {})
+                        AddItemsScreen(
+                            childId = baby.id,
+                            place = InventoryPlace(),
+                            onOwnItem = { _, _ -> },
+                            onEditItem = { _, _ -> },
+                            onBack = {},
+                        )
                     }
                 }
             }

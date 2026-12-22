@@ -209,7 +209,7 @@ class BabyWardrobeTest {
             compose.waitFor(button(R.string.customise_remove)).performClick()
             compose.waitFor(hasText(text(R.string.customise_removed, TOWELS)))
             // Else the line below could be the one from before.
-            assertNotShown(hasText("0/2"))
+            assertNotShown(hasText("0 of 2"))
             assertEquals(1, lines(baby(id), InventoryKind.ESSENTIAL).size)
             compose.onNode(hasText(text(R.string.customise_undo))).performClick()
             compose.waitFor(hasText("0 of 2")).assertIsDisplayed()

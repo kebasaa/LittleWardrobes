@@ -46,7 +46,6 @@ import io.github.kebasaa.littlewardrobes.ui.growth.measurements.Quantity
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -99,7 +98,7 @@ class GrowthChartsTest {
     private fun assertNoChart() {
         compose.waitForIdle()
         val disclaimer = hasText(text(R.string.common_comparison_disclaimer))
-        assertEquals(0, compose.onAllNodes(disclaimer).fetchSemanticsNodes().size)
+        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodes(disclaimer).fetchSemanticsNodes().isEmpty() }
     }
 
     /** Also that it is not above the top of the list, which was shorter before. */
@@ -141,6 +140,21 @@ class GrowthChartsTest {
     }
 
     private fun asEntered(@StringRes id: Int) = hasContentDescription(text(id), substring = true)
+
+    /** Without curves there is nothing to draw then. */
+    @Test
+    fun aFootLengthOutsideTheChosenAgesIsNotDrawn() {
+        val anna = app.addChild("Anna").id
+        val details = MeasurementDetails(LocalDate.of(2026, 3, 10), footCm = 12.5)
+        runBlocking { app.container.measurements.create(anna, details, emptyList()) }
+        start {
+            compose.waitFor(app.chart(Quantity.FOOT, AgeRange.TWO_YEARS, values = 1)).assertIsDisplayed()
+            val twoYears = text(R.string.growth_chart_range_2)
+            compose.waitFor(described(R.string.growth_chart_range_description, twoYears)).performClick()
+            compose.waitFor(button(R.string.growth_chart_range_1)).performClick()
+            compose.waitFor(hasText(text(R.string.growth_chart_no_values))).assertIsDisplayed()
+        }
+    }
 
     @OptIn(ExperimentalTestApi::class)
     @Test
