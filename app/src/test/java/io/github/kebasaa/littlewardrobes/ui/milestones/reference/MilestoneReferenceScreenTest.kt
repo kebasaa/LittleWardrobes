@@ -171,9 +171,11 @@ class MilestoneReferenceScreenTest {
             compose.onNode(card and disclaimer and hasText("WHO Motor Development Study: 3.8 to 9.2 months"))
                 .assertExists()
 
-            compose.onNode(hasText(text(R.string.milestones_tab_language)) and isSelectable()).performClick()
+            compose.waitFor(hasText(text(R.string.milestones_tab_language)) and isSelectable())
+                .performScrollTo().performClick()
             assertNotShown(disclaimer)
-            compose.onNode(hasText(text(R.string.milestones_domain_gross_motor)) and isSelectable()).performClick()
+            compose.waitFor(hasText(text(R.string.milestones_domain_gross_motor)) and isSelectable())
+                .performScrollTo().performClick()
             compose.waitFor(card).performClick()
             compose.waitFor(hasText(text(R.string.milestones_form_edit)))
             compose.waitFor(hasText(text(R.string.milestones_typical_title)))

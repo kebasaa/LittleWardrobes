@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.R
@@ -117,7 +118,7 @@ class ViewingOnlyTest {
             compose.waitFor(hasContentDescription(text(R.string.more_options)))
             compose.waitFor(tab(R.string.nav_milestones)).performClick()
             waitUntilGone(add)
-            compose.waitFor(tab(R.string.milestones_tab_social)).performClick()
+            compose.waitFor(tab(R.string.milestones_tab_social)).performScrollTo().performClick()
             // Its page, with the note that the list does not show; not its form.
             compose.scrollToAndClick(hasText("Between 1 and 2 months") and hasClickAction())
             compose.waitFor(hasText("At grandma") and hasClickAction().not())
