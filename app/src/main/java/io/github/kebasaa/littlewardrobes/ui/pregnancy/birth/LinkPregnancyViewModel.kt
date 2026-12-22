@@ -51,7 +51,8 @@ internal fun PregnancyEntity.canBeOf(birthDate: LocalDate): Boolean {
 /** The babies of [pregnancies] that a child born on [birthDate] may be. */
 internal fun linkChoices(pregnancies: List<PregnancyProfile>, birthDate: LocalDate): List<LinkChoice> =
     pregnancies.filter { it.pregnancy.canBeOf(birthDate) }.flatMap { profile ->
-        val next = (profile.babyNumbers.maxOrNull() ?: 0) + 1
+        // Also after a twin that only another phone still has: the number of babies counts it.
+        val next = maxOf(profile.babyNumbers.maxOrNull() ?: 0, profile.pregnancy.babyCount) + 1
         when {
             profile.unborn.isNotEmpty() ->
                 profile.unborn.map { LinkChoice(profile, it.number, isAnotherChild = false) }

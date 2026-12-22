@@ -693,7 +693,7 @@ class PregnancyRepository(
         val numbers = babies.mapNotNull { it.babyIndex }.distinct()
         val born = babies.filter { it.birthDate != null }
         val bornNumbers = born.mapNotNull { it.babyIndex }.toSet()
-        val counted = countedBabies(babies, pregnancy.babyCount)
+        val counted = countedBabies(babies, pregnancy)
         val isCompleted = pregnancy.status == PregnancyStatus.BORN
         PregnancyProfile(
             // The date of birth may have been corrected in the child's own profile.
@@ -765,6 +765,17 @@ internal fun countedBabies(babies: List<ChildEntity>, babyCount: Int): List<Int>
         .take(maxOf(babyCount, bornCount, 1))
         .sorted()
         .toList()
+}
+
+/**
+ * The same for the [babies] of this [pregnancy] as this phone has them. After the birth these are the children that
+ * are born, whatever `babyCount` says: if a twin was deleted for good on this phone but kept on another one (CHD-10),
+ * the number that both share counts a child that is not here.
+ */
+internal fun countedBabies(babies: List<ChildEntity>, pregnancy: PregnancyEntity): List<Int> {
+    val born = babies.filter { it.birthDate != null }.mapNotNull { it.babyIndex }.distinct().sorted()
+    val isCompleted = pregnancy.status == PregnancyStatus.BORN && born.isNotEmpty()
+    return if (isCompleted) born else countedBabies(babies, pregnancy.babyCount)
 }
 
 /**

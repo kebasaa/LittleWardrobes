@@ -18,6 +18,7 @@ import io.github.kebasaa.littlewardrobes.data.media.MediaFiles
 import io.github.kebasaa.littlewardrobes.data.media.MediaStore
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedTable
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
+import io.github.kebasaa.littlewardrobes.domain.merge.ofFields
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
@@ -614,13 +615,13 @@ class PregnancyRepositoryTest {
             return
         }
         val theirFields = from.fieldsOf(theirs)
+        val myClocks = mine.sync.fieldClocks.ofFields()
+        val theirClocks = theirs.sync.fieldClocks.ofFields()
         val fields = to.fieldsOf(mine).mapValues { (field, value) ->
-            val isTheirsLater = theirs.sync.fieldClocks.getValue(field) > mine.sync.fieldClocks.getValue(field)
+            val isTheirsLater = theirClocks.getValue(field) > myClocks.getValue(field)
             if (isTheirsLater) theirFields.getValue(field) else value
         }
-        val clocks = mine.sync.fieldClocks.mapValues { (field, clock) ->
-            maxOf(clock, theirs.sync.fieldClocks.getValue(field))
-        }
+        val clocks = myClocks.mapValues { (field, clock) -> maxOf(clock, theirClocks.getValue(field)) }
         val sync = mine.sync.copy(updatedAt = clocks.values.max(), fieldClocks = clocks)
         val json = JsonObject(
             fields + ("id" to JsonPrimitive(id)) + ("sync" to Json.encodeToJsonElement(SyncMeta.serializer(), sync)),
@@ -848,6 +849,18 @@ class PregnancyRepositoryTest {
         )
         val setAside = first.copy(archivedAt = Instant.EPOCH)
         assertEquals(listOf(2), countedBabies(listOf(setAside, born), babyCount = 1))
+    }
+
+    /** A twin that was deleted for good here and kept on the other phone, which still counts it. */
+    @Test
+    fun afterTheBirthOnlyTheChildrenOnThisPhoneAreCounted() {
+        val pregnancy = PregnancyEntity("p", babyCount = 2)
+        val second = ChildEntity(FixedIds.expectedBaby("p", 2), pregnancyId = "p", babyIndex = 2)
+        val completed = pregnancy.copy(status = PregnancyStatus.BORN)
+        assertEquals(listOf(2), countedBabies(listOf(second.copy(birthDate = dueDate)), completed))
+        // Before the birth, or while no child has arrived yet, the number counts.
+        assertEquals(listOf(1, 2), countedBabies(listOf(second), pregnancy))
+        assertEquals(listOf(1, 2), countedBabies(emptyList(), completed))
     }
 
     @Test

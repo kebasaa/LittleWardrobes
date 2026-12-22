@@ -61,7 +61,7 @@ class ProfilePictureRepository(
     private suspend fun babiesOf(pregnancyId: String?): List<ChildEntity> {
         val pregnancy = pregnancyId?.let { database.pregnancyDao().findById(it) } ?: return emptyList()
         val rows = database.childDao().observeByPregnancy(pregnancy.id).first()
-        val babies = countedBabies(rows, pregnancy.babyCount).mapNotNull { number ->
+        val babies = countedBabies(rows, pregnancy).mapNotNull { number ->
             val ofNumber = rows.filter { it.babyIndex == number }
             // As in PregnancyProfile: a child linked afterwards stands for the baby.
             ofNumber.firstOrNull { it.birthDate != null } ?: ofNumber.firstOrNull()

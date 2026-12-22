@@ -80,7 +80,9 @@ class ChildRepository(
         database.childDao().observeUnbornBabies(),
         database.pregnancyDao().observeAll(),
     ) { children, archived, expected, pregnancies ->
-        childNumbers(children + archived + expected, pregnancies.associate { it.id to it.babyCount })
+        val all = children + archived + expected
+        val babies = all.groupBy { it.pregnancyId }
+        childNumbers(all, pregnancies.associate { it.id to countedBabies(babies[it.id].orEmpty(), it).size })
     }.distinctUntilChanged()
 
     /** A photo chosen in the form but not saved yet. */

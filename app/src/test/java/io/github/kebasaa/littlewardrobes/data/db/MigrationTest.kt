@@ -33,8 +33,12 @@ private fun SQLiteDatabase.dropColumn(table: String, column: String) {
 
     execSQL("ALTER TABLE `$table` RENAME TO `Newer`")
     execSQL(oldTable)
-    val columns = rawQuery("SELECT * FROM `$table`", null)
-        .use { it.columnNames.joinToString { name -> "`$name`" } }
+    // Not the column names of a "SELECT *": Android keeps the ones from the first time a query was used, so they
+    // would be wrong for the second column that is taken out of a table.
+    val columns = rawQuery("PRAGMA table_info(`$table`)", null).use { cursor ->
+        val name = cursor.getColumnIndexOrThrow("name")
+        buildList { while (cursor.moveToNext()) add(cursor.getString(name)) }
+    }.joinToString { "`$it`" }
     execSQL("INSERT INTO `$table` ($columns) SELECT $columns FROM `Newer`")
     execSQL("DROP TABLE `Newer`")
     indexes.forEach { execSQL(it) }
