@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,8 +35,10 @@ import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 @Composable
 internal fun BirthCard(profile: PregnancyProfile, onOpen: (route: Any) -> Unit, modifier: Modifier = Modifier) {
     if (profile.pregnancy.status != PregnancyStatus.ONGOING || !LocalCanChange.current) return
-    OutlinedCard(
-        modifier
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {

@@ -3,7 +3,6 @@ package io.github.kebasaa.littlewardrobes.ui.pregnancy.tabs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +40,7 @@ import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.domain.pregnancy.FetalGrowthReference
 import io.github.kebasaa.littlewardrobes.ui.common.Removal
+import io.github.kebasaa.littlewardrobes.ui.common.TextTabs
 import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
 import io.github.kebasaa.littlewardrobes.ui.common.estimateText
 import io.github.kebasaa.littlewardrobes.ui.growth.EmptyHistory
@@ -153,11 +152,14 @@ private fun BabySizes(
             // In one item, so that the charts are there whenever another one can be chosen.
             item(key = "charts") {
                 Column {
-                    ValueChoice(
-                        values = values,
-                        shown = value,
-                        onChoose = { scope.launch { pager.animateScrollToPage(values.indexOf(it)) } },
-                    )
+                    if (values.size > 1) {
+                        TextTabs(
+                            options = values,
+                            selected = value,
+                            onSelect = { scope.launch { pager.animateScrollToPage(values.indexOf(it)) } },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { stringResource(it.label) }
+                    }
                     HorizontalPager(
                         state = pager,
                         // Asked for a chart that has just gone, too: the pager learns of it only afterwards.
@@ -179,25 +181,6 @@ private fun BabySizes(
     }
 }
 
-/** Which value is shown; nothing if there is only one. */
-@Composable
-private fun ValueChoice(values: List<PregnancyValue>, shown: PregnancyValue, onChoose: (PregnancyValue) -> Unit) {
-    if (values.size < 2) return
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-    ) {
-        values.forEach { value ->
-            FilterChip(
-                selected = value == shown,
-                onClick = { onChoose(value) },
-                label = { Text(stringResource(value.label)) },
-            )
-        }
-    }
-}
 
 @Composable
 private fun ChartOf(

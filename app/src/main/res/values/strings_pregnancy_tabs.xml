@@ -13,7 +13,7 @@
     <!-- At the end of a line: "P2.5" is the 2.5th percentile -->
     <string name="pregnancy_growth_line">P%1$s</string>
     <!-- Below the chart, one after the other: what the lines are, two additions for some charts, and a last sentence -->
-    <string name="pregnancy_growth_lines">Lines: WHO fetal growth charts for weeks 14 to 40, 2.5th, 10th, 50th, 90th and 97.5th percentile.</string>
+    <string name="pregnancy_growth_lines">Shaded: WHO fetal growth charts for weeks 14 to 40, 2.5th to 97.5th percentile, darker between the 10th and the 90th. Dashed: the 50th.</string>
     <string name="pregnancy_growth_lines_biparietal">They were measured from the outer to the inner edge of the skull; your clinic may measure differently.</string>
     <string name="pregnancy_growth_lines_one_baby">They are from pregnancies with one baby.</string>
     <string name="pregnancy_growth_lines_information">For information only. Your midwife or doctor can tell you what the values mean.</string>

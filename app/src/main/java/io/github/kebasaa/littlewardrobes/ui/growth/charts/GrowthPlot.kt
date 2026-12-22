@@ -290,7 +290,7 @@ internal val MEDIAN_STROKE = LineCartesianLayer.LineStroke.Dashed(
 )
 
 /** The median stands out. In dp. */
-internal fun curveThickness(percentile: Double): Float = if (percentile == MEDIAN) 2f else 1f
+private fun curveThickness(percentile: Double): Float = if (percentile == MEDIAN) 2f else 1f
 
 /** The values that are written beside the chart. */
 internal fun ValueAxis.values(): List<Double> = (0..((max - min) / step).roundToInt()).map { min + it * step }

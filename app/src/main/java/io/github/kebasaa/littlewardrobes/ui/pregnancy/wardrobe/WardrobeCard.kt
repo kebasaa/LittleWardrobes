@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,24 +56,29 @@ internal fun WardrobeCard(
     if (wardrobes.isEmpty()) return
     val resources = LocalResources.current
     val today = rememberToday()
-    OutlinedCard(
-        modifier
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        wardrobes.forEachIndexed { position, wardrobe ->
-            if (position > 0) HorizontalDivider()
-            WardrobeRow(
-                wardrobe = wardrobe,
+        Column {
+            wardrobes.forEachIndexed { position, wardrobe ->
+                if (position > 0) HorizontalDivider()
                 // The header of the page says it already if there is only one, but not after the birth of another one.
-                name = if (wardrobes.size > 1 || wardrobe.isLeftOut) {
+                val name = if (wardrobes.size > 1 || wardrobe.isLeftOut) {
                     childLabel(resources, wardrobe.baby, wardrobe.babyNumber, today)
                 } else {
                     null
-                },
-                onOpen = { onOpen(BabyWardrobeRoute(wardrobe.baby.id)) },
-                onStillNeeded = { onOpen(StillNeededRoute(wardrobe.baby.id)) },
-            )
+                }
+                WardrobeRow(
+                    wardrobe = wardrobe,
+                    name = name,
+                    onOpen = { onOpen(BabyWardrobeRoute(wardrobe.baby.id)) },
+                    onStillNeeded = { onOpen(StillNeededRoute(wardrobe.baby.id)) },
+                )
+            }
         }
     }
 }

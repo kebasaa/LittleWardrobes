@@ -19,7 +19,7 @@ Anti-features (<https://f-droid.org/docs/Anti-Features/>) are labels F-Droid sho
 
 - no ads, no tracking;
 - no non-free network service: sync is only between the household's own phones on the local network;
-- no non-free assets: the WHO tables are GPL-3.0 and CC BY 4.0, and the icons are Material Symbols under Apache 2.0.
+- no non-free assets: the WHO tables are GPL-3.0 and CC BY 4.0, the icons are Material Symbols under Apache 2.0, and the font Fredoka is under the SIL Open Font License 1.1 (`licenses/Fredoka-OFL.txt`).
 
 ## How F-Droid builds it
 

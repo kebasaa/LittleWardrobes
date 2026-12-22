@@ -93,7 +93,7 @@ data class InventoryLineDetails(
     val categorySortOrder: Int,
 )
 
-/** The lines of one size and season together, for the size selector and the season tabs. */
+/** The lines of one size and season together, for the size tags and the start screen. */
 data class InventorySection(
     val sizeKey: String,
     val season: Season,

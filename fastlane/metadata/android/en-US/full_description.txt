@@ -2,12 +2,12 @@ Little Wardrobes keeps track of the clothes and everyday essentials you have for
 
 <b>What it does</b>
 <ul>
-<li><b>A wardrobe for each child.</b> Clothes by size and season, with a count of what you have and what you want: "4/6" means two to go. Pick from an illustrated catalogue of children's clothing, or add, rename and annotate your own items and categories. Sizes in EU/Swiss lengths or by age, and shoes in EU, UK and US sizes.</li>
+<li><b>A wardrobe for each child.</b> Clothes by size, all seasons on one page, with a count of what you have and what you want: "4 of 6" means two to go. Pick from an illustrated catalogue of children's clothing, or add, rename and annotate your own items and categories. Sizes in EU/Swiss lengths or by age, and shoes in EU, UK and US sizes.</li>
 <li><b>Everyday essentials.</b> The same simple lists for bath time, sleep, play, feeding, outings and care.</li>
 <li><b>Sizes that keep up.</b> Record height and weight, and the app estimates when your child will move up a size and what you are still missing for it, with an optional reminder.</li>
 <li><b>Hand-me-downs.</b> Copy or move a whole size, a season, a category or single items from one child to another, with a suggestion when a younger sibling is ready for them.</li>
 <li><b>The pregnancy.</b> Ultrasound images and the information from the check-ups, week by week, and a wardrobe ready before the birth. Afterwards the pregnancy becomes the first chapter of your child's timeline.</li>
-<li><b>Growth charts.</b> Height and weight against the WHO child growth standards and growth reference, with percentile curves, corrected age for a child born early, and a report as PDF. Before the birth, the ultrasound values are drawn over the WHO fetal growth charts, without any assessment.</li>
+<li><b>Growth charts.</b> Height and weight against the WHO child growth standards and growth reference, with percentiles as shaded bands, corrected age for a child born early, and a report as PDF. Before the birth, the ultrasound values are drawn over the WHO fetal growth charts, without any assessment.</li>
 <li><b>Milestones.</b> First smile, first steps, first words and many more. For six motor milestones the app shows the WHO's window of normal variation; for others, at most the age by which most children do it. Never a deadline.</li>
 <li><b>One childhood timeline.</b> Pregnancy, measurements, milestones, size changes, events, photos and videos in one story, and a photo of each child at regular intervals to watch them grow.</li>
 <li><b>Shared between parents, at home.</b> Pair your phones once with a QR code. They then sync directly over your home Wi-Fi when you tap "Sync now", or once a day if you choose, encrypted, photos and videos included. Changes made at the same time are merged, and nothing is lost silently. A phone can also get "viewing only", e.g. for the grandparents.</li>
