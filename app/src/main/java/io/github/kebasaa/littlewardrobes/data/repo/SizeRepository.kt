@@ -67,9 +67,15 @@ data class SizeStatus(
 /** What setting or removing a size "set by you" changed, for [SizeRepository.undo]. */
 class OverrideChange(val addedId: String?, val removedIds: List<String>)
 
+/** Whether nobody has changed what the parents see of the line since it was [other]. */
+private fun InventoryLineEntity.hasContentOf(other: InventoryLineEntity): Boolean =
+    haveCount == other.haveCount && wantCount == other.wantCount && note == other.note &&
+        neutralMark == other.neutralMark
+
 /** What a yes to the question about an outgrown size changed, for [SizeRepository.undo]. */
 class OutgrownChange(
-    val addedIds: List<String>,
+    /** The new lines, as they were added. */
+    val added: List<InventoryLineEntity>,
     val removedIds: List<String>,
     val edits: List<Edit>,
 ) {
@@ -117,9 +123,9 @@ class SizeRepository(
         database.pregnancyDao().observeOfChild(childId),
     ) { child, measurements, records, overrides, pregnancy ->
         child?.let {
-            val corrected = it.ageBasis(pregnancy?.dueDate)
-                ?.takeIf { basis -> basis.isCorrectedOn(today) && !basis.isBeforeDueDate(today) }
-            historyOf(it, corrected, measurements, records, overrides) to (corrected != null)
+            val basis = it.ageBasis(pregnancy?.dueDate)
+            val history = historyOf(it, basis, today, measurements, records, overrides)
+            history to (basis?.isCorrectedOn(today) == true)
         }
     }
         .distinctUntilChanged()
@@ -131,28 +137,37 @@ class SizeRepository(
         .flowOn(Dispatchers.Default)
 
     /**
-     * @param corrected the child's [AgeBasis] if the corrected age counts today (GRO-07). The prediction then counts
-     *   every age from the due date, so a child born early is compared with children of its corrected age; the
-     *   length at birth is left out, as it was not measured at a corrected age of 0.
+     * @param basis for a child born early, the prediction counts every age from the due date while the corrected age
+     *   is used (GRO-07), from the birth on: it is compared with children of its corrected age, and what was measured
+     *   or recorded before the due date counts too ([SizePredictor], "Born early"). Once the actual age counts again,
+     *   the lengths from before the due date are left out: the child was short for its actual age then, which would
+     *   make its growth since look faster than it is.
      */
     private fun historyOf(
         child: ChildEntity,
-        corrected: AgeBasis?,
+        basis: AgeBasis?,
+        today: LocalDate,
         measurements: List<MeasurementEntity>,
         records: List<ClothingSizeRecordEntity>,
         overrides: List<SizeOverrideEntity>,
-    ) = SizeHistory(
-        birthDate = corrected?.correctedFrom ?: child.birthDate,
-        gender = child.gender,
-        referenceSex = child.referenceSex,
-        birthLengthCm = if (corrected != null) null else child.birthLengthCm,
-        heights = measurements.map { DatedHeight(it.date, it.heightCm) },
-        recordedSizes = records.map { DatedSize(it.date, it.sizeKey) },
-        overrides = overrides.filter { it.countsBeside(records) }.map { DatedSize(it.validFrom, it.sizeKey) },
-    )
+    ): SizeHistory {
+        val isCorrectedNow = basis?.isCorrectedOn(today) == true
+        val wasCorrected = basis?.isCorrected == true && !isCorrectedNow
+        return SizeHistory(
+            birthDate = basis?.startOn(today),
+            gender = child.gender,
+            referenceSex = child.referenceSex,
+            birthLengthCm = child.birthLengthCm.takeUnless { wasCorrected },
+            heights = measurements.filterNot { wasCorrected && basis?.isBeforeDueDate(it.date) == true }
+                .map { DatedHeight(it.date, it.heightCm) },
+            recordedSizes = records.map { DatedSize(it.date, it.sizeKey) },
+            overrides = overrides.filter { it.countsBeside(records) }.map { DatedSize(it.validFrom, it.sizeKey) },
+            bornOn = child.birthDate.takeIf { isCorrectedNow },
+        )
+    }
 
     private suspend fun statusOf(history: SizeHistory, today: LocalDate, warningWeeks: Int): SizeStatus? {
-        val birthDate = history.birthDate
+        val birthDate = history.bornOn ?: history.birthDate
         if (birthDate == null || birthDate.isAfter(today)) return null
         val slots = sizeSlots.await()
         val prediction = SizePredictor(slots, growthReference.await()).predict(history, today, warningWeeks)
@@ -233,7 +248,7 @@ class SizeRepository(
     suspend fun moveStillNeeded(childId: String, from: String, to: String): OutgrownChange {
         require(from != to) { "Nothing to move from $from to $to" }
         val lineIds = clothingIn(childId, from)
-        val added = mutableListOf<String>()
+        val added = mutableListOf<InventoryLineEntity>()
         val removed = mutableListOf<String>()
         val edits = mutableListOf<OutgrownChange.Edit>()
 
@@ -264,7 +279,7 @@ class SizeRepository(
                             wantCount = wanted,
                             note = line.note,
                         ).withMark(wish),
-                    ).id
+                    )
                 } else {
                     edit(existing) {
                         it.copy(
@@ -287,13 +302,23 @@ class SizeRepository(
     suspend fun removeSize(childId: String, sizeKey: String): OutgrownChange {
         val lineIds = clothingIn(childId, sizeKey)
         val removed = writer.transaction { lineIds.filter { writer.remove(tables.inventoryLines, it) } }
-        return OutgrownChange(addedIds = emptyList(), removedIds = removed, edits = emptyList())
+        return OutgrownChange(added = emptyList(), removedIds = removed, edits = emptyList())
     }
 
     /** Brings back what [change] changed, but no number, note or mark that was changed again since. */
     suspend fun undo(change: OutgrownChange) {
         writer.transaction {
-            change.addedIds.forEach { writer.remove(tables.inventoryLines, it) }
+            for (added in change.added) {
+                val now = lineDao.findById(added.id) ?: continue
+                if (now.hasContentOf(added)) {
+                    writer.remove(tables.inventoryLines, added.id)
+                } else {
+                    // It has been used since, so it stays, but it wants no more than there is.
+                    writer.update(tables.inventoryLines, added.id) {
+                        if (it.wantCount == added.wantCount) it.copy(wantCount = it.haveCount) else it
+                    }
+                }
+            }
             change.removedIds.forEach { writer.restore(tables.inventoryLines, it) }
             change.edits.forEach { edit ->
                 writer.update(tables.inventoryLines, edit.before.id) { now ->

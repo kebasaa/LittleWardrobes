@@ -3,10 +3,10 @@ package io.github.kebasaa.littlewardrobes.domain.prediction
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthIndicator.HEIGHT_FOR_AGE
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex
-import io.github.kebasaa.littlewardrobes.domain.growth.growthAgeInDays
 import io.github.kebasaa.littlewardrobes.domain.growth.growthSexes
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 /**
  * Estimates which clothing size fits a child now and from when the next ones are needed
@@ -44,6 +44,12 @@ import java.time.LocalDate
  * **Override.** The size the parents set is the current one from its date on, until they remove it. The
  * sizes after it keep their estimated days, unless the estimate was already past that size: then they
  * are counted from the override, as from a recorded size.
+ *
+ * **Born early.** While the corrected age counts, the age is counted from the due date and is negative before it.
+ * The WHO has no curves for those days. What was measured or recorded then counts all the same, with a growth of
+ * [CM_PER_WEEK_BEFORE_DUE_DATE] until the due date and along the curves from there. Without any of it, the smallest
+ * size counts until the due date, then the size of a newborn. So no size is taken back on the due date. **The growth
+ * per week is a rough usual value for babies born early, chosen by this app.**
  */
 class SizePredictor(private val slots: SizeSlots, private val growth: GrowthReference) {
     private val lastAge = growth.lastAgeDays(HEIGHT_FOR_AGE)
@@ -60,7 +66,8 @@ class SizePredictor(private val slots: SizeSlots, private val growth: GrowthRefe
         warningWeeks: Int = DEFAULT_WARNING_WEEKS,
     ): SizePrediction? {
         val birthDate = history.birthDate ?: return null
-        val ageToday = growthAgeInDays(birthDate, today) ?: return null
+        val ageAtBirth = ageAtBirth(history, birthDate)
+        val ageToday = ageInDays(history, birthDate, today) ?: return null
         val sexes = growthSexes(history.gender, history.referenceSex)
         val estimate = estimateWithoutOverride(history, birthDate, ageToday, sexes)
 
@@ -76,7 +83,7 @@ class SizePredictor(private val slots: SizeSlots, private val growth: GrowthRefe
             basis = SizeBasis.SetByParents(set.date)
             current = slots.indexOf(set.sizeKey)
             // One set before the birth counts from the birth.
-            val ageSet = growthAgeInDays(birthDate, set.date) ?: 0
+            val ageSet = ageInDays(history, birthDate, set.date) ?: ageAtBirth
             outgrown = outgrownAfter(current, ageSet, estimate, sexes)
         }
         if (current > slots.all.lastIndex) return null
@@ -114,12 +121,12 @@ class SizePredictor(private val slots: SizeSlots, private val growth: GrowthRefe
         }
         val recorded = newestKnown(
             history.recordedSizes.filter { size ->
-                growthAgeInDays(birthDate, size.date)?.let { it <= ageToday } ?: false
+                ageInDays(history, birthDate, size.date)?.let { it <= ageToday } ?: false
             },
         )
         if (recorded == null) return byHeight ?: byAge(birthDate)
 
-        val recordedAge = growthAgeInDays(birthDate, recorded.date) ?: 0
+        val recordedAge = daysBetween(birthDate, recorded.date)
         val size = slots.indexOf(recorded.sizeKey)
         if (byHeight != null) {
             val isOlder = recordedAge < heights.first().ageDays
@@ -149,10 +156,10 @@ class SizePredictor(private val slots: SizeSlots, private val growth: GrowthRefe
     /** Newest first, one for each day, without impossible ones. */
     private fun usableHeights(history: SizeHistory, birthDate: LocalDate, ageToday: Int): List<Height> {
         val measured = history.heights.mapNotNull { (date, cm) ->
-            val age = growthAgeInDays(birthDate, date)
+            val age = ageInDays(history, birthDate, date)
             if (age == null || cm == null) null else Height(age, cm, isBirthLength = false)
         }
-        val atBirth = history.birthLengthCm?.let { Height(0, it, isBirthLength = true) }
+        val atBirth = history.birthLengthCm?.let { Height(ageAtBirth(history, birthDate), it, isBirthLength = true) }
         return (measured + listOfNotNull(atBirth))
             .filter { it.ageDays <= ageToday && it.cm in POSSIBLE_CM }
             .sortedByDescending { it.ageDays }
@@ -164,24 +171,41 @@ class SizePredictor(private val slots: SizeSlots, private val growth: GrowthRefe
         sizes.filter { it.sizeKey in slots }.maxByOrNull { it.date }
 
     private fun byAge(birthDate: LocalDate): Estimate {
-        val ages = slots.all.map { growthAgeInDays(birthDate, birthDate.plusMonths(it.ageToMonths.toLong())) }
+        val ages = slots.all.map { daysBetween(birthDate, birthDate.plusMonths(it.ageToMonths.toLong())) }
         return Estimate(SizeBasis.Age, OutgrownAges(ages), course = null)
     }
+
+    private fun daysBetween(from: LocalDate, to: LocalDate): Int = ChronoUnit.DAYS.between(from, to).toInt()
+
+    /** 0, or how many days before the due date a child was born whose age counts from it, as a negative number. */
+    private fun ageAtBirth(history: SizeHistory, birthDate: LocalDate): Int =
+        history.bornOn?.let { daysBetween(birthDate, it).coerceAtMost(0) } ?: 0
+
+    /** The age on [date], see "Born early" above; null before the birth. */
+    private fun ageInDays(history: SizeHistory, birthDate: LocalDate, date: LocalDate): Int? =
+        daysBetween(birthDate, date).takeIf { it >= ageAtBirth(history, birthDate) }
 
     /** @param heights newest first, not empty. */
     private fun courseOf(heights: List<Height>, sexes: List<GrowthSex>): HeightCourse {
         val newest = heights.first()
+        fun beforeDueDate(age: Int): Double = newest.cm + (age - newest.ageDays) * CM_PER_WEEK_BEFORE_DUE_DATE / 7
+        // From where the curves are followed: the newest height, or the due date if it is from before that.
+        val startAge = newest.ageDays.coerceAtLeast(0)
+        val startCm = if (newest.ageDays < 0) beforeDueDate(0) else newest.cm
         val lines = sexes.mapNotNull { sex ->
-            growth.zScore(HEIGHT_FOR_AGE, sex, newest.ageDays, newest.cm)
+            growth.zScore(HEIGHT_FOR_AGE, sex, startAge, startCm)
                 ?.let { GrowthLine(sex, it, trendPerDay(heights, sex)) }
         }
         return HeightCourse(newest.ageDays, newest.cm) { age ->
-            val days = age - newest.ageDays
             val projected = lines.mapNotNull { line ->
-                val shift = (TREND_SHARE * line.trendPerDay * days).coerceIn(-MAX_SHIFT, MAX_SHIFT)
+                val shift = (TREND_SHARE * line.trendPerDay * (age - startAge)).coerceIn(-MAX_SHIFT, MAX_SHIFT)
                 growth.valueAtZScore(HEIGHT_FOR_AGE, line.sex, age, line.zScore + shift)
             }
-            if (projected.size < sexes.size) null else projected.average()
+            when {
+                age < 0 -> beforeDueDate(age)
+                projected.size < sexes.size -> null
+                else -> projected.average()
+            }
         }
     }
 
@@ -286,6 +310,9 @@ class SizePredictor(private val slots: SizeSlots, private val growth: GrowthRefe
         private const val MIN_GAP = 30
         private const val TREND_SHARE = 0.5
         private const val MAX_SHIFT = 0.5
+
+        /** See "Born early" above. */
+        private const val CM_PER_WEEK_BEFORE_DUE_DATE = 1.0
 
         /** Anything else is a typing error, e.g. metres instead of centimetres. */
         private val POSSIBLE_CM = 20.0..250.0

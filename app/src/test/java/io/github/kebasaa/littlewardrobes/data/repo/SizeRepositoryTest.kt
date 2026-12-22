@@ -113,9 +113,65 @@ class SizeRepositoryTest {
         assertEquals("eu80", current())
         assertFalse(checkNotNull(status()).byCorrectedAge)
 
-        // Before the due date the actual age counts.
+        // From the birth on.
         phone.writer.update(phone.tables.children, ANNA) { it.copy(correctedAge = null) }
-        assertFalse(checkNotNull(status(due.minusDays(1))).byCorrectedAge)
+        assertTrue(checkNotNull(status(birth)).byCorrectedAge)
+    }
+
+    /** Without anything recorded: by the actual age it would be 62 at nine weeks, and 56 again on the due date. */
+    @Test
+    fun theSizeOfAChildBornEarlyDoesNotFallOnTheDueDate() = runBlocking {
+        val due = birth.plusWeeks(10)
+        phone.writer.add(
+            phone.tables.children,
+            ChildEntity(ANNA, birthDate = birth, gender = Gender.GIRL, dueDate = due),
+        )
+        assertEquals("eu50", current(birth))
+        assertEquals("eu50", current(due.minusDays(1)))
+        assertEquals("eu50", sizes.startingSize(ANNA, due.minusDays(1)).key)
+        assertEquals("eu56", current(due))
+        assertEquals("eu62", current(due.plusMonths(1)))
+        assertNull(status(birth.minusDays(1)))
+    }
+
+    /** The size that the parents recorded before the due date is not forgotten on it. */
+    @Test
+    fun aSizeFromBeforeTheDueDateCountsFromTheDueDateOn() = runBlocking {
+        val due = birth.plusWeeks(10)
+        phone.writer.add(
+            phone.tables.children,
+            ChildEntity(ANNA, birthDate = birth, gender = Gender.GIRL, dueDate = due),
+        )
+        records.create(ANNA, ClothingSizeDetails(due.minusDays(20), "eu56"))
+        records.create(ANNA, ClothingSizeDetails(due.minusDays(7), "eu62"))
+        for (day in listOf(due.minusDays(7), due.minusDays(1), due, due.plusDays(7))) {
+            assertEquals("eu62", current(day))
+            assertEquals(SizeBasis.RecordedSize(due.minusDays(7), "eu62"), status(day)?.prediction?.basis)
+        }
+    }
+
+    /** It goes on from the length at birth, or from the newest height, also from before the due date. */
+    @Test
+    fun theLengthsFromBeforeTheDueDateCountUntilTheActualAgeDoes() = runBlocking {
+        val due = birth.plusWeeks(10)
+        phone.writer.add(
+            phone.tables.children,
+            ChildEntity(ANNA, birthDate = birth, gender = Gender.GIRL, dueDate = due, birthLengthCm = 42.0),
+        )
+        val atBirth = SizeBasis.Heights(birth, isBirthLength = true)
+        assertEquals(atBirth, status(birth)?.prediction?.basis)
+        assertEquals("eu50", current(birth))
+        // About 52 cm by then.
+        assertEquals("eu56", current(due))
+        assertEquals(atBirth, status(due)?.prediction?.basis)
+
+        val measured = due.minusWeeks(2)
+        addHeight(measured, 46.0)
+        assertEquals("eu50", current(measured))
+        assertEquals(SizeBasis.Heights(measured, isBirthLength = false), status(due)?.prediction?.basis)
+        assertEquals("eu50", current(due))
+        // From the second birthday, counted from the due date, only what was measured after it.
+        assertEquals(SizeBasis.Age, status(due.plusMonths(30))?.prediction?.basis)
     }
 
     @Test
@@ -328,6 +384,24 @@ class SizeRepositoryTest {
 
         sizes.undo(change)
         assertEquals(mapOf(listOf("shirt", "eu68", "WINTER") to listOf(3, 9, null)), lines())
+    }
+
+    @Test
+    fun undoKeepsANewLineThatHasPiecesByNow() = runBlocking {
+        addAnna()
+        val shirt = addItem("shirt")
+        inventory.addLine(shirt, "eu68", Season.WINTER, have = 2, want = 5)
+        val change = sizes.moveStillNeeded(ANNA, from = "eu68", to = "eu74")
+        inventory.changeHave(change.added.single().id, 1)
+
+        sizes.undo(change)
+        assertEquals(
+            mapOf(
+                listOf("shirt", "eu68", "WINTER") to listOf(2, 5, null),
+                listOf("shirt", "eu74", "WINTER") to listOf(1, 1, null),
+            ),
+            lines(),
+        )
     }
 
     @Test

@@ -15,7 +15,10 @@ data class DatedSize(val date: LocalDate, val sizeKey: String)
  * two entries on one day, the first one counts. Entries after today are left out.
  */
 data class SizeHistory(
-    /** Null for an expected baby, which gets no prediction (work_plan.md B11). */
+    /**
+     * The day from which the age counts. Null for an expected baby, which gets no prediction (work_plan.md B11).
+     * While a child born early has a corrected age (GRO-07), this is the due date, and [bornOn] the birth.
+     */
     val birthDate: LocalDate?,
     val gender: Gender,
     /** Only used if [gender] is NEUTRAL. */
@@ -27,6 +30,8 @@ data class SizeHistory(
     val recordedSizes: List<DatedSize> = emptyList(),
     /** The sizes the parents set in place of the predicted one (PRED-06). */
     val overrides: List<DatedSize> = emptyList(),
+    /** Only for a child born early whose age counts from the due date: what is dated between the two counts too. */
+    val bornOn: LocalDate? = null,
 )
 
 /** What a [SizePrediction] comes from, so that the app can say so (GEN-02). */

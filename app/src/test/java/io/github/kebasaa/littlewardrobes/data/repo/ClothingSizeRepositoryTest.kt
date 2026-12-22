@@ -4,7 +4,9 @@ import app.cash.turbine.test
 import io.github.kebasaa.littlewardrobes.data.db.AppDatabaseRule
 import io.github.kebasaa.littlewardrobes.data.db.ClothingSizeSource
 import java.time.LocalDate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -22,14 +24,12 @@ class ClothingSizeRepositoryTest {
     val phone = AppDatabaseRule()
 
     private lateinit var sizes: ClothingSizeRepository
-    private lateinit var inventory: InventoryRepository
 
     private val day = LocalDate.of(2026, 11, 3)
 
     @Before
     fun createRepositories() {
         sizes = ClothingSizeRepository(phone.db, phone.tables, phone.writer)
-        inventory = InventoryRepository(phone.db, phone.tables, phone.writer)
     }
 
     private suspend fun keys(): List<String> = sizes.history("anna").first().map { it.sizeKey }
@@ -44,10 +44,10 @@ class ClothingSizeRepositoryTest {
         assertTrue(sizes.history("ben").first().isEmpty())
     }
 
-    /** The wardrobe opens on the size this gives. */
+    /** The size in use goes by it (`SizeRepository`). */
     @Test
-    fun theWardrobeLearnsOfTheLatestSize() = runTest {
-        inventory.recordedSize("anna").test {
+    fun theLatestSizeIsTheFirst() = runTest {
+        sizes.history("anna").map { it.firstOrNull()?.sizeKey }.distinctUntilChanged().test {
             assertNull(awaitItem())
             sizes.create("anna", ClothingSizeDetails(day, "eu68"))
             assertEquals("eu68", awaitItem())

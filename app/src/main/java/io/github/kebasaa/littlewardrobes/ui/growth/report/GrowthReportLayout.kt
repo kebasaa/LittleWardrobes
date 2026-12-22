@@ -102,6 +102,7 @@ private const val TICK = 3f
 
 /** The share of the table's width where each column starts. */
 private val COLUMNS = listOf(0f, 0.2f, 0.6f, 0.76f)
+private const val COLUMN_GAP = 8f
 
 /** Lays out the report: for each section a page with the chart and its values, and more pages if they need them. */
 internal fun layOutReport(content: ReportContent, measure: TextMeasure): List<ReportPage> {
@@ -186,7 +187,7 @@ private fun sectionPages(
     var marks = top + chart + legend
     var y = tableTop
     do {
-        val (table, rest) = tableMarks(section.table.headers, rows, y, footerTop - 8f)
+        val (table, rest) = tableMarks(section.table.headers, rows, y, footerTop - 8f, measure)
         pages += marks + table
         // Not one row fitted: nothing more would fit on a page of its own either.
         if (rest.size == rows.size && rest.isNotEmpty() && pages.size > 1) break
@@ -200,24 +201,42 @@ private fun sectionPages(
     return pages
 }
 
-/** As many [rows] as fit between [top] and [bottom], with the headers; returns them and the rows left over. */
+/**
+ * As many [rows] as fit between [top] and [bottom], with the headers; returns them and the rows left over. A text
+ * that is wider than its column goes on in the next line, e.g. the percentiles for boys and for girls.
+ */
 private fun tableMarks(
     headers: List<String>,
     rows: List<List<String>>,
     top: Float,
     bottom: Float,
+    measure: TextMeasure,
 ): Pair<List<Mark>, List<List<String>>> {
-    val row = lineHeight(TABLE_SIZE) + 2f
-    val fitting = ((bottom - top - row) / row).toInt().coerceIn(0, rows.size)
-    fun cells(texts: List<String>, y: Float, bold: Boolean) = texts.mapIndexed { index, text ->
-        TextMark(text, MARGIN + COLUMNS[index] * CONTENT_WIDTH, y, TABLE_SIZE, bold = bold)
+    val line = lineHeight(TABLE_SIZE)
+    fun wrapped(texts: List<String>, bold: Boolean): List<List<String>> = texts.mapIndexed { index, text ->
+        val end = COLUMNS.getOrNull(index + 1)?.let { it * CONTENT_WIDTH - COLUMN_GAP } ?: CONTENT_WIDTH
+        wrap(text, end - COLUMNS[index] * CONTENT_WIDTH, TABLE_SIZE, measure, bold)
     }
+    fun heightOf(cells: List<List<String>>): Float = cells.maxOf { it.size } * line + 2f
+    fun marksOf(cells: List<List<String>>, y: Float, bold: Boolean): List<Mark> = cells.flatMapIndexed { index, lines ->
+        lines.mapIndexed { number, text ->
+            val x = MARGIN + COLUMNS[index] * CONTENT_WIDTH
+            TextMark(text, x, y + number * line + TABLE_SIZE, TABLE_SIZE, bold = bold)
+        }
+    }
+
     val marks = mutableListOf<Mark>()
-    marks += cells(headers, top + TABLE_SIZE, bold = true)
-    val rule = top + row - 1f
-    marks += LineMark(listOf(Point(MARGIN, rule), Point(MARGIN + CONTENT_WIDTH, rule)), 0.5f, Ink.GRID)
-    rows.take(fitting).forEachIndexed { index, texts ->
-        marks += cells(texts, top + (index + 1) * row + TABLE_SIZE, bold = false)
+    val header = wrapped(headers, bold = true)
+    marks += marksOf(header, top, bold = true)
+    var y = top + heightOf(header)
+    marks += LineMark(listOf(Point(MARGIN, y - 1f), Point(MARGIN + CONTENT_WIDTH, y - 1f)), 0.5f, Ink.GRID)
+    var fitting = 0
+    for (row in rows) {
+        val cells = wrapped(row, bold = false)
+        if (y + heightOf(cells) > bottom) break
+        marks += marksOf(cells, y, bold = false)
+        y += heightOf(cells)
+        fitting++
     }
     return marks to rows.drop(fitting)
 }

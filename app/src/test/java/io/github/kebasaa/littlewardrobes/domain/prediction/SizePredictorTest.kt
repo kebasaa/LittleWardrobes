@@ -489,6 +489,40 @@ class SizePredictorTest {
         assertEquals("eu176", set.currentSize)
     }
 
+    /** The age of a child born ten weeks early counts from the due date, here called the birth (GRO-07). */
+    @Test
+    fun beforeTheDueDateASizeNeverGetsSmaller() {
+        val bornOn = birth.minusWeeks(10)
+        val early = girl.copy(bornOn = bornOn)
+        val children = listOf(
+            early,
+            early.copy(birthLengthCm = 38.0),
+            early.copy(birthLengthCm = 38.0, heights = listOf(DatedHeight(birth.minusWeeks(3), 47.5))),
+            early.copy(recordedSizes = listOf(DatedSize(birth.minusWeeks(4), "eu56"))),
+            early.copy(birthLengthCm = 38.0, recordedSizes = listOf(DatedSize(birth.minusWeeks(4), "eu50"))),
+        )
+        val sizes = SizeSlots.load(assets)
+        for (child in children) {
+            val shown = generateSequence(bornOn) { it.plusDays(1) }.takeWhile { it.isBefore(birth.plusWeeks(8)) }
+                // Only what is known on that day.
+                .map { today -> sizes.indexOf(predict(child, today).currentSize) }
+                .toList()
+            for ((before, after) in shown.zipWithNext()) assertTrue("$child: $shown", after >= before)
+        }
+        assertNull(predictor.predict(early, bornOn.minusDays(1)))
+    }
+
+    /** One centimetre a week until the due date, from the day of the measurement. */
+    @Test
+    fun aLengthFromBeforeTheDueDateGoesOn() {
+        val child = girl.copy(bornOn = birth.minusWeeks(10), birthLengthCm = 44.5)
+        val prediction = predict(child, birth.minusWeeks(10))
+        assertEquals("eu50", prediction.currentSize)
+        // Above 50 cm on the first day after 5.5 weeks.
+        assertEquals(UpcomingSize("eu56", birth.minusWeeks(10).plusDays(39)), prediction.next)
+        assertEquals(SizeBasis.Heights(birth.minusWeeks(10), isBirthLength = true), prediction.basis)
+    }
+
     @Test
     fun noDatesAfterTheEndOfGrowth() {
         // A girl of 17 who will not reach the next size.

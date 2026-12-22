@@ -33,6 +33,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.backup.export.DocumentTarget
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
 import io.github.kebasaa.littlewardrobes.ui.children.childLabel
 import io.github.kebasaa.littlewardrobes.ui.growth.GrowthState
@@ -44,6 +45,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -52,22 +54,25 @@ internal enum class ReportState { IDLE, WORKING, SAVED, FAILED }
 
 /** Makes the growth report (WP-11.6) and saves it where the parents chose. */
 class GrowthReportViewModel(private val reference: Deferred<GrowthReference>) : ViewModel() {
-    private val current = MutableStateFlow(ReportState.IDLE)
-    internal val state: StateFlow<ReportState> = current.asStateFlow()
+    private val current = MutableStateFlow(emptyMap<String, ReportState>())
+
+    /** By the ID of the child, since the tab stays when another child is chosen. None: [ReportState.IDLE]. */
+    internal val states: StateFlow<Map<String, ReportState>> = current.asStateFlow()
 
     /** Writes the report of [growth] to [uri], a document the parents have just created. */
     fun save(context: Context, uri: Uri, growth: GrowthState) {
         val app = context.applicationContext
-        current.value = ReportState.WORKING
+        val childId = growth.child.id
+        current.update { it + (childId to ReportState.WORKING) }
         viewModelScope.launch {
-            current.value = try {
+            val result = try {
                 withContext(Dispatchers.IO) {
                     val reference = reference.await()
                     val charts = reportRequests(growth).map { reference.chart(it) }
                     val content = reportContent(app.resources, growth, charts, LocalDate.now())
                     val pages = layOutReport(content, PaintMeasure())
-                    val out = app.contentResolver.openOutputStream(uri) ?: throw IOException("No output stream")
-                    out.use { writePdf(pages, it) }
+                    // As for the export: a longer file that is replaced leaves nothing at the end.
+                    DocumentTarget(app, uri).openOutput().use { writePdf(pages, it) }
                 }
                 ReportState.SAVED
             } catch (_: IOException) {
@@ -75,6 +80,7 @@ class GrowthReportViewModel(private val reference: Deferred<GrowthReference>) : 
             } catch (_: SecurityException) {
                 ReportState.FAILED
             }
+            current.update { it + (childId to result) }
         }
     }
 
@@ -101,7 +107,8 @@ internal fun GrowthReportButton(
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val report by viewModel.state.collectAsStateWithLifecycle()
+    val reports by viewModel.states.collectAsStateWithLifecycle()
+    val report = reports[state.child.id] ?: ReportState.IDLE
     // The values of when the file was chosen, not of when the button was tapped.
     val latest by rememberUpdatedState(state)
     var noApp by remember { mutableStateOf(false) }

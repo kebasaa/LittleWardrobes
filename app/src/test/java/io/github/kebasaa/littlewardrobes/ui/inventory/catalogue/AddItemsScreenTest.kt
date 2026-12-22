@@ -37,6 +37,7 @@ import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.inventory.addClothes
 import io.github.kebasaa.littlewardrobes.ui.inventory.recordSize
 import io.github.kebasaa.littlewardrobes.ui.theme.LittleWardrobesTheme
+import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -202,6 +203,31 @@ class AddItemsScreenTest {
                 app.container.inventory.lines(baby.id, InventoryKind.ESSENTIAL).first().single().line
             }
             assertEquals(listOf(null, null, 2), listOf(line.sizeKey, line.season, line.wantCount))
+        }
+    }
+
+    /** Eight months old, but not yet six by the corrected age (GRO-07). */
+    @Test
+    fun essentialsFollowTheCorrectedAgeOfAChildBornEarly() {
+        val birthDate = LocalDate.now().minusMonths(8)
+        val baby = runBlocking {
+            app.container.writer.add(
+                app.container.tables.children,
+                ChildEntity("ben", name = "Ben", birthDate = birthDate, dueDate = birthDate.plusWeeks(10)),
+            )
+        }
+        start { scenario ->
+            scenario.onActivity { activity ->
+                activity.setContent {
+                    LittleWardrobesTheme {
+                        AddItemsScreen(baby.id, InventoryPlace(), onOwnItem = {}, onEditItem = {}, onBack = {})
+                    }
+                }
+            }
+            compose.waitFor(hasSetTextAction())
+            // For the first six months, and from then on.
+            scrollTo("Bath support").assertIsDisplayed()
+            assertThrows(AssertionError::class.java) { scrollTo("Bath toys") }
         }
     }
 

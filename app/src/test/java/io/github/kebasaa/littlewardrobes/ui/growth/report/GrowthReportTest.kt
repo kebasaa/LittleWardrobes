@@ -13,6 +13,7 @@ import io.github.kebasaa.littlewardrobes.domain.growth.GrowthIndicator
 import io.github.kebasaa.littlewardrobes.reference.growth.GrowthReferenceLoader
 import io.github.kebasaa.littlewardrobes.ui.growth.GrowthState
 import io.github.kebasaa.littlewardrobes.ui.growth.charts.chart
+import io.github.kebasaa.littlewardrobes.ui.growth.measurements.Quantity
 import java.time.LocalDate
 import java.util.Locale
 import org.junit.After
@@ -139,6 +140,56 @@ class GrowthReportTest {
         assertEquals(5, page.marks.filterIsInstance<LineMark>().count { it.ink == Ink.SECOND_CURVES && it.dashed })
         assertTrue(page.text().contains(string(R.string.growth_report_both_sexes)))
         assertTrue(page.text().contains(string(R.string.growth_chart_lines_both)))
+    }
+
+    /** The percentiles for boys and for girls take more room than the column has. */
+    @Test
+    fun noTextOfTheTableIsCutOffOrCoversAnother() {
+        val state = state(mia.copy(gender = Gender.NEUTRAL), measured("b", birth.plusDays(90), weight = 5.8))
+        val (content, pages) = pages(state)
+        val percentiles = content.sections.single().table.rows.map { it[3] }
+        val texts = pages.single().marks.filterIsInstance<TextMark>()
+        texts.forEach { mark ->
+            if (mark.align == TextAlign.LEFT) {
+                assertTrue("$mark", mark.x + measure.width(mark.text, mark.size, mark.bold) <= PAGE_WIDTH - 39.9f)
+            }
+        }
+        val left = texts.first { percentiles.first().startsWith(it.text) && it.text.length > 1 }.x
+        // Below the header of the column, which can have two lines itself.
+        val column = texts.filter { it.x == left && !it.bold }
+        assertEquals(percentiles.joinToString(" "), column.joinToString(" ") { it.text })
+        assertEquals(column.map { it.y }.distinct().size, column.size)
+    }
+
+    @Test
+    fun valuesFromBeforeTheDueDateAloneHaveAPageWithoutACurve() {
+        val due = birth.plusWeeks(8)
+        val state = state(
+            mia.copy(dueDate = due, birthWeightG = 1900),
+            measured("a", birth.plusDays(20), weight = 2.3),
+            basis = AgeBasis(birth, correctedFrom = due),
+        )
+        val (content, pages) = pages(state)
+        val section = content.sections.single()
+        assertEquals(null, section.chart)
+        assertEquals(string(R.string.growth_weight), section.title)
+        assertEquals(2, section.table.rows.size)
+        assertTrue(pages.single().text().contains(string(R.string.growth_before_due_date)))
+        assertTrue(hasValues(state, Quantity.WEIGHT))
+        assertFalse(hasValues(state, Quantity.HEAD))
+    }
+
+    @Test
+    fun onTheDueDateTheCorrectedAgeIsNotABirth() {
+        val due = birth.plusWeeks(8)
+        val state = state(
+            mia.copy(dueDate = due),
+            measured("a", due, weight = 3.4),
+            basis = AgeBasis(birth, correctedFrom = due),
+        )
+        val age = pages(state).first.sections.single().table.rows.last()[1]
+        assertFalse(age, age.contains(string(R.string.child_age_born_today)))
+        assertTrue(age, age.contains("0 days"))
     }
 
     @Test

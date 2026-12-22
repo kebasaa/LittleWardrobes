@@ -14,11 +14,14 @@
     <string name="growth_report_page">Page %1$d of %2$d</string>
     <string name="growth_report_date">Date</string>
     <string name="growth_report_age">Age</string>
-    <string name="growth_report_percentile">WHO percentile</string>
+    <!-- The heading of a column. The app calculates the percentiles, they are no measured values -->
+    <string name="growth_report_percentile">WHO percentile (estimate)</string>
     <string name="growth_report_age_corrected">%1$s (corrected age %2$s)</string>
     <string name="growth_report_age_before_due_date">%1$s (before the due date)</string>
     <string name="growth_report_no_percentile">–</string>
     <string name="growth_report_points">Points joined by a line: the values of %1$s.</string>
     <string name="growth_report_both_sexes">Solid lines: boys. Dashed lines: girls.</string>
     <string name="growth_report_no_curves">The app has no WHO curves for the head circumference: these are the values as they were entered.</string>
+    <!-- Also on the Growth tab, in place of the curves -->
+    <string name="growth_before_due_date">These values are from before the due date, where the comparison with the WHO curves starts. They are shown as they were entered.</string>
 </resources>

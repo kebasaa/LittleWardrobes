@@ -15,7 +15,6 @@ import io.github.kebasaa.littlewardrobes.data.repo.CatalogueRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryPlace
 import io.github.kebasaa.littlewardrobes.data.repo.ItemCategory
-import io.github.kebasaa.littlewardrobes.domain.children.completedMonths
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogue
 import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
 import io.github.kebasaa.littlewardrobes.reference.sizes.InventorySize
@@ -64,14 +63,14 @@ class AddItemsViewModel(
 
     /** Null until everything has been read. */
     val state: StateFlow<AddItemsState?> = combine(
-        children.child(childId).filterNotNull(),
+        combine(children.child(childId).filterNotNull(), children.ageBasis(childId)) { child, basis -> child to basis },
         children.numbers,
         repository.categories(childId, place.kind),
         repository.items(childId),
         repository.selectedItems(childId, place)
             .runningFold(Selection(emptySet(), emptySet())) { before, now -> Selection(now, before.shown + now) }
             .drop(1), // The empty start, before the database has answered.
-    ) { child, numbers, categories, items, selection ->
+    ) { (child, basis), numbers, categories, items, selection ->
         AddItemsState(
             child = child,
             childNumber = numbers[child.id],
@@ -80,7 +79,8 @@ class AddItemsViewModel(
                 childId = childId,
                 catalogue = catalogue.await(),
                 place = place,
-                ageMonths = ageMonths(child),
+                // The corrected age of a child born early, as for its clothing size; 0 before the due date.
+                ageMonths = basis?.completedMonthsOn(today()) ?: 0,
                 categories = categories,
                 items = items,
                 selectedIds = selection.now,
@@ -88,12 +88,6 @@ class AddItemsViewModel(
             shownIds = selection.shown,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = null)
-
-    private fun ageMonths(child: ChildEntity): Int {
-        val now = today()
-        val birthDate = child.birthDate
-        return if (birthDate == null || birthDate.isAfter(now)) 0 else completedMonths(birthDate, now)
-    }
 
     /** Adds an item, with the suggested number wanted if there is one (INV-05). */
     fun add(item: ItemChoice) = launchChange {

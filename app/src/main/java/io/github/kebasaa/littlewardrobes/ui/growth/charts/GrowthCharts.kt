@@ -65,7 +65,9 @@ import io.github.kebasaa.littlewardrobes.ui.common.ComparisonDisclaimer
 import io.github.kebasaa.littlewardrobes.ui.common.CorrectedAgeNote
 import io.github.kebasaa.littlewardrobes.ui.growth.GrowthState
 import io.github.kebasaa.littlewardrobes.ui.growth.MeasurementFormRoute
+import io.github.kebasaa.littlewardrobes.ui.growth.measurements.Quantity
 import io.github.kebasaa.littlewardrobes.ui.growth.report.GrowthReportButton
+import io.github.kebasaa.littlewardrobes.ui.growth.report.hasValues
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -97,8 +99,8 @@ class GrowthChartsViewModel(private val reference: Deferred<GrowthReference>) : 
 /**
  * The child's height and weight over the WHO's growth curves (GRO-04, GRO-05), joined by a line. There is one
  * chart at a time: a swipe to the side leads to the other one. Below it is one of the values with its
- * percentile: the latest until another is tapped. Shows nothing as long as there is neither a height nor a
- * weight.
+ * percentile: the latest until another is tapped. If no value is on a curve, it says why; it shows nothing as long
+ * as nothing was measured.
  *
  * @param onOpen shows the screen of a route.
  */
@@ -116,7 +118,10 @@ fun GrowthCharts(
             .associateWith { growthDots(child, measurements, it, basis) }
             .filterValues { it.isNotEmpty() }
     }
-    if (dots.isEmpty()) return
+    if (dots.isEmpty()) {
+        ValuesWithoutCurves(state)
+        return
+    }
 
     // Null: what fits the child's values best.
     var chosenRange by rememberSaveable { mutableStateOf<AgeRange?>(null) }
@@ -209,6 +214,32 @@ fun GrowthCharts(
         )
         if (basis != null && basis.isCorrected) CorrectedAgeNote(basis)
         ComparisonDisclaimer(corrected = basis?.isCorrected == true)
+        GrowthReportButton(state)
+    }
+}
+
+/**
+ * In place of the curves while there are only values that are not compared: from before the due date of a child born
+ * early, or of the head circumference. They can be exported all the same.
+ */
+@Composable
+private fun ValuesWithoutCurves(state: GrowthState) {
+    val reason = when {
+        hasValues(state, Quantity.HEIGHT) || hasValues(state, Quantity.WEIGHT) -> R.string.growth_before_due_date
+        hasValues(state, Quantity.HEAD) -> R.string.growth_report_no_curves
+        else -> return
+    }
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Text(
+            text = stringResource(reason),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         GrowthReportButton(state)
     }
 }

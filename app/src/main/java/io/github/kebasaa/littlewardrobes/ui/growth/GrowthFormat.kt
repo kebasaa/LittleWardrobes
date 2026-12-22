@@ -57,6 +57,14 @@ fun ageAt(resources: Resources, birthDate: LocalDate?, date: LocalDate): String?
     return if (age == Age.Days(0)) resources.getString(R.string.growth_day_of_birth) else ageText(resources, age)
 }
 
+/** The corrected age on [date] (GRO-07), "0 days" on the due date, which is no birth. Null as in [AgeBasis.ageFor]. */
+internal fun correctedAgeText(resources: Resources, basis: AgeBasis, date: LocalDate): String? =
+    when (val age = basis.ageFor(date)) {
+        null -> null
+        Age.Days(0) -> resources.getQuantityString(R.plurals.child_age_days, 0, 0)
+        else -> ageText(resources, age)
+    }
+
 /**
  * "Nov 3, 2026 · 9 months (corrected age 7 months)": the actual age first, then the corrected one that the
  * comparison uses (GRO-07).
@@ -65,7 +73,7 @@ fun ageAt(resources: Resources, birthDate: LocalDate?, date: LocalDate): String?
 internal fun dateAndCorrectedAge(date: LocalDate, basis: AgeBasis): String {
     val resources = LocalResources.current
     val actual = ageAt(resources, basis.birthDate, date)
-    val corrected = basis.ageFor(date)?.let { ageText(resources, it) }
+    val corrected = correctedAgeText(resources, basis, date)
     val day = formatDate(date)
     return when {
         actual == null -> day

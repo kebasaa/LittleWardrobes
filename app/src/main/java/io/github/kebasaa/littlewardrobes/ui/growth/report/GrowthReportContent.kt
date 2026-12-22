@@ -1,13 +1,13 @@
 package io.github.kebasaa.littlewardrobes.ui.growth.report
 
 import android.content.res.Resources
+import androidx.annotation.StringRes
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthIndicator
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex
 import io.github.kebasaa.littlewardrobes.domain.growth.growthSexes
 import io.github.kebasaa.littlewardrobes.domain.pregnancy.WeekCount
-import io.github.kebasaa.littlewardrobes.ui.children.ageText
 import io.github.kebasaa.littlewardrobes.ui.children.childLabel
 import io.github.kebasaa.littlewardrobes.ui.growth.GrowthState
 import io.github.kebasaa.littlewardrobes.ui.growth.ageAt
@@ -17,6 +17,7 @@ import io.github.kebasaa.littlewardrobes.ui.growth.charts.GrowthChart
 import io.github.kebasaa.littlewardrobes.ui.growth.charts.growthDots
 import io.github.kebasaa.littlewardrobes.ui.growth.charts.percentilesText
 import io.github.kebasaa.littlewardrobes.ui.growth.charts.quantity
+import io.github.kebasaa.littlewardrobes.ui.growth.correctedAgeText
 import io.github.kebasaa.littlewardrobes.ui.growth.formatDate
 import io.github.kebasaa.littlewardrobes.ui.growth.formatNumber
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.Quantity
@@ -43,8 +44,8 @@ internal fun reportRequests(state: GrowthState): List<ChartRequest> {
 }
 
 /**
- * The texts of the report around [charts], one for each of [reportRequests], and a page of the head circumference
- * if there are any: the app has no WHO curves for it, so that page has only the values.
+ * The texts of the report around [charts], one for each of [reportRequests]. A page has only the values if none of
+ * them is on a curve: those from before the due date, and the head circumference, for which the app has no curves.
  */
 internal fun reportContent(
     resources: Resources,
@@ -59,7 +60,10 @@ internal fun reportContent(
         name = name,
         details = resources.getString(R.string.growth_report_details, born, formatDate(today)),
         appName = resources.getString(R.string.app_name),
-        sections = charts.map { section(resources, state, it, name) } + listOfNotNull(headSection(resources, state)),
+        sections = GrowthIndicator.entries.mapNotNull { indicator ->
+            charts.find { it.request.indicator == indicator }?.let { section(resources, state, it, name) }
+                ?: valuesSection(resources, state, indicator.quantity, R.string.growth_before_due_date)
+        } + listOfNotNull(valuesSection(resources, state, Quantity.HEAD, R.string.growth_report_no_curves)),
         notes = notes(resources, state),
         continued = { resources.getString(R.string.growth_report_continued, it) },
         pageNumber = { page, pages -> resources.getString(R.string.growth_report_page, page, pages) },
@@ -101,20 +105,26 @@ private fun section(resources: Resources, state: GrowthState, chart: GrowthChart
     )
 }
 
-private fun headSection(resources: Resources, state: GrowthState): ReportSection? {
-    val rows = rows(resources, state, Quantity.HEAD, percentiles = emptyMap())
+/** @param reason why there is no chart. */
+private fun valuesSection(
+    resources: Resources,
+    state: GrowthState,
+    quantity: Quantity,
+    @StringRes reason: Int,
+): ReportSection? {
+    val rows = rows(resources, state, quantity, percentiles = emptyMap())
     if (rows.isEmpty()) return null
     return ReportSection(
-        title = resources.getString(Quantity.HEAD.label),
+        title = resources.getString(quantity.label),
         chart = null,
         ageAxisTitle = "",
         curveNames = emptyMap(),
-        legend = resources.getString(R.string.growth_report_no_curves),
+        legend = resources.getString(reason),
         table = ReportTable(
             headers = listOf(
                 resources.getString(R.string.growth_report_date),
                 resources.getString(R.string.growth_report_age),
-                resources.getString(Quantity.HEAD.label),
+                resources.getString(quantity.label),
                 "",
             ),
             rows = rows.map { it.dropLast(1) + "" },
@@ -135,19 +145,8 @@ internal fun rows(
     quantity: Quantity,
     percentiles: Map<String, List<Double>>,
 ): List<List<String>> {
-    val child = state.child
-    val birthDate = child.birthDate
     val none = resources.getString(R.string.growth_report_no_percentile)
-    fun shown(value: Double?): Double? = value?.takeIf { it > 0 && it.isFinite() }
-
-    val atBirth = birthDate?.let { date ->
-        shown(child.birthDetails?.let { quantity.of(it) })?.let { TableValue(BIRTH, date, it) }
-    }
-    val measured = state.measurements.mapNotNull { entry ->
-        val measurement = entry.measurement
-        shown(quantity.of(measurement.details))?.let { TableValue(measurement.id, measurement.date, it) }
-    }
-    return (listOfNotNull(atBirth) + measured.asReversed()).sortedBy { it.date }.map { row ->
+    return valuesOf(state, quantity).map { row ->
         listOf(
             formatDate(row.date),
             ageOn(resources, state, row.date) ?: none,
@@ -155,6 +154,24 @@ internal fun rows(
             percentiles[row.key]?.let { percentilesText(resources, it) } ?: none,
         )
     }
+}
+
+/** Whether there is anything to list of a measure, on a curve or not. */
+internal fun hasValues(state: GrowthState, quantity: Quantity): Boolean = valuesOf(state, quantity).isNotEmpty()
+
+/** The earliest first. */
+private fun valuesOf(state: GrowthState, quantity: Quantity): List<TableValue> {
+    val child = state.child
+    fun shown(value: Double?): Double? = value?.takeIf { it > 0 && it.isFinite() }
+
+    val atBirth = child.birthDate?.let { date ->
+        shown(child.birthDetails?.let { quantity.of(it) })?.let { TableValue(BIRTH, date, it) }
+    }
+    val measured = state.measurements.mapNotNull { entry ->
+        val measurement = entry.measurement
+        shown(quantity.of(measurement.details))?.let { TableValue(measurement.id, measurement.date, it) }
+    }
+    return (listOfNotNull(atBirth) + measured.asReversed()).sortedBy { it.date }
 }
 
 /** The key of the birth's values in `GrowthDot`. */
@@ -167,8 +184,8 @@ private fun ageOn(resources: Resources, state: GrowthState, date: LocalDate): St
     return when {
         basis == null || !basis.isCorrectedOn(date) -> actual
         basis.isBeforeDueDate(date) -> resources.getString(R.string.growth_report_age_before_due_date, actual)
-        else -> basis.ageFor(date)
-            ?.let { resources.getString(R.string.growth_report_age_corrected, actual, ageText(resources, it)) }
+        else -> correctedAgeText(resources, basis, date)
+            ?.let { resources.getString(R.string.growth_report_age_corrected, actual, it) }
             ?: actual
     }
 }
