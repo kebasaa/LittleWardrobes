@@ -1,31 +1,20 @@
 package io.github.kebasaa.littlewardrobes.ui.pregnancy
 
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
-import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
-import io.github.kebasaa.littlewardrobes.ui.children.ChildFormRoute
 import io.github.kebasaa.littlewardrobes.ui.children.HomeViewModel
-import io.github.kebasaa.littlewardrobes.ui.children.ManageChildrenRoute
 import io.github.kebasaa.littlewardrobes.ui.common.ChangeScreen
-import io.github.kebasaa.littlewardrobes.ui.common.ChildSwitcher
 import io.github.kebasaa.littlewardrobes.ui.common.RemovalKind
 import io.github.kebasaa.littlewardrobes.ui.common.removalFrom
 import io.github.kebasaa.littlewardrobes.ui.common.returnWithRemoval
-import io.github.kebasaa.littlewardrobes.ui.navigation.HouseholdRoute
-import io.github.kebasaa.littlewardrobes.ui.navigation.OverflowMenu
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.BirthCard
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.BirthRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.birthGraph
@@ -36,7 +25,6 @@ import io.github.kebasaa.littlewardrobes.ui.pregnancy.wardrobe.ClosedWardrobeEnt
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.wardrobe.WardrobeCard
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.wardrobe.babyWardrobeGraph
 import io.github.kebasaa.littlewardrobes.ui.settings.pregnancies.PregnancyRecordsScreen
-import io.github.kebasaa.littlewardrobes.ui.sync.status.SyncIndicator
 import kotlinx.serialization.Serializable
 
 /** The page of the current profile, if that is a pregnancy: where the app is at home then (B11). */
@@ -58,9 +46,11 @@ data class ClosePregnancyRoute(val pregnancyId: String)
 /**
  * Adds an entry to a pregnancy, or opens [entryId]. A screen that leads here with an ID has to offer
  * the undo of a removal, see `removalFrom`.
+ *
+ * @param kind the name of a `PregnancyEntryKind`, with which a new entry starts. It can be changed in the form.
  */
 @Serializable
-data class PregnancyEntryRoute(val pregnancyId: String, val entryId: String? = null)
+data class PregnancyEntryRoute(val pregnancyId: String, val entryId: String? = null, val kind: String? = null)
 
 /** The closed and earlier pregnancies, from Settings. */
 @Serializable
@@ -68,13 +58,12 @@ data object PregnancyRecordsRoute
 
 /**
  * The pregnancies; one line in ui/navigation/AppNavHost.kt. [onOpenProfile] makes a profile the
- * current one and shows it, [onRemoveProfile] asks whether to delete the current one.
+ * current one and shows it.
  */
 fun NavGraphBuilder.pregnancyGraph(
     navController: NavController,
     homeViewModel: HomeViewModel,
     onOpenProfile: (ProfileKey) -> Unit,
-    onRemoveProfile: () -> Unit,
 ) {
     val open: (Any) -> Unit = { route -> navController.navigate(route) { launchSingleTop = true } }
 
@@ -90,20 +79,8 @@ fun NavGraphBuilder.pregnancyGraph(
                     pregnancyId = profile.pregnancy.id,
                     removal = removalFrom(entry, RemovalKind.PREGNANCY_ENTRY),
                     onOpen = open,
-                    navigationIcon = {
-                        ChildSwitcher(
-                            profiles = home?.profiles.orEmpty(),
-                            current = profile,
-                            onSelect = homeViewModel::select,
-                            onAddChild = { open(ChildFormRoute()) },
-                            onManageChildren = { open(ManageChildrenRoute) },
-                            onAddPregnancy = { open(PregnancyFormRoute()) },
-                        )
-                    },
-                    actions = {
-                        SyncIndicator(onClick = { open(HouseholdRoute) })
-                        OverflowMenu(onSelect = { open(it.route) }, onRemoveProfile = onRemoveProfile)
-                    },
+                    // The app's frame has the header and the "+", as for the other tabs.
+                    onBack = null,
                     cards = {
                         WardrobeCard(it.pregnancy.id, onOpen = open)
                         BirthCard(it, onOpen = open)
@@ -117,7 +94,7 @@ fun NavGraphBuilder.pregnancyGraph(
             pregnancyId = entry.toRoute<PregnancyRecordRoute>().pregnancyId,
             removal = removalFrom(entry, RemovalKind.PREGNANCY_ENTRY),
             onOpen = open,
-            navigationIcon = { BackArrow(onBack = { navController.navigateUp() }) },
+            onBack = { navController.navigateUp() },
             // Also here, for a record that has just been reopened.
             cards = {
                 WardrobeCard(it.pregnancy.id, onOpen = open)
@@ -163,11 +140,4 @@ fun NavGraphBuilder.pregnancyGraph(
     }
     babyWardrobeGraph(navController)
     birthGraph(navController, onOpenProfile)
-}
-
-@Composable
-private fun BackArrow(onBack: () -> Unit) {
-    IconButton(onClick = onBack) {
-        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.navigate_back))
-    }
 }

@@ -125,7 +125,7 @@ class RemoveChildTest {
             askToRemove("Ben")
             confirm()
 
-            compose.waitFor(hasText(text(R.string.pregnancy_select_title))).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.app_name))).assertIsDisplayed()
             waitUntilGone(profile("Ben"))
             compose.waitFor(profile("Anna")).assertIsDisplayed()
             compose.waitFor(profile("Baby")).assertIsDisplayed()
@@ -145,7 +145,7 @@ class RemoveChildTest {
             assertNotShown(hasText(text(R.string.child_remove_text_babies)))
             confirm()
 
-            compose.waitFor(hasText(text(R.string.children_select_title))).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.app_name))).assertIsDisplayed()
             compose.waitFor(profile("Anna")).assertIsDisplayed()
             assertNotShown(profile("Baby"))
             assertNull(storedPregnancy(id))
@@ -186,12 +186,12 @@ class RemoveChildTest {
                 .performScrollTo()
                 .performClick()
             compose.waitFor(hasContentDescription(text(R.string.navigate_back))).performClick()
-            compose.waitFor(hasText(text(R.string.children_select_title)))
+            compose.waitFor(hasText(text(R.string.app_name)))
             open("Ben")
             askToRemove("Ben")
             confirm()
 
-            compose.waitFor(hasText(text(R.string.children_select_title))).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.app_name))).assertIsDisplayed()
             waitUntilGone(profile("Ben"))
             assertNull(storedChild(ben))
             assertNotNull(storedChild(anna))
@@ -209,7 +209,7 @@ class RemoveChildTest {
         app.addChild("Anna")
         app.addChild("Ben")
         compose.launchApp().use {
-            compose.waitFor(hasText(text(R.string.children_select_title)))
+            compose.waitFor(hasText(text(R.string.app_name)))
             assertNothingToRemoveInTheMenu()
         }
     }

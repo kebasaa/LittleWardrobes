@@ -79,6 +79,16 @@ class PregnancyScreenTest {
     private val choosablePhoto =
         isSelectable() and SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)
 
+    /** The header above the tabs, which says the name of the current profile. */
+    private fun header(name: String): SemanticsMatcher =
+        hasContentDescription(text(R.string.child_switcher_description, name))
+
+    /** The "+" in the bottom bar, for an entry of this [kind]. */
+    private fun addEntry(@StringRes kind: Int) {
+        compose.waitFor(hasContentDescription(text(R.string.add_description, "Baby"))).performClick()
+        compose.waitFor(button(kind)).performScrollTo().performClick()
+    }
+
     /** Waits: a list changes a moment after the message about it has appeared. */
     private fun assertNotShown(matcher: SemanticsMatcher) {
         compose.waitForIdle()
@@ -146,7 +156,7 @@ class PregnancyScreenTest {
             assertNull(profile().picture)
 
             // A report on the same day, so later than the image.
-            compose.waitFor(button(R.string.pregnancy_entry_add)).performClick()
+            addEntry(R.string.pregnancy_kind_checkup)
             scenario.choosePhoto(R.string.media_add_report, color = 0xFFFFFFFF.toInt())
             compose.waitFor(hasContentDescription(text(R.string.media_report_position, 1, 1)))
             saveEntry()
@@ -289,7 +299,7 @@ class PregnancyScreenTest {
                 .performScrollTo()
                 .performTextInput("Mia")
             save()
-            compose.waitFor(hasText("Baby 1 and Mia")).assertIsDisplayed()
+            compose.waitFor(header("Baby 1 and Mia")).assertIsDisplayed()
 
             compose.onNode(hasContentDescription(text(R.string.pregnancy_edit))).performClick()
             // Minus asks which one, also if it was tapped by mistake.
@@ -311,8 +321,7 @@ class PregnancyScreenTest {
             // There is no baby less than one.
             compose.onNode(hasContentDescription(text(R.string.pregnancy_babies_less))).assertIsNotEnabled()
             save()
-            // The form has the name too, in a text field.
-            compose.waitFor(hasText("Mia") and !hasSetTextAction()).assertIsDisplayed()
+            compose.waitFor(header("Mia")).assertIsDisplayed()
             assertEquals(listOf(2), profile().babyNumbers)
         }
     }

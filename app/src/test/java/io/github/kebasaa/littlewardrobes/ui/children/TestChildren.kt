@@ -1,5 +1,6 @@
 package io.github.kebasaa.littlewardrobes.ui.children
 
+import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -7,6 +8,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -65,6 +67,16 @@ fun ComposeTestRule.launchApp(): ActivityScenario<MainActivity> {
         throw e
     }
     return scenario
+}
+
+/**
+ * On the start screen with its cards: taps the button that adds a profile, and then [what] in the sheet that asks
+ * whether it is a child (`R.string.children_add`) or a pregnancy (`R.string.pregnancy_add`).
+ */
+fun ComposeTestRule.addOnStart(@StringRes what: Int) {
+    val app = ApplicationProvider.getApplicationContext<LittleWardrobesApp>()
+    waitFor(hasText(app.getString(R.string.start_add)) and hasClickAction()).performClick()
+    waitFor(hasText(app.getString(what)) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
 }
 
 /** Taps the only profile in the list, where the app starts. Does nothing if there are several or none. */

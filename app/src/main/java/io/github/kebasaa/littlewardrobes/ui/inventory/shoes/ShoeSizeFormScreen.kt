@@ -69,6 +69,7 @@ fun ShoeSizeFormScreen(
                 sizes = options,
                 selected = state.size,
                 onSelect = viewModel::changeSize,
+                onPage = true,
             )
             DateField(
                 label = stringResource(R.string.shoes_size_date),

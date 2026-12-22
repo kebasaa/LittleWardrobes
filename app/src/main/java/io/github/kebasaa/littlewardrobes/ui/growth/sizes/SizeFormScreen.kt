@@ -74,6 +74,7 @@ fun SizeFormScreen(
                 selected = state.size,
                 system = state.child.sizeSystem,
                 onSelect = viewModel::changeSize,
+                onPage = true,
             )
             DateField(
                 label = stringResource(R.string.growth_size_date),

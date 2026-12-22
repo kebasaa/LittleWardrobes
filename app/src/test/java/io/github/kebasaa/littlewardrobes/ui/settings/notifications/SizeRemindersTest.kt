@@ -184,7 +184,7 @@ class SizeRemindersTest {
         listOf(ben, "unknown").forEach { childId ->
             val intent = SizeReminderNotification.intent(app, SizeRequest(childId, "eu92"))
             ActivityScenario.launch<MainActivity>(intent).use {
-                compose.waitFor(button(R.string.children_add)).assertIsDisplayed()
+                compose.waitFor(button(R.string.start_add)).assertIsDisplayed()
                 compose.onNode(hasText("Anna") and hasClickAction()).assertIsDisplayed()
             }
         }

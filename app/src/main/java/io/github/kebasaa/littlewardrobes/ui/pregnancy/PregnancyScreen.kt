@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -64,8 +63,8 @@ import io.github.kebasaa.littlewardrobes.ui.pregnancy.entry.valueLines
  * entries. The app assesses nothing here (PREG-12), and is the same in every week: no milestones of
  * the pregnancy, no congratulations.
  *
- * @param navigationIcon the profile switcher of an ongoing pregnancy, or a back arrow.
- * @param actions at the end of the top bar, after "Edit".
+ * @param onBack for the page of any pregnancy, which has a top bar with a back arrow. Null for the Timeline tab of
+ *   the current one: the app's frame has the header with its name and the "+" to add entries.
  * @param onOpen shows the screen of a route.
  * @param cards below the header, while it is on the screen. Extension point: the wardrobe card
  *   and "The baby is born", filled in Navigation.kt.
@@ -78,8 +77,7 @@ internal fun PregnancyScreen(
     pregnancyId: String,
     removal: Removal,
     onOpen: (route: Any) -> Unit,
-    navigationIcon: @Composable () -> Unit,
-    actions: @Composable RowScope.() -> Unit = {},
+    onBack: (() -> Unit)?,
     cards: @Composable ColumnScope.(PregnancyProfile) -> Unit = {},
     end: @Composable (PregnancyProfile) -> Unit = {},
     viewModel: PregnancyViewModel =
@@ -88,20 +86,26 @@ internal fun PregnancyScreen(
     val current by viewModel.state.collectAsStateWithLifecycle()
     // A phone with viewing only adds, edits and reopens nothing here.
     val canChange = LocalCanChange.current
+    val edit: @Composable () -> Unit = {
+        if (canChange) {
+            IconButton(onClick = { onOpen(PregnancyFormRoute(pregnancyId)) }) {
+                Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.pregnancy_edit))
+            }
+        }
+    }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.pregnancy_title)) },
-                navigationIcon = navigationIcon,
-                actions = {
-                    if (canChange) {
-                        IconButton(onClick = { onOpen(PregnancyFormRoute(pregnancyId)) }) {
-                            Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.pregnancy_edit))
+            if (onBack != null) {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.pregnancy_title)) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.navigate_back))
                         }
-                    }
-                    actions()
-                },
-            )
+                    },
+                    actions = { edit() },
+                )
+            }
         },
     ) { padding ->
         val state = current ?: return@Scaffold
@@ -116,6 +120,8 @@ internal fun PregnancyScreen(
             val addEntry = { onOpen(PregnancyEntryRoute(pregnancyId)) }
             PregnancyContent(
                 state = state,
+                isTab = onBack == null,
+                edit = edit,
                 onAddEntry = addEntry.takeIf { canChange },
                 onOpenEntry = { entryId: String -> onOpen(PregnancyEntryRoute(pregnancyId, entryId)) }
                     .takeIf { canChange },
@@ -124,8 +130,8 @@ internal fun PregnancyScreen(
                 cards = cards,
                 end = end,
             )
-            // Not on a record that is closed: it is there to be looked at.
-            if (state.entries.isNotEmpty() && state.profile.isOngoing) {
+            // Not on a record that is closed: it is there to be looked at. The tab has the "+".
+            if (onBack != null && state.entries.isNotEmpty() && state.profile.isOngoing) {
                 AddButton(
                     text = stringResource(R.string.pregnancy_entry_add),
                     onClick = addEntry,
@@ -143,6 +149,8 @@ private val PregnancyProfile.isOngoing: Boolean get() = pregnancy.status == Preg
 @Composable
 private fun PregnancyContent(
     state: PregnancyPageState,
+    isTab: Boolean,
+    edit: @Composable () -> Unit,
     onAddEntry: (() -> Unit)?,
     onOpenEntry: ((entryId: String) -> Unit)?,
     onChoosePhoto: (babyNumber: Int, assetId: String?) -> Unit,
@@ -155,12 +163,16 @@ private fun PregnancyContent(
     val pictures = remember(state.entries, resources) { picturesOf(state.entries, resources) }
     LazyColumn(
         // Room for the button, so that it never covers the last row.
-        contentPadding = PaddingValues(bottom = 96.dp),
+        contentPadding = PaddingValues(bottom = if (isTab) 24.dp else 96.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         item(key = "header") {
             Column(Modifier.fillMaxWidth()) {
-                PregnancyHeader(profile, pictures, onChoosePhoto, onReopen)
+                Box(Modifier.fillMaxWidth()) {
+                    PregnancyHeader(profile, pictures, onChoosePhoto, onReopen, hasName = !isTab)
+                    // The form for the due date and the names; a page with a top bar has it there.
+                    if (isTab) Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) { edit() }
+                }
                 cards(profile)
             }
         }
@@ -193,13 +205,18 @@ private fun PregnancyContent(
     }
 }
 
-/** The photo of each baby, the names, how far the pregnancy is and the due date. */
+/**
+ * The photo of each baby, the names, how far the pregnancy is and the due date.
+ *
+ * @param hasName false where the header of the app says it already.
+ */
 @Composable
 private fun PregnancyHeader(
     profile: PregnancyProfile,
     pictures: List<GalleryItem>,
     onChoosePhoto: (babyNumber: Int, assetId: String?) -> Unit,
     onReopen: (() -> Unit)?,
+    hasName: Boolean,
 ) {
     val pregnancy = profile.pregnancy
     val dueDate = pregnancy.dueDate
@@ -211,14 +228,16 @@ private fun PregnancyHeader(
             .padding(horizontal = 16.dp, vertical = 16.dp),
     ) {
         BabyPhotos(profile, pictures, onChoosePhoto)
-        Text(
-            text = pregnancyLabel(profile),
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .padding(top = 8.dp)
-                .semantics { heading() },
-        )
+        if (hasName) {
+            Text(
+                text = pregnancyLabel(profile),
+                style = MaterialTheme.typography.headlineSmall,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .semantics { heading() },
+            )
+        }
         if (profile.isOngoing) {
             val age = gestationalAgeText(dueDate, rememberToday())
             if (age != null) EstimateText(age, style = MaterialTheme.typography.titleMedium)

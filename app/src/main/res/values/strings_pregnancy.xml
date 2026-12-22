@@ -5,8 +5,6 @@
 <resources>
     <string name="pregnancy_title">Pregnancy</string>
     <string name="pregnancy_add">Add pregnancy</string>
-    <!-- In place of "Choose a child" if one of the profiles is a pregnancy -->
-    <string name="pregnancy_select_title">Choose a profile</string>
 
     <!-- The babies of a pregnancy: "Baby 1 and Baby 2"; "Baby 1, Baby 2 and Baby 3" -->
     <string name="pregnancy_names_more">%1$s, %2$s</string>

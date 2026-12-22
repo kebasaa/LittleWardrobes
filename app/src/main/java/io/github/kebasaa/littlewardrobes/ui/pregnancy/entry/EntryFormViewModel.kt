@@ -17,6 +17,7 @@ import androidx.navigation.toRoute
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.data.db.LinkedMedia
 import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
+import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntryKind
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyEntryDetails
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyProfile
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyRepository
@@ -44,6 +45,8 @@ internal class EntryFormViewModel(
     private val entryId: String?,
     private val savedState: SavedStateHandle,
     private val pregnancies: PregnancyRepository,
+    /** With which a new entry starts. */
+    private val kind: PregnancyEntryKind = PregnancyEntryKind.CHECKUP,
     private val today: () -> LocalDate = { LocalDate.now() },
 ) : ViewModel() {
 
@@ -109,7 +112,7 @@ internal class EntryFormViewModel(
         }
         if (draft == null) {
             draft = if (edited == null) {
-                Draft(EntryForm(today()), original = null)
+                Draft(EntryForm(today(), kind = kind), original = null)
             } else {
                 // From the form rather than the rows: a number that is only shown rounded must not
                 // count as changed.
@@ -162,7 +165,13 @@ internal class EntryFormViewModel(
                 val container = (this[APPLICATION_KEY] as LittleWardrobesApp).container
                 val savedState = createSavedStateHandle()
                 val route = savedState.toRoute<PregnancyEntryRoute>()
-                EntryFormViewModel(route.pregnancyId, route.entryId, savedState, container.pregnancies)
+                EntryFormViewModel(
+                    pregnancyId = route.pregnancyId,
+                    entryId = route.entryId,
+                    savedState = savedState,
+                    pregnancies = container.pregnancies,
+                    kind = route.kind?.let(PregnancyEntryKind::valueOf) ?: PregnancyEntryKind.CHECKUP,
+                )
             }
         }
     }

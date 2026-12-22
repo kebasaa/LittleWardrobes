@@ -41,7 +41,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.domain.pregnancy.FetalGrowthReference
-import io.github.kebasaa.littlewardrobes.ui.common.AddButton
 import io.github.kebasaa.littlewardrobes.ui.common.Removal
 import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
 import io.github.kebasaa.littlewardrobes.ui.common.estimateText
@@ -116,15 +115,6 @@ internal fun PregnancyGrowthTab(
             onAddEntry = addEntry,
             onOpenEntry = { onOpen(PregnancyEntryRoute(pregnancyId, it)) },
         )
-        if (sizes.isNotEmpty()) {
-            AddButton(
-                text = stringResource(R.string.pregnancy_entry_add),
-                onClick = addEntry,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp),
-            )
-        }
     }
 }
 
@@ -146,8 +136,7 @@ private fun BabySizes(
     val value = values.getOrNull(pager.targetPage) ?: values.lastOrNull()
     val shown = value?.let { sizes[it] }.orEmpty()
     LazyColumn(
-        // Room for the button, so that it never covers the last row.
-        contentPadding = PaddingValues(bottom = 96.dp),
+        contentPadding = PaddingValues(bottom = 24.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         item(key = "babies") { BabyChoice(state.profile, babyNumber, onChooseBaby) }

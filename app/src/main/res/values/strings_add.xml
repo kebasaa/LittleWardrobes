@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The "+" in the bottom bar (ui/navigation/AddSheet.kt, WP-12.2). The second line of each choice says what it is. -->
+<resources>
+    <!-- The button, read out by TalkBack. %1$s is the child or the pregnancy. -->
+    <string name="add_description">Add something for %1$s</string>
+    <string name="add_title">Add for %1$s</string>
+    <!-- Clothes, shoes or essentials. %1$s is a size: "80", "12–18 months" or "EU 24" -->
+    <string name="add_clothes_size">Size %1$s, or another</string>
+    <string name="add_essentials_detail">Everything that has no size</string>
+    <string name="add_photo">Photo</string>
+    <string name="add_photo_detail">Camera or gallery</string>
+    <string name="add_measurement">Measurement</string>
+    <string name="add_measurement_detail">Height, weight, head, foot</string>
+    <string name="add_milestone">Milestone</string>
+    <string name="add_milestone_detail">Choose from the list</string>
+    <string name="add_milestone_own">Your own milestone</string>
+    <string name="add_milestone_own_detail">One that is not in the list</string>
+    <string name="add_size">New size</string>
+    <string name="add_size_detail">Clothes or shoes</string>
+    <string name="add_other">Something else</string>
+    <string name="add_other_detail">Any other event</string>
+    <!-- For a pregnancy; the first line is pregnancy_kind_… -->
+    <string name="add_ultrasound_detail">Pictures and values</string>
+    <string name="add_checkup_detail">Values, notes and reports</string>
+    <string name="add_test_detail">With its results</string>
+    <string name="add_moment_detail">A photo, a note or both</string>
+</resources>

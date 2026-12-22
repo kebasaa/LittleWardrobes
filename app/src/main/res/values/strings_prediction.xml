@@ -25,9 +25,9 @@
     <string name="prediction_needed_one_size">Clothing still needed: %1$d in size %2$s</string>
     <string name="prediction_needed_two_sizes">Clothing still needed: %1$d in size %2$s, %3$d in size %4$s</string>
 
-    <!-- Below a size in the row of sizes -->
-    <string name="prediction_mark_now">Now</string>
-    <string name="prediction_mark_next">Next</string>
+    <!-- On the tag of a size, below the size -->
+    <string name="prediction_mark_now">now</string>
+    <string name="prediction_mark_next">next</string>
     <!-- The same, read out by TalkBack after the size -->
     <string name="prediction_mark_now_description">in use now (estimate)</string>
     <string name="prediction_mark_now_set_description">in use now, set by you</string>

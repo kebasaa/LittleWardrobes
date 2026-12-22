@@ -98,7 +98,7 @@ fun AppHome(
         },
         // Read only when it is needed: with [home] in this lambda, every change would rebuild the graph.
         onRemoveProfile = { toRemove = viewModel.state.value?.current?.key?.id },
-        childAvatar = {
+        switcher = {
             ChildSwitcher(
                 profiles = home.profiles,
                 current = home.current,

@@ -100,7 +100,7 @@ class ImportScreenTest {
             compose.waitFor(button(R.string.backup_result_close)).performScrollTo().performClick()
 
             // Back at the start, which is the list of profiles now.
-            compose.waitFor(hasText(text(R.string.children_select_title)))
+            compose.waitFor(hasText(text(R.string.app_name)))
             compose.waitFor(hasText("Emma") and hasClickAction())
         }
     }

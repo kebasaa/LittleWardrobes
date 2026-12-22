@@ -106,7 +106,7 @@ class PregnancyTabsTest {
             compose.waitFor(tab(R.string.nav_timeline) and isSelected())
             compose.waitFor(button(R.string.birth_card))
             scenario.pressBack()
-            compose.waitFor(button(R.string.children_add)).assertIsDisplayed()
+            compose.waitFor(button(R.string.start_add)).assertIsDisplayed()
         }
     }
 

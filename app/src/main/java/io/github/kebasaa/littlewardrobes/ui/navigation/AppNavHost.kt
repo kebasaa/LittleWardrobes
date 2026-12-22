@@ -32,7 +32,6 @@ fun AppNavHost(
     startDestination: Any,
     homeViewModel: HomeViewModel,
     onOpenProfile: (ProfileKey) -> Unit,
-    onRemoveProfile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     NavHost(navController = navController, startDestination = startDestination, modifier = modifier) {
@@ -43,7 +42,7 @@ fun AppNavHost(
         timelineGraph(navController)
         growthGraph(navController)
         milestonesGraph(navController)
-        pregnancyGraph(navController, homeViewModel, onOpenProfile, onRemoveProfile)
+        pregnancyGraph(navController, homeViewModel, onOpenProfile)
         pregnancyTabsGraph(navController, homeViewModel)
         settingsGraph(navController)
         backupGraph(navController)

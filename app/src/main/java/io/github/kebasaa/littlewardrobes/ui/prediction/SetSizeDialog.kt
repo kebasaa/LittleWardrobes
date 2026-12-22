@@ -53,6 +53,7 @@ internal fun SetSizeDialog(
                     system = system,
                     onSelect = { chosenKey = it.key },
                     modifier = Modifier.padding(vertical = 16.dp),
+                    onPage = true,
                 )
                 if (status.isSetByParents) {
                     TextButton(onClick = onUseEstimate, modifier = Modifier.heightIn(min = 48.dp)) {

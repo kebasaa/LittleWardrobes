@@ -30,9 +30,20 @@
     <!-- Welcome and selection -->
     <string name="children_welcome_title">Welcome to Little Wardrobes</string>
     <string name="children_welcome_text">Keep track of your children\'s clothes, growth and first moments. There is no account: your records stay on your phone unless you choose to sync or back them up.</string>
-    <string name="children_select_title">Choose a child</string>
     <string name="children_add">Add child</string>
     <string name="children_manage">Manage children</string>
+
+    <!-- The start screen: a card for each child and pregnancy. %2$s and %1$s are a clothing size, e.g. 80 -->
+    <plurals name="start_to_get">
+        <item quantity="one">%1$d thing to get in size %2$s.</item>
+        <item quantity="other">%1$d things to get in size %2$s.</item>
+    </plurals>
+    <string name="start_all_there">Everything is there in size %1$s.</string>
+    <!-- %1$s is a date -->
+    <string name="start_next_checkup">The next check-up is on %1$s.</string>
+    <string name="start_next_ultrasound">The next ultrasound is on %1$s.</string>
+    <!-- The button below the cards, which asks which of the two -->
+    <string name="start_add">Add a child or pregnancy</string>
 
     <!-- Switcher; %1$s is the current child. Read out by TalkBack. -->
     <string name="child_switcher_description">%1$s, switch child</string>

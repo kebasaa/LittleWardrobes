@@ -20,10 +20,16 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntryKind
 import io.github.kebasaa.littlewardrobes.data.repo.PregnancyDetails
+import io.github.kebasaa.littlewardrobes.data.repo.PregnancyEntryDetails
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
+import io.github.kebasaa.littlewardrobes.ui.growth.formatDate
+import io.github.kebasaa.littlewardrobes.ui.inventory.addClothes
+import io.github.kebasaa.littlewardrobes.ui.inventory.recordSize
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.addPregnancy
+import io.github.kebasaa.littlewardrobes.ui.pregnancy.addPregnancyEntry
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -93,7 +99,7 @@ class AppHomeTest {
 
         // Back leads to the list that there is now, not to the welcome again.
         scenario.pressBack()
-        compose.waitFor(hasText(text(R.string.children_select_title))).assertIsDisplayed()
+        compose.waitFor(hasText(text(R.string.app_name))).assertIsDisplayed()
         assertNotShown(hasText(text(R.string.children_welcome_title)))
     }
 
@@ -123,8 +129,8 @@ class AppHomeTest {
     fun theListIsTheStartWithOneChildToo() {
         app.addChild("Anna")
         start { scenario ->
-            compose.waitFor(hasText(text(R.string.children_select_title))).assertIsDisplayed()
-            compose.onNode(button(R.string.children_add)).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.app_name))).assertIsDisplayed()
+            compose.onNode(button(R.string.start_add)).assertIsDisplayed()
             assertNotShown(tab(R.string.nav_wardrobe))
 
             compose.onNode(hasText("Anna") and hasClickAction()).performClick()
@@ -137,33 +143,65 @@ class AppHomeTest {
             scenario.pressBack()
             compose.waitFor(tab(R.string.nav_wardrobe) and isSelected())
             scenario.pressBack()
-            compose.waitFor(hasText(text(R.string.children_select_title))).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.app_name))).assertIsDisplayed()
         }
     }
 
-    /** The "+" in the list. */
+    /** One button below the cards, which asks whether it is a child or a pregnancy. */
     @Test
-    fun anotherChildIsAddedInTheList() {
+    fun anotherChildOrAPregnancyIsAddedInTheList() {
         app.addChild("Anna")
         start { scenario ->
-            compose.waitFor(button(R.string.children_add)).performClick()
+            compose.addOnStart(R.string.children_add)
             compose.waitFor(button(R.string.child_form_save))
+            scenario.pressBack()
+            compose.waitFor(hasText("Anna") and hasClickAction()).assertIsDisplayed()
+
+            compose.addOnStart(R.string.pregnancy_add)
+            compose.waitFor(button(R.string.pregnancy_save))
             scenario.pressBack()
             compose.waitFor(hasText("Anna") and hasClickAction()).assertIsDisplayed()
         }
     }
 
-    /** NAV-02: one below the other over the whole width, and then the buttons. */
+    /** WP-12.2: the card says what is still to get in the size now, and shows it with the next one. */
     @Test
-    fun theButtonsAreBelowTheListOfTheChildren() {
+    fun theCardSaysWhatIsStillToGet() {
+        val anna = app.addChild("Anna")
+        app.recordSize(anna.id, "eu68")
+        app.addClothes(anna.id, "clothing.sleepsuit_footed", have = 4, want = 6)
+        val ben = app.addChild("Ben")
+        app.recordSize(ben.id, "eu68")
+        app.addClothes(ben.id, "clothing.sleepsuit_footed", have = 6, want = 6)
+        start {
+            val toGet = app.resources.getQuantityString(R.plurals.start_to_get, 2, 2, "68")
+            compose.waitFor(hasText("Anna") and hasText(toGet) and hasClickAction()).assertIsDisplayed()
+            val nothing = text(R.string.start_all_there, "68")
+            compose.waitFor(hasText("Ben") and hasText(nothing) and hasClickAction()).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun theCardOfAPregnancySaysWhenTheNextCheckupIs() {
+        val id = app.addPregnancy()
+        val date = LocalDate.now().plusDays(9)
+        app.addPregnancyEntry(id, PregnancyEntryDetails(date, PregnancyEntryKind.CHECKUP))
+        start {
+            val next = text(R.string.start_next_checkup, formatDate(date))
+            compose.waitFor(hasText("Baby") and hasText(next) and hasClickAction()).assertIsDisplayed()
+        }
+    }
+
+    /** NAV-02: one below the other over the whole width, and then the button. */
+    @Test
+    fun theButtonIsBelowTheCardsOfTheChildren() {
         app.addChild("Anna")
         app.addChild("Ben")
         start {
             val ben = compose.waitFor(hasText("Ben") and hasClickAction()).getUnclippedBoundsInRoot()
             val anna = compose.onNode(hasText("Anna") and hasClickAction()).getUnclippedBoundsInRoot()
-            val child = compose.onNode(button(R.string.children_add)).getUnclippedBoundsInRoot()
-            val pregnancy = compose.onNode(button(R.string.pregnancy_add)).getUnclippedBoundsInRoot()
-            listOf(anna to ben, ben to child, child to pregnancy).forEach { (above, below) ->
+            val add = compose.onNode(button(R.string.start_add)).getUnclippedBoundsInRoot()
+            listOf(anna to ben, ben to add).forEach { (above, below) ->
                 assertTrue("$above, $below", above.bottom <= below.top)
                 assertEquals(above.left, below.left)
                 assertEquals(above.right, below.right)
@@ -178,7 +216,7 @@ class AppHomeTest {
         // Also if one of them was open the last time.
         runBlocking { app.container.profiles.select(ProfileKey(ProfileKind.CHILD, ben.id)) }
         start {
-            compose.waitFor(hasText(text(R.string.children_select_title))).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.app_name))).assertIsDisplayed()
             assertNotShown(tab(R.string.nav_wardrobe))
 
             compose.onNode(hasText("Anna") and hasClickAction()).performClick()
@@ -222,7 +260,7 @@ class AppHomeTest {
     fun theListLeadsToTheOnlyPregnancy() {
         app.addPregnancy()
         start {
-            compose.waitFor(hasText(text(R.string.pregnancy_select_title))).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.app_name))).assertIsDisplayed()
             compose.onNode(hasText("Baby") and hasClickAction()).performClick()
 
             compose.waitFor(hasText(text(R.string.pregnancy_empty_title))).assertIsDisplayed()
@@ -236,7 +274,7 @@ class AppHomeTest {
         app.addChild("Anna")
         app.addPregnancy(PregnancyDetails(babyCount = 2))
         start {
-            compose.waitFor(hasText(text(R.string.pregnancy_select_title))).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.app_name))).assertIsDisplayed()
             compose.onNode(hasText("Anna") and hasClickAction()).assertIsDisplayed()
 
             compose.onNode(hasText("Baby 1 and Baby 2") and hasClickAction()).performClick()
