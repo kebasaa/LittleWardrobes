@@ -14,6 +14,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.base.SyncStore
 import io.github.kebasaa.littlewardrobes.data.repo.base.SyncedWriter
 import io.github.kebasaa.littlewardrobes.data.sync.identity.Fingerprints
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -63,7 +64,7 @@ class PeerRepository(
     private val syncPeers = database.syncPeerDao()
     private val paired = MutableSharedFlow<String>(extraBufferCapacity = PAIRED_BUFFER)
 
-    /** The other phones that are paired and not removed: the ones that sync trusts (pinned by [PairedDevice.fingerprint]). */
+    /** The other phones that are paired and not removed: sync trusts them, pinned by [PairedDevice.fingerprint]. */
     val trusted: Flow<List<PairedDevice>> = devices.observeAll()
         .map { rows ->
             val self = localDeviceId()
@@ -85,6 +86,11 @@ class PeerRepository(
      */
     val newlyPaired: SharedFlow<String> = paired.asSharedFlow()
 
+    private val pairedNow: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** Whether the phone [id] was paired with this one since the app started, and not only heard of from another. */
+    fun pairedHere(id: String): Boolean = id in pairedNow
+
     /** The row of [id] as the household has it, also a removed phone; null if there is none. */
     suspend fun find(id: String): PairedDevice? = devices.findById(id)?.takeIf { it.sync.deletedAt == null }?.toPaired()
 
@@ -104,6 +110,9 @@ class PeerRepository(
      *
      * `roleSetAt` is what the phones go by (`MergeRepository`): it is made later than the one before, also if this
      * phone's clock is behind the one of the phone that set it.
+     *
+     * With full access, what the phone recorded before it had viewing only counts too: it was refused then, so its
+     * changes are read again from the start (`MergeRepository` does the same on the other phones).
      */
     suspend fun setRole(id: String, role: DeviceRole): Boolean {
         if (id == localDeviceId()) return false
@@ -112,7 +121,9 @@ class PeerRepository(
             if (isViewer() || row == null || row.sync.deletedAt != null || row.revokedAt != null || row.role == role) {
                 false
             } else {
-                writer.update(tables.devices, id) { it.copy(role = role, roleSetAt = laterThan(it.roleSetAt)) } != null
+                writer.update(tables.devices, id) { it.copy(role = role, roleSetAt = laterThan(it.roleSetAt)) }
+                if (role == DeviceRole.FULL) syncPeers.readAgain(id)
+                true
             }
         }
     }
@@ -246,6 +257,7 @@ class PeerRepository(
                 val ownRole = entity.copy(role = here?.role ?: DeviceRole.FULL, roleSetAt = here?.roleSetAt)
                 merge.apply(batchOf(sent.copy(row = sent.row.copy(fields = tables.devices.versionOf(ownRole).fields))))
                 writer.update(tables.devices, deviceId) { it.copy(role = role, roleSetAt = laterThan(it.roleSetAt)) }
+                if (role == DeviceRole.FULL && here?.role == DeviceRole.VIEWER) syncPeers.readAgain(deviceId)
             }
             trust(deviceId)
             savePeer(deviceId)
@@ -297,6 +309,7 @@ class PeerRepository(
 
     /** Tells [newlyPaired] that pairing with [deviceId] has finished. */
     internal fun notifyPaired(deviceId: String) {
+        pairedNow += deviceId
         paired.tryEmit(deviceId)
     }
 

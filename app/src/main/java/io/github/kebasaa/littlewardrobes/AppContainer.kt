@@ -190,11 +190,19 @@ class AppContainer(context: Context) {
     }
 
     /** "Time for a new photo", only on this phone; shown by `PhotoReminderWorker`. */
-    val photoReminders: PhotoReminderRepository by lazy { PhotoReminderRepository(database) }
+    val photoReminders: PhotoReminderRepository by lazy { PhotoReminderRepository(database, access::isViewer) }
 
     /** Everything recorded for a child in one list, read from the records of the features. */
     val timeline: TimelineRepository by lazy {
-        TimelineRepository(database, measurements, clothingSizes, milestones, timelineEvents, pregnancies)
+        TimelineRepository(
+            database,
+            measurements,
+            clothingSizes,
+            shoeSizeStatus,
+            milestones,
+            timelineEvents,
+            pregnancies,
+        )
     }
 
     /** The pregnancies with their entries, and the expected babies. */
@@ -239,6 +247,7 @@ class AppContainer(context: Context) {
                 database = database,
                 changes = changes,
                 merge = merge,
+                deletions = deletionQuestions,
                 media = MediaFiles(File(appContext.filesDir, "media")),
                 arrivals = mediaArrivals,
                 deviceId = localDevice::id,

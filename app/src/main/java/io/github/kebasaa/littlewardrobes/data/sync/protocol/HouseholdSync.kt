@@ -5,6 +5,7 @@ import io.github.kebasaa.littlewardrobes.data.sync.discovery.PeerAddress
 import io.github.kebasaa.littlewardrobes.data.sync.peers.PairedDevice
 import io.github.kebasaa.littlewardrobes.data.sync.peers.PeerRepository
 import io.github.kebasaa.littlewardrobes.data.sync.transport.FrameConnection
+import io.github.kebasaa.littlewardrobes.data.sync.transport.PeerRefusedException
 import io.github.kebasaa.littlewardrobes.data.sync.transport.PeerTrust
 import io.github.kebasaa.littlewardrobes.data.sync.transport.TlsTransport
 import java.io.Closeable
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -49,7 +51,7 @@ enum class SyncProblem {
     /** The phone is in another household. */
     OTHER_HOUSEHOLD,
 
-    /** The other phone does not sync with this one: it removed it from the household. */
+    /** The other phone does not sync with this one: it removed it from the household, or does not know it yet. */
     NOT_PAIRED,
 
     /**
@@ -81,16 +83,24 @@ data class SyncRound(
     val synced: List<String>,
     /** The phones it could not sync with, and why. */
     val failed: Map<String, SyncProblem>,
-) {
-    /** No phone was paired. */
-    val hadNoPeers: Boolean get() = synced.isEmpty() && failed.isEmpty()
-}
+)
+
+/**
+ * "Sync now", started with [HouseholdSync.start].
+ *
+ * @property last what the last one did, until [HouseholdSync.forgetLast]; null also if it was stopped ([wasStopped]).
+ */
+data class ManualSync(
+    val isRunning: Boolean = false,
+    val last: SyncRound? = null,
+    val wasStopped: Boolean = false,
+)
 
 /**
  * The household sync of this phone (work_plan.md B8 "Protocol", "Triggers and status"; SYNC-09, SYNC-13): the
  * listener that other phones connect to, and "Sync now" with the phones found on the Wi-Fi.
  *
- * - A sync starts only by hand ([syncNow]), with the daily sync if the parents turned it on (`SyncWorker`), and
+ * - A sync starts only by hand ([start]), with the daily sync if the parents turned it on (`SyncWorker`), and
  *   right after a pairing with the new phone. Never just because a phone is found (user decision, 2026-12-21).
  * - The phone that is called has to answer, so the TLS listener runs while someone needs it ([whileListening]):
  *   the app while it is on screen and a phone is paired ([whileOpen]), "Sync now" and the daily sync while they run.
@@ -130,6 +140,12 @@ class HouseholdSync(
     /** What it is doing now. */
     val state: StateFlow<SyncActivity> = activity.asStateFlow()
 
+    private val manualSync = MutableStateFlow(ManualSync())
+    private var manualJob: Job? = null
+
+    /** "Sync now": whether it runs, and what it did. */
+    val manual: StateFlow<ManualSync> = manualSync.asStateFlow()
+
     /** The port of the listener while it runs, else null. */
     private val listening = MutableStateFlow<Int?>(null)
 
@@ -159,15 +175,16 @@ class HouseholdSync(
 
     /**
      * While the app is on screen, until cancelled: listening, so that the other phones of the household can sync
-     * with this one. The only sync it starts is the first one with a phone that has just been paired, in case
-     * [PeerRepository.newlyPaired] came before this object existed. Nothing runs while no other phone is paired.
+     * with this one. The only sync it starts is the first one with a phone that has just been paired
+     * ([PeerRepository.pairedHere]), in case [PeerRepository.newlyPaired] came before this object existed. Nothing
+     * runs while no other phone is paired.
      */
     suspend fun whileOpen(): Nothing {
         peers.trusted.map { list -> list.map { it.id }.toSet() }.distinctUntilChanged().collectLatest { ids ->
             if (ids.isEmpty()) return@collectLatest
             whileListening {
                 for (id in ids) {
-                    if (!data.hasSynced(id)) syncNow(only = id)
+                    if (peers.pairedHere(id) && !data.hasSynced(id)) syncNow(only = id)
                 }
                 awaitCancellation()
             }
@@ -176,11 +193,30 @@ class HouseholdSync(
     }
 
     /**
-     * Stops the syncs that are running, both ways, and the rounds of [syncNow]. The next sync with each phone goes on
-     * where it stopped. The listener goes on.
+     * "Sync now" of the Household screen: [syncNow], which goes on when the screen is left. Does nothing while it
+     * runs already. How it stands is in [manual].
+     */
+    fun start() {
+        if (manualSync.getAndUpdate { if (it.isRunning) it else ManualSync(isRunning = true) }.isRunning) return
+        var round: SyncRound? = null
+        val job = scope.launch { round = syncNow() }
+        manualJob = job
+        // Also if it is stopped before it has begun.
+        job.invokeOnCompletion { manualSync.value = ManualSync(last = round, wasStopped = round == null) }
+    }
+
+    /** What the last "Sync now" did has been read. */
+    fun forgetLast() {
+        manualSync.update { if (it.isRunning) it else ManualSync() }
+    }
+
+    /**
+     * Stops the syncs that are running, both ways, "Sync now" and the other rounds of [syncNow]. The next sync with
+     * each phone goes on where it stopped. The listener goes on.
      */
     fun stop() {
         stops.incrementAndGet()
+        manualJob?.cancel()
         jobs.values.forEach { it.cancel() }
     }
 
@@ -217,8 +253,12 @@ class HouseholdSync(
         try {
             return orOnFailure({ noted(device.id, SyncProblem.BROKEN_OFF) }) {
                 if (!data.isPaired(device.id)) return@orOnFailure SyncProblem.NOT_PAIRED
-                val connection = connectToAny(addresses, PeerTrust.only(device.fingerprint))
-                    ?: return@orOnFailure noted(device.id, SyncProblem.NOT_FOUND)
+                var isRefused = false
+                val connection = connectToAny(addresses, PeerTrust.only(device.fingerprint)) { isRefused = true }
+                    ?: return@orOnFailure noted(
+                        device.id,
+                        if (isRefused) SyncProblem.NOT_PAIRED else SyncProblem.NOT_FOUND,
+                    )
                 running(device.id, connection) {
                     val session = SyncSession(connection, data, batchSize, onProgress = progressOf(device.id))
                     if (!session.call()) return@running SyncProblem.BUSY
@@ -253,7 +293,8 @@ class HouseholdSync(
             coroutineScope {
                 launch { peers.trusted.collect { list -> trusted.value = list.map { it.fingerprint }.toSet() } }
                 launch { network.advertise(listener.port) }
-                launch { closeOnCancel(listener) }
+                // Undispatched, so that it closes the listener also if this is cancelled at once.
+                launch(start = CoroutineStart.UNDISPATCHED) { closeOnCancel(listener) }
                 while (isActive) {
                     val connection = try {
                         listener.accept()
@@ -365,16 +406,23 @@ class HouseholdSync(
 
     /**
      * The first connection that works, or null. A phone at an old address with another certificate is refused, and
-     * so is an address that is no address (e.g. a port out of range).
+     * so is an address that is no address (e.g. a port out of range). [onRefused]: the phone was there but did not
+     * accept this one.
      */
-    private suspend fun connectToAny(addresses: List<PeerAddress>, trust: PeerTrust): FrameConnection? =
-        withContext(Dispatchers.IO) {
-            for (address in addresses) {
-                val connection = orOnFailure({ null }) { transport.connect(address.address, address.port, trust) }
-                if (connection != null) return@withContext connection
-            }
-            null
+    private suspend fun connectToAny(
+        addresses: List<PeerAddress>,
+        trust: PeerTrust,
+        onRefused: () -> Unit,
+    ): FrameConnection? = withContext(Dispatchers.IO) {
+        for (address in addresses) {
+            val connection = orOnFailure({ e ->
+                if (e is PeerRefusedException) onRefused()
+                null
+            }) { transport.connect(address.address, address.port, trust) }
+            if (connection != null) return@withContext connection
         }
+        null
+    }
 
     companion object {
         /** The port it listens on if it is free. Not one that the platform gives out for a port of 0. */

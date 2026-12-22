@@ -31,4 +31,8 @@ interface DeviceDao : SyncedDao<DeviceEntity> {
     /** Includes the revoked ones. */
     @Query("SELECT * FROM Device WHERE deletedAt IS NULL ORDER BY pairedAt, id")
     fun observeAll(): Flow<List<DeviceEntity>>
+
+    /** The phones with viewing only (SYNC-15). */
+    @Query("SELECT * FROM Device WHERE deletedAt IS NULL AND role = 'VIEWER'")
+    suspend fun findViewers(): List<DeviceEntity>
 }

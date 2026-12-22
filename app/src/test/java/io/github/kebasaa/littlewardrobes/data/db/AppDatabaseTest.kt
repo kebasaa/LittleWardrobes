@@ -223,7 +223,7 @@ class AppDatabaseTest {
     }
 
     @Test
-    fun theChangeLogIsReadFromAVersionVector() = runTest {
+    fun theChangeLogIsReadByDevice() = runTest {
         val changes = listOf(
             ChangeLogEntity(tableName = "Child", rowId = "1", originDevice = "a", hlc = Hlc(1, 0, "a")),
             ChangeLogEntity(tableName = "Child", rowId = "2", originDevice = "b", hlc = Hlc(2, 0, "b")),
@@ -232,10 +232,6 @@ class AppDatabaseTest {
         )
         changes.forEach { db.changeLogDao().insert(it) }
 
-        assertEquals(
-            mapOf("a" to Hlc(3, 1, "a"), "b" to Hlc(2, 0, "b")),
-            db.changeLogDao().versionVector().associate { it.originDevice to it.hlc },
-        )
         assertEquals(
             listOf("3", "4"),
             db.changeLogDao().findAfter("a", after = Hlc(1, 0, "a"), limit = 10).map { it.rowId },

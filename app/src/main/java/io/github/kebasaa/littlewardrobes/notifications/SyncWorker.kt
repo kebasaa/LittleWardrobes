@@ -92,13 +92,12 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
 
 /** "Something to review after syncing". Says nothing about the household: it can be read on a locked phone. */
 object SyncNotification {
+    private const val ACTION = "io.github.kebasaa.littlewardrobes.REVIEW_SYNC"
     private const val ID = 3
 
     /** Shows nothing if the parents have not allowed the app's notifications. */
     fun show(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        val intent = Intent(context, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val notification = Notification.Builder(context, NotificationChannels.SYNC)
             .setSmallIcon(R.drawable.ic_sync_problem)
             .setContentTitle(context.getString(R.string.sync_notification_title))
@@ -108,11 +107,22 @@ object SyncNotification {
                 PendingIntent.getActivity(
                     context,
                     ID,
-                    intent,
+                    intent(context),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 ),
             )
             .build()
         manager.notify(ID, notification)
     }
+
+    /** Opens the app on what there is to review, see [isReview]. */
+    fun intent(context: Context): Intent = Intent(context, MainActivity::class.java)
+        .setAction(ACTION)
+        // To the app as it is, if it is open, instead of a second one on top of it.
+        .addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+        )
+
+    /** Whether [intent] asks for the review; false if the app was opened in another way. */
+    fun isReview(intent: Intent?): Boolean = intent?.action == ACTION
 }

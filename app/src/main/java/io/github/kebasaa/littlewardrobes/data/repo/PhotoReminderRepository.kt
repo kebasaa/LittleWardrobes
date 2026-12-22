@@ -23,8 +23,14 @@ data class PhotoReminderState(val interval: PhotoInterval, val nextDue: LocalDat
  * count for them are, whichever parent added them.
  *
  * This only knows the days. `PhotoReminderWorker` asks for the due ones and shows the notifications.
+ *
+ * @param isViewer whether this phone has viewing only (SYNC-15): it can add no photo, so it is not reminded of one. A
+ *   reminder that was on stays stored, in case the phone gets full access again.
  */
-class PhotoReminderRepository(private val database: AppDatabase) {
+class PhotoReminderRepository(
+    private val database: AppDatabase,
+    private val isViewer: suspend () -> Boolean = { false },
+) {
     private val reminders get() = database.photoReminderDao()
 
     /** Off and monthly until the parents choose something else. */
@@ -66,22 +72,30 @@ class PhotoReminderRepository(private val database: AppDatabase) {
         if (reminder != null) reminders.save(reminder.copy(enabled = false))
     }
 
-    /** Whether there is anything to wait for. Not for archived children. */
-    suspend fun isAnyOn(today: LocalDate): Boolean = reminders.findActive(today).isNotEmpty()
+    /** The IDs of the children to remind of. Not archived ones, and none on a phone with viewing only. */
+    suspend fun active(today: LocalDate): Set<String> =
+        if (isViewer()) emptySet() else reminders.findActive(today).map { it.reminder.childId }.toSet()
+
+    /** Whether there is anything to wait for. */
+    suspend fun isAnyOn(today: LocalDate): Boolean = active(today).isNotEmpty()
 
     /**
      * The IDs of the children whose reminder is due on [today]. Each is returned once: the next reminder is
      * then an interval later, also if no photo is added.
      */
-    suspend fun takeDue(today: LocalDate): List<String> = database.withTransaction {
-        reminders.findActive(today).mapNotNull { active ->
-            val reminder = active.reminder
-            val interval = PhotoInterval.ofDays(reminder.intervalDays)
-            if (interval.dueDate(reminder.nextDue, active.birthDate, active.lastPhotoDay).isAfter(today)) {
-                null
-            } else {
-                reminders.save(reminder.copy(nextDue = interval.dueAfter(today, active.birthDate)))
-                reminder.childId
+    suspend fun takeDue(today: LocalDate): List<String> = if (isViewer()) {
+        emptyList()
+    } else {
+        database.withTransaction {
+            reminders.findActive(today).mapNotNull { active ->
+                val reminder = active.reminder
+                val interval = PhotoInterval.ofDays(reminder.intervalDays)
+                if (interval.dueDate(reminder.nextDue, active.birthDate, active.lastPhotoDay).isAfter(today)) {
+                    null
+                } else {
+                    reminders.save(reminder.copy(nextDue = interval.dueAfter(today, active.birthDate)))
+                    reminder.childId
+                }
             }
         }
     }

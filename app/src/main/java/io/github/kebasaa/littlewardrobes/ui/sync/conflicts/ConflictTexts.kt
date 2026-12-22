@@ -158,7 +158,7 @@ class ConflictTexts(private val context: Context, private val database: AppDatab
             // The milestone is what changed: "Mia" and "Waving goodbye: …".
             Tables.MILESTONE_RECORD ->
                 (childName ?: string(R.string.sync_what_record)) to milestoneName(row.textOf("definitionKey"))
-            else -> titleOf(conflict, childName) to
+            else -> titleOf(conflict, child, childName) to
                 string(conflictFieldLabel(conflict.table, conflict.field) ?: R.string.sync_field_other)
         }
         val kept = valueText(conflict, conflict.kept, child)
@@ -182,7 +182,7 @@ class ConflictTexts(private val context: Context, private val database: AppDatab
         return resources.getString(R.string.sync_deleted_question, name)
     }
 
-    private suspend fun titleOf(conflict: OpenConflict, childName: String?): String {
+    private suspend fun titleOf(conflict: OpenConflict, child: ChildEntity?, childName: String?): String {
         val row = conflict.row
         fun ofChild(what: String): String =
             if (childName == null) what else resources.getString(R.string.sync_what_of, childName, what)
@@ -194,8 +194,14 @@ class ConflictTexts(private val context: Context, private val database: AppDatab
             Tables.SHOE_SIZE_RECORD -> dated(R.string.sync_what_shoe_size)
             Tables.TIMELINE_EVENT -> dated(R.string.sync_what_event)
             Tables.SIZE_OVERRIDE -> ofChild(string(R.string.sync_what_size_override))
-            Tables.INVENTORY_CATEGORY, Tables.INVENTORY_ITEM, Tables.INVENTORY_LINE ->
-                ofChild(string(R.string.sync_what_inventory))
+            Tables.INVENTORY_CATEGORY -> ofChild(
+                categoryName(row.textOf("customName"), row.textOf("builtInKey"))
+                    ?: string(R.string.sync_what_inventory),
+            )
+            Tables.INVENTORY_ITEM -> ofChild(
+                itemName(row.textOf("customName"), row.textOf("builtInKey")) ?: string(R.string.sync_what_inventory),
+            )
+            Tables.INVENTORY_LINE -> ofChild(lineText(row, child))
             Tables.INVENTORY_TRANSFER -> string(R.string.sync_what_transfer)
             Tables.PREGNANCY -> string(R.string.sync_what_pregnancy)
             Tables.PREGNANCY_ENTRY ->
@@ -216,6 +222,27 @@ class ConflictTexts(private val context: Context, private val database: AppDatab
             else -> string(R.string.sync_what_record)
         }
     }
+
+    /** "T-shirt, 68 · 3–6 months, Summer"; without a size and season for the essentials. */
+    private suspend fun lineText(row: RowVersion, child: ChildEntity?): String {
+        val item = row.textOf("itemId")?.let { database.inventoryItemDao().findById(it) }
+            ?.let { itemName(it.customName, it.builtInKey) } ?: string(R.string.sync_what_inventory)
+        val size = row.textOf("sizeKey")?.let { sizeText(it, child) } ?: return item
+        val season = row.textOf("season")?.let { name -> Season.entries.firstOrNull { it.name == name } }
+        return if (season == null) {
+            resources.getString(R.string.sync_what_item_size, item, size)
+        } else {
+            resources.getString(R.string.sync_what_item_season, item, size, string(season.labelRes))
+        }
+    }
+
+    private fun categoryName(customName: String?, builtInKey: String?): String? =
+        customName?.takeIf { it.isNotBlank() }
+            ?: builtInKey?.let { key -> catalogueName { catalogueNames.category(key) } }
+
+    private fun itemName(customName: String?, builtInKey: String?): String? =
+        customName?.takeIf { it.isNotBlank() }
+            ?: builtInKey?.let { key -> catalogueName { catalogueNames.item(key) } }
 
     private suspend fun milestoneName(definitionKey: String?): String {
         val builtIn = MilestoneRecordEntity.builtInKey("")
@@ -318,10 +345,8 @@ class ConflictTexts(private val context: Context, private val database: AppDatab
         val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
         return when (field) {
             "sizeKey" -> sizeText(text, child)
-            "categoryId" -> database.inventoryCategoryDao().findById(text)?.let { category ->
-                category.customName?.takeIf { it.isNotBlank() }
-                    ?: category.builtInKey?.let { key -> catalogueName { catalogueNames.category(key) } }
-            } ?: string(R.string.sync_value_unknown_category)
+            "categoryId" -> database.inventoryCategoryDao().findById(text)
+                ?.let { categoryName(it.customName, it.builtInKey) } ?: string(R.string.sync_value_unknown_category)
             "photoAssetId" -> database.mediaAssetDao().findById(text)?.takenAt
                 ?.let { resources.getString(R.string.sync_value_picture_taken, formatDate(it.toLocalDate())) }
                 ?: string(R.string.sync_value_picture)

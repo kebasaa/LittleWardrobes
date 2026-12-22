@@ -21,9 +21,9 @@ import io.github.kebasaa.littlewardrobes.domain.merge.MergeRules
 import io.github.kebasaa.littlewardrobes.domain.merge.MergedRow
 import io.github.kebasaa.littlewardrobes.domain.merge.RowVersion
 import io.github.kebasaa.littlewardrobes.domain.merge.mergeRows
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.time.Instant
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -95,7 +95,8 @@ class MergeRepository(
 
     /**
      * Merges the rows of a file into what is here, or into an empty database, all or nothing. The paired phones
-     * of the file are left out, since trust cannot be imported, and so is its household if there is one here.
+     * of the file are left out, since trust cannot be imported, and so is its household if there is one here. So is
+     * the removal of this phone's household, which the other phone may have left since.
      *
      * @param bringBackDeleted whether children and pregnancies that were deleted for good on this phone come back
      *   ([MergeReport.deletedHere]). The other rows are imported either way.
@@ -130,7 +131,7 @@ class MergeRepository(
         val mine = incoming.associate { it.key to tableOf(it.table).findVersion(it.row.id) }
         val new = incoming.filter { mine[it.key] == null }
         val deletedHere = findDeletedHere(new.flatMap { it.profiles + it.key }.toSet())
-        val viewers = if (incoming.any { it.table == Tables.DEVICE }) viewers() else emptySet()
+        val viewers = if (incoming.any { it.table == Tables.DEVICE }) viewers() else emptyMap()
 
         fun planned(sent: SentRow): PlannedRow {
             val here = mine[sent.key]
@@ -193,6 +194,7 @@ class MergeRepository(
                 open[key].orEmpty().filter { isDecided(it, mine, merged) }.forEach { conflicts.resolve(it.id, now) }
             }
             if (mine == null) tableOf(key.table).insertVersion(merged) else tableOf(key.table).updateVersion(merged)
+            if (key.table == Tables.DEVICE && mine != null) sendAgainAfterViewing(key.id, mine, merged)
             for (change in newChanges(mine, planned.incoming.row)) {
                 changeLog.insert(
                     ChangeLogEntity(
@@ -209,6 +211,21 @@ class MergeRepository(
         plan.rows.maxOfOrNull { it.incoming.row.updatedAt }?.let { clock.observe(it) }
     }
 
+    /**
+     * The phone [id] has been given full access. What it recorded before it had viewing only, or while it did not know
+     * of that yet, was refused by the others and not sent by itself, but both have gone on in its log. So it is
+     * read again: this phone starts from its beginning, and if it is this phone, it repeats what it has.
+     */
+    private suspend fun sendAgainAfterViewing(id: String, mine: RowVersion, merged: RowVersion) {
+        if (merged.text(ROLE) == VIEWER) return
+        when {
+            id != clock.device -> if (merged.text(ROLE_SET_AT) != mine.text(ROLE_SET_AT)) {
+                database.syncPeerDao().readAgain(id)
+            }
+            mine.text(ROLE) == VIEWER -> changeLog.repeatAll()
+        }
+    }
+
     /** The questions about values that are open here, by their row. */
     private suspend fun openQuestions(): Map<RowKey, List<SyncConflictEntity>> = conflicts.findAll()
         .filter { it.resolvedAt == null && it.field != SyncConflictEntity.ERASED }
@@ -220,11 +237,8 @@ class MergeRepository(
      * and the question is not asked here any more (SYNC-14). The other phones need not have seen the question: it
      * can be on several of them, from an import.
      */
-    private fun isDecided(conflict: SyncConflictEntity, mine: RowVersion, merged: RowVersion): Boolean {
-        val fields = MergeRules.of(conflict.tableName).groups.firstOrNull { it.name == conflict.field }?.fields
-            ?: listOf(conflict.field)
-        return fields.any { merged.clocks[it] != mine.clocks[it] }
-    }
+    private fun isDecided(conflict: SyncConflictEntity, mine: RowVersion, merged: RowVersion): Boolean =
+        MergeRules.of(conflict.tableName).fieldsOf(conflict.field).any { merged.clocks[it] != mine.clocks[it] }
 
     /**
      * The last change of each phone that was not here yet. There can be several: if two other phones changed the
@@ -304,10 +318,9 @@ class MergeRepository(
         }
     }
 
-    /** The phones with viewing only, as this phone knows them (SYNC-15). */
-    private fun viewers(): Set<String> =
-        database.query("SELECT id FROM Device WHERE role = ? AND deletedAt IS NULL", arrayOf<Any?>(VIEWER))
-            .use { rows -> buildSet { while (rows.moveToNext()) add(rows.getString(0)) } }
+    /** The phones with viewing only, as this phone knows them (SYNC-15), and since when. */
+    private suspend fun viewers(): Map<String, Instant?> = database.deviceDao().findViewers()
+        .associate { it.id to it.roleSetAt }
 
     /** [here] with nothing of this version but its name. */
     private fun RowVersion.nameOf(here: RowVersion): RowVersion {
@@ -326,22 +339,36 @@ class MergeRepository(
      * removed. A removal therefore holds against every change that is not a pairing, whatever its clock says; and
      * pairing a removed phone again (`PeerRepository.trust`) reaches all phones. Never a conflict.
      *
-     * The role goes by `roleSetAt` the same way: the later one counts (SYNC-15). One that a phone with viewing only
-     * set ([viewers], by the clock of the field) does not count; without any, the phone has full access.
+     * The role goes by `roleSetAt` the same way: the later one counts (SYNC-15). One that a phone set (by the clock of
+     * the field) after it had viewing only itself ([viewers]) does not count, but what it set before does. A phone that
+     * has viewing only here gets full access only by a role that counts and is later: if in doubt, it stays a viewer.
      */
-    private fun pairingKept(here: RowVersion, sent: RowVersion, merged: MergedRow, viewers: Set<String>): MergedRow {
+    private fun pairingKept(
+        here: RowVersion,
+        sent: RowVersion,
+        merged: MergedRow,
+        viewers: Map<String, Instant?>,
+    ): MergedRow {
         val versions = listOf(here, sent)
+        fun isByViewer(version: RowVersion): Boolean {
+            val setter = version.clocks[ROLE_SET_AT]?.deviceId ?: return false
+            if (setter !in viewers) return false
+            val since = viewers[setter] ?: return true
+            return version.instant(ROLE_SET_AT)?.isAfter(since) == true
+        }
         fun latest(field: String): Pair<Instant, JsonElement>? = versions
             .mapNotNull { version -> version.instant(field)?.let { it to checkNotNull(version.fields[field]) } }
             .maxByOrNull { it.first }
         val removed = latest(REVOKED_AT)
         val paired = latest(PAIRED_AT)
         val revokedAt = removed?.takeIf { paired == null || it.first >= paired.first }
-        val role = versions
-            .filter { it.clocks[ROLE_SET_AT]?.deviceId !in viewers }
+        val valid = versions
+            .filterNot { isByViewer(it) }
             .mapNotNull { version -> version.instant(ROLE_SET_AT)?.let { version to it } }
             .maxByOrNull { it.second }
-            ?.first
+        val staysViewer = here.text(ROLE) == VIEWER &&
+            (valid == null || here.instant(ROLE_SET_AT)?.isAfter(valid.second) == true)
+        val role = if (staysViewer) here else valid?.first
         val conflicts = merged.conflicts.filter { it.field !in TRUST_FIELDS + ROLE_FIELDS }
         val row = merged.row
         val fields = row.fields.toMutableMap()
@@ -416,7 +443,10 @@ class MergeRepository(
         )
         return rows
             .filter { it.table != Tables.DEVICE }
-            .filter { it.table != Tables.HOUSEHOLD || household == null || it.row.id == household.id }
+            .filter {
+                it.table != Tables.HOUSEHOLD || household == null ||
+                    (it.row.id == household.id && it.row.deletedAt == null)
+            }
             .map { (table, row) ->
                 SentRow(table, row.copy(householdId = household?.id ?: row.householdId), owners.of(table, row))
             }

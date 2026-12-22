@@ -10,7 +10,7 @@
     <string name="sync_this_phone_title">This phone</string>
     <string name="sync_this_phone_not_paired">Not paired with another phone yet.</string>
     <string name="sync_rename_this_phone">Rename this phone</string>
-    <string name="sync_restored_notice">This phone was restored from a backup or moved from another phone, so it counts as a new phone. Pair it with the household again. Its earlier entry, %1$s, can be removed once that phone is no longer used.</string>
+    <string name="sync_restored_notice">This phone was restored from a backup or moved from another phone, so it counts as a new phone. Pair it with the household again. The entry it had before can be removed once that phone is no longer used.</string>
     <string name="sync_paired_title">Paired phones</string>
     <string name="sync_paired_none">No other phone yet. Show a code here and scan it with the other phone, or scan the code of a phone that is in the household already.</string>
     <string name="sync_paired_since">Paired on %1$s</string>
@@ -52,7 +52,7 @@
     <string name="sync_join_other_code">This is not a code of Little Wardrobes.</string>
     <string name="sync_join_no_camera">The camera of this phone cannot be used just now. Close other apps that use it, then try again.</string>
     <string name="sync_join_confirm_title">Join this household?</string>
-    <string name="sync_join_confirm_text">This phone has records already. They stay, and the next sync shares them with the phones of the household. Nothing is deleted.</string>
+    <string name="sync_join_confirm_text">What is recorded on this phone stays, and the next sync shares it with the phones of the household. Nothing is deleted.</string>
     <string name="sync_join_confirm">Join</string>
     <string name="sync_joining">Pairing with the other phone…</string>
     <string name="sync_scan_again">Scan again</string>
@@ -100,11 +100,11 @@
         <item quantity="other">%1$d of %2$d changes sent</item>
     </plurals>
     <string name="sync_daily_title">Sync once a day</string>
-    <string name="sync_daily_text">On the home Wi-Fi, with the phones of the household that answer then. Each phone decides this for itself.</string>
+    <string name="sync_daily_text">On Wi-Fi, at a time that Android chooses. It only works with phones that can be reached at that moment: a phone answers while Little Wardrobes is open on it, or during its own daily sync. “Sync now” with the app open on both phones is surer. Each phone decides this for itself.</string>
     <string name="sync_problem_not_found">Not found on this Wi-Fi.</string>
     <string name="sync_problem_broken_off">The last sync broke off. The next one goes on from there.</string>
     <string name="sync_problem_other_household">That phone is in another household now. Pair it again to sync.</string>
-    <string name="sync_problem_not_paired">That phone has removed this one from the household. Pair them again to sync.</string>
+    <string name="sync_problem_not_paired">That phone does not accept this one: it was removed from the household, or that phone has not heard of it yet. Sync both with the phone that was paired first, or pair them again.</string>
     <string name="sync_problem_busy">Busy with another sync. Try again shortly.</string>
     <string name="sync_problem_stopped">Stopped. The next sync goes on from there.</string>
     <string name="sync_now_done">Synced.</string>
@@ -144,7 +144,7 @@
     <string name="sync_deleted_question">%1$s was deleted on another phone. Delete it on this phone too?</string>
     <!-- %1$s: the due date -->
     <string name="sync_deleted_pregnancy">The pregnancy due %1$s</string>
-    <string name="sync_deleted_text">Deleting removes everything recorded for it on this phone, for good. If you keep it, it stays on this phone only and is not asked about again.</string>
+    <string name="sync_deleted_text">Deleting removes everything recorded for it on this phone, for good. If you keep it, it stays on this phone and on others that have not deleted it, and is not asked about again.</string>
     <string name="sync_deleted_delete">Delete here too</string>
     <string name="sync_deleted_keep">Keep on this phone</string>
 
@@ -158,7 +158,10 @@
     <!-- %1$s: a date, %2$d: the number of the baby -->
     <string name="sync_what_baby_values">pregnancy entry of %1$s, baby %2$d</string>
     <string name="sync_what_size_override">size set by you</string>
-    <string name="sync_what_inventory">clothes and essentials</string>
+    <string name="sync_what_inventory">clothes, shoes and essentials</string>
+    <!-- %1$s: "T-shirt", %2$s: "68 · 3–6 months", %3$s: "Summer" -->
+    <string name="sync_what_item_size">%1$s, %2$s</string>
+    <string name="sync_what_item_season">%1$s, %2$s, %3$s</string>
     <string name="sync_what_transfer">clothes handed on</string>
     <string name="sync_what_pregnancy">The pregnancy</string>
     <!-- %1$s: the name of a milestone of the parents' own -->
@@ -214,7 +217,8 @@
     <string name="sync_role_viewer">Viewing only</string>
     <string name="sync_role_viewer_text">See everything and sync, but change nothing. For grandparents or a babysitter. You can change this later in Household sync.</string>
     <string name="sync_role_cannot_invite">This phone is for viewing only and cannot add phones. A phone with full access can.</string>
-    <string name="sync_role_join_has_records">This code is for viewing only, and this phone has records of its own. They would stay on this phone and reach no one. Export them first and delete them here, or ask for a code with full access.</string>
+    <string name="sync_role_join_has_records">This code is for viewing only, and this phone has records of its own. They would stay on this phone and reach no one. Ask for a code with full access. Or export the records, then clear the app\'s storage in the phone\'s settings and scan the code again: that removes everything the app has on this phone.</string>
+    <string name="sync_role_join_other_household">This phone is for viewing another household, and what it shows belongs to that household. To join this one, first clear the app\'s storage in the phone\'s settings: that removes everything the app has on this phone.</string>
     <string name="sync_role_export_first">Export first</string>
     <string name="sync_role_this_phone_viewer">This phone is for viewing only: it shows what the household has, but cannot change it.</string>
     <string name="sync_role_give_full">Give full access</string>

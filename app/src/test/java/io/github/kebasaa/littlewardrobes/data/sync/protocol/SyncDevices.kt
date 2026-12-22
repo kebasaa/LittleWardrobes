@@ -33,6 +33,7 @@ class SyncDevice(val pairing: PairingPhone, scope: CoroutineScope, network: Peer
         database = phone.db,
         changes = phone.changes,
         merge = phone.merge,
+        deletions = phone.questions,
         media = phone.mediaFiles,
         arrivals = MediaArrivals(),
         deviceId = { id },

@@ -48,6 +48,22 @@ class PhotoReminderRepositoryTest {
         reminders.reminder(childId, day).first()
 
     @Test
+    fun aPhoneWithViewingOnlyIsNotReminded() = runTest {
+        var isViewer = false
+        reminders = PhotoReminderRepository(phone.db) { isViewer }
+        addChild("anna")
+        reminders.turnOn("anna", PhotoInterval.MONTH, today)
+
+        isViewer = true
+        assertFalse(reminders.isAnyOn(april))
+        assertEquals(emptyList<String>(), reminders.takeDue(april))
+
+        // Nothing is used up meanwhile.
+        isViewer = false
+        assertEquals(listOf("anna"), reminders.takeDue(april))
+    }
+
+    @Test
     fun itIsOffUntilItIsTurnedOn() = runTest {
         addChild("anna")
         addChild("ben")

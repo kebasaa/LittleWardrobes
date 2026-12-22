@@ -13,6 +13,8 @@ import io.github.kebasaa.littlewardrobes.domain.merge.MergeRules
 import io.github.kebasaa.littlewardrobes.domain.merge.RowVersion
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.SerializationException
@@ -61,9 +63,12 @@ class SyncConflicts(
     private val dao = database.syncConflictDao()
     private val tableByName = tables.all.associateBy { it.name }
 
-    /** Those to review, oldest first. */
-    val open: Flow<List<OpenConflict>> = dao.observeOpen().map { list -> list.mapNotNull { toReview(it) } }
-        .distinctUntilChanged()
+    /** Those to review, oldest first. Looked at again after every change: it may have settled one. */
+    val open: Flow<List<OpenConflict>> =
+        combine(dao.observeOpen(), database.changeLogDao().observeLastSeq()) { list, _ -> list }
+            .conflate()
+            .map { list -> list.mapNotNull { toReview(it) } }
+            .distinctUntilChanged()
 
     /**
      * Keeps the value that is there, as a decision that reaches the other phones: one that has the same question,
@@ -80,11 +85,15 @@ class SyncConflicts(
         }
     }
 
-    /** Takes the value of the other phone, if the conflict is still open. */
+    /** Takes the value of the other phone, if the conflict is still open. One that is settled already is closed. */
     suspend fun takeOther(id: Long) {
         writer.transaction {
             val conflict = dao.findById(id)?.takeIf { it.resolvedAt == null } ?: return@transaction
-            val open = toReview(conflict) ?: return@transaction
+            val open = toReview(conflict)
+            if (open == null) {
+                dao.resolve(id, now())
+                return@transaction
+            }
             if (open.field == SyncMeta.DELETED_AT) {
                 val action = if (open.other is JsonNull) Restore(open.row.id) else Remove(open.row.id)
                 onTable(open.table, action)

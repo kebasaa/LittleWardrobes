@@ -19,6 +19,7 @@ import io.github.kebasaa.littlewardrobes.data.db.SyncConflictEntity
 import io.github.kebasaa.littlewardrobes.data.db.SyncMeta
 import io.github.kebasaa.littlewardrobes.data.db.Tables
 import io.github.kebasaa.littlewardrobes.domain.hlc.Hlc
+import io.github.kebasaa.littlewardrobes.notifications.SyncNotification
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
@@ -94,6 +95,16 @@ class ConflictsScreenTest {
 
             waitUntilEmpty()
             assertEquals("Mimi", child()?.name)
+        }
+    }
+
+    /** What the notification after a daily sync does when it is tapped. */
+    @Test
+    fun theNotificationOpensTheReview() {
+        addConflict("name", kept = "\"Mia\"", other = "\"Mimi\"")
+        ActivityScenario.launch<MainActivity>(SyncNotification.intent(app)).use {
+            compose.waitFor(hasText(text(R.string.sync_conflicts_title)))
+            compose.waitFor(hasText("Name: Mia, or Mimi?"))
         }
     }
 

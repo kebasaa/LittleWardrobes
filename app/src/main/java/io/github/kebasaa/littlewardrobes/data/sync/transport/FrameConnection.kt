@@ -6,7 +6,6 @@ import java.io.Closeable
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.IOException
-import java.net.InetAddress
 import java.net.SocketTimeoutException
 import java.nio.charset.CharacterCodingException
 import java.util.concurrent.ScheduledThreadPoolExecutor
@@ -39,9 +38,6 @@ class FrameConnection internal constructor(
     private val output = DataOutputStream(BufferedOutputStream(socket.outputStream))
     private val readLock = Any()
     private val writeLock = Any()
-
-    /** Where the other device is. */
-    val peerAddress: InetAddress get() = socket.inetAddress
 
     /** Sends [value] as one frame. */
     fun <T> send(serializer: SerializationStrategy<T>, value: T) = sendText(json.encodeToString(serializer, value))

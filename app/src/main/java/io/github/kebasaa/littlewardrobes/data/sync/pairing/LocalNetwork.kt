@@ -18,24 +18,31 @@ fun interface LanAddressSource {
 }
 
 /**
- * The addresses of the network that the phone uses now, if it is a Wi-Fi (or wired) one: not those of the mobile
- * network, where nobody of the household can reach it.
+ * The addresses in the Wi-Fi (or wired) networks that the phone is in: not those of the mobile network or of a VPN,
+ * where nobody of the household can reach it. The network that the phone uses for the internet can be one of those
+ * (a VPN, also of an ad blocker, or mobile data while the Wi-Fi has no internet), so all are looked at.
  */
 class WifiAddresses(context: Context) : LanAddressSource {
     private val appContext = context.applicationContext
 
     override fun addresses(): List<InetAddress> {
         val manager = appContext.getSystemService(ConnectivityManager::class.java) ?: return emptyList()
-        val network = manager.activeNetwork ?: return emptyList()
-        val capabilities = manager.getNetworkCapabilities(network) ?: return emptyList()
-        val isHome = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
-        if (!isHome) return emptyList()
-        val properties = manager.getLinkProperties(network) ?: return emptyList()
-        return properties.linkAddresses
+        // The one in use first: the other phone tries the addresses in this order.
+        @Suppress("DEPRECATION") // The callbacks that replace it do not answer at once.
+        val networks = (listOfNotNull(manager.activeNetwork) + manager.allNetworks).distinct()
+        return networks.filter { isHome(manager.getNetworkCapabilities(it)) }
+            .flatMap { manager.getLinkProperties(it)?.linkAddresses.orEmpty() }
             .map { it.address }
             .filter { it is Inet4Address && !it.isLoopbackAddress && LocalAddresses.isLocal(it) }
+            .distinct()
     }
+
+    private fun isHome(capabilities: NetworkCapabilities?): Boolean = capabilities != null &&
+        capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) &&
+        (
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+            )
 }
 
 /** The name a phone has in the household's list until someone renames it. */

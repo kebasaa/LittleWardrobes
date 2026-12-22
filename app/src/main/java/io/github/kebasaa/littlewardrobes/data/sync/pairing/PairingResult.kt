@@ -42,6 +42,12 @@ enum class PairingProblem {
      * and reach no one. Export them first, or join with full access.
      */
     VIEWER_HAS_RECORDS,
+
+    /**
+     * This phone has viewing only, and the invitation is of another household (SYNC-15): with it, the records of the
+     * family it views would get there. It joins only its own household again.
+     */
+    VIEWER_OF_OTHER_HOUSEHOLD,
 }
 
 /** This phone is not in a Wi-Fi network (or a wired one) where another phone could reach it. */

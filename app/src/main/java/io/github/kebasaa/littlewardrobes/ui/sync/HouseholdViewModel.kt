@@ -15,7 +15,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -25,32 +24,28 @@ import kotlinx.coroutines.launch
  *
  * @property thisPhone the name of this phone in the household's list.
  * @property others the other phones that are paired.
- * @property replaced the entry of the phone that this one was before a restore, while it is still paired.
+ * @property isRestored the household's phones came with a backup or from another phone, but this phone is not one of
+ *   them: it is a new one (`DeviceIdentity`) and has to be paired again.
  * @property thisRole what this phone may do (SYNC-15).
  */
 data class HouseholdUi(
     val thisPhone: String,
     val others: List<PairedDevice>,
-    val replaced: PairedDevice?,
+    val isRestored: Boolean,
     val thisRole: DeviceRole = DeviceRole.FULL,
 )
 
 /** The phones of the household (SYNC-04, SYNC-06). */
 class HouseholdViewModel(
     private val peers: PeerRepository,
-    replacedDeviceId: () -> String?,
     defaultName: () -> String,
 ) : ViewModel() {
     /** Null until it has been read. */
-    val ui: StateFlow<HouseholdUi?> = combine(
-        peers.thisDevice,
-        peers.trusted,
-        flow { emit(replacedDeviceId()) },
-    ) { me, others, replacedId ->
+    val ui: StateFlow<HouseholdUi?> = combine(peers.thisDevice, peers.trusted) { me, others ->
         HouseholdUi(
             thisPhone = me?.name ?: defaultName(),
             others = others,
-            replaced = others.firstOrNull { it.id == replacedId },
+            isRestored = me == null && others.isNotEmpty(),
             thisRole = me?.role ?: DeviceRole.FULL,
         )
     }
@@ -82,7 +77,6 @@ class HouseholdViewModel(
                 val app = this[APPLICATION_KEY] as LittleWardrobesApp
                 HouseholdViewModel(
                     peers = app.container.peers,
-                    replacedDeviceId = app.container.deviceIdentity::replacedDeviceId,
                     defaultName = { DeviceNames.of(app) },
                 )
             }

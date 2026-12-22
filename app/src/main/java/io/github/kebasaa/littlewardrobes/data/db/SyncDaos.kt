@@ -8,22 +8,15 @@ import io.github.kebasaa.littlewardrobes.domain.hlc.Hlc
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 
-/** The last change made by [originDevice] that this phone has. */
-data class OriginClock(
-    val originDevice: String,
-    val hlc: Hlc,
-)
-
 @Dao
 interface ChangeLogDao {
     @Insert
     suspend fun insert(change: ChangeLogEntity)
 
-    /** The last change of each device. The sync does not need it: it reads along [findAfterSeq] (B8). */
-    @Query("SELECT originDevice, MAX(hlc) AS hlc FROM ChangeLog GROUP BY originDevice")
-    suspend fun versionVector(): List<OriginClock>
-
-    /** At most [limit] changes made by a device later than [after] (null: from the start), in order. */
+    /**
+     * At most [limit] changes made by a device later than [after] (null: from the start), in order. Only the tests
+     * look at the log like this: the sync reads along [findAfterSeq] (B8).
+     */
     @Query(
         """
         SELECT * FROM ChangeLog
@@ -45,6 +38,24 @@ interface ChangeLogDao {
         """,
     )
     suspend fun findLast(rowIds: List<String>): List<ChangeLogEntity>
+
+    /**
+     * Repeats the last entry of each device for each row at the end of the log, in the same order, so that the other
+     * phones read them once more, wherever they are in it. Reading something twice does no harm.
+     */
+    @Query(
+        """
+        INSERT INTO ChangeLog (tableName, rowId, originDevice, hlc)
+        SELECT tableName, rowId, originDevice, hlc FROM ChangeLog
+        WHERE seq IN (SELECT MAX(seq) FROM ChangeLog GROUP BY tableName, rowId, originDevice)
+        ORDER BY seq
+        """,
+    )
+    suspend fun repeatAll()
+
+    /** The number of the last change; a new one after every change, made here or received. */
+    @Query("SELECT MAX(seq) FROM ChangeLog")
+    fun observeLastSeq(): Flow<Long?>
 
     @Query("SELECT EXISTS (SELECT 1 FROM ChangeLog WHERE tableName = :tableName AND rowId = :rowId AND hlc = :hlc)")
     suspend fun contains(tableName: String, rowId: String, hlc: Hlc): Boolean
@@ -68,6 +79,10 @@ interface SyncPeerDao {
      */
     @Query("UPDATE SyncPeer SET lastSeq = 0")
     suspend fun readAllAgain()
+
+    /** As [readAllAgain], for one phone: what was refused from it while it had viewing only is sent again. */
+    @Query("UPDATE SyncPeer SET lastSeq = 0 WHERE deviceId = :deviceId")
+    suspend fun readAgain(deviceId: String)
 }
 
 @Dao

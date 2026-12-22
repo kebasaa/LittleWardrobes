@@ -132,9 +132,6 @@ class MediaStore(
     /** Removes a photo or video from its record. The file stays for [KEEP_DAYS] days. */
     suspend fun detach(linkId: String): Boolean = writer.remove(tables.mediaLinks, linkId)
 
-    /** Undoes [detach]. */
-    suspend fun attachAgain(linkId: String): MediaLinkEntity? = writer.restore(tables.mediaLinks, linkId)
-
     /** The original, or null if this phone does not have it: not synced or not restored yet. */
     suspend fun fileOf(asset: MediaAssetEntity): File? = withContext(Dispatchers.IO) { files.find(asset.sha256) }
 

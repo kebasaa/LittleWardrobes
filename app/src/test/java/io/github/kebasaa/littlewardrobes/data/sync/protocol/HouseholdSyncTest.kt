@@ -2,22 +2,22 @@ package io.github.kebasaa.littlewardrobes.data.sync.protocol
 
 import io.github.kebasaa.littlewardrobes.data.db.Tables
 import io.github.kebasaa.littlewardrobes.data.merge.ChangeBatch
-import io.github.kebasaa.littlewardrobes.data.sync.discovery.PeerAddress
-import io.github.kebasaa.littlewardrobes.data.sync.transport.FrameConnection
-import io.github.kebasaa.littlewardrobes.ui.sync.status.SyncNowResult
-import io.github.kebasaa.littlewardrobes.ui.sync.status.SyncStatusViewModel
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.launch
 import io.github.kebasaa.littlewardrobes.data.merge.SyncPhones
+import io.github.kebasaa.littlewardrobes.data.sync.discovery.PeerAddress
 import io.github.kebasaa.littlewardrobes.data.sync.pairing.PairingPhone
 import io.github.kebasaa.littlewardrobes.data.sync.pairing.pair
+import io.github.kebasaa.littlewardrobes.data.sync.transport.FrameConnection
 import io.github.kebasaa.littlewardrobes.data.sync.transport.PeerTrust
+import io.github.kebasaa.littlewardrobes.ui.sync.status.SyncNowResult
+import io.github.kebasaa.littlewardrobes.ui.sync.status.SyncStatusViewModel
 import java.io.IOException
 import java.util.Collections
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -255,7 +255,9 @@ class HouseholdSyncTest {
         }
         val round = syncNow(anna, ben)
 
-        assertEquals(SyncProblem.NOT_FOUND, round.failed[ben.id])
+        // Refused, unless the connection was reset before the reason arrived.
+        val problem = round.failed[ben.id]
+        assertTrue("$problem", problem == SyncProblem.NOT_PAIRED || problem == SyncProblem.NOT_FOUND)
         assertNull(anna.phone.child("mia"))
         assertEquals(annasRows, anna.phone.rows())
         assertNull(anna.pairing.syncPeer(ben.id)?.lastSyncAt)
@@ -318,6 +320,43 @@ class HouseholdSyncTest {
         assertNull(anna.phone.child("mia"))
         assertNull(anna.pairing.syncPeer(ben.id)?.lastSyncAt)
         assertNull(ben.pairing.syncPeer(anna.id)?.lastSyncAt)
+    }
+
+    /** "Sync now" goes on without the screen that started it, and says what it did. */
+    @Test
+    fun syncNowRunsByItself() = runBlocking {
+        val (anna, ben) = pairedTwo()
+        ben.phone.addChild("mia", "Mia")
+
+        ben.listening {
+            anna.sync.start()
+            val done = withTimeout(SyncDevice.WAIT_MILLIS) { anna.sync.manual.first { !it.isRunning } }
+            assertEquals(listOf(ben.id), done.last?.synced)
+            assertFalse(done.wasStopped)
+        }
+        assertNotNull(anna.phone.child("mia"))
+        anna.sync.forgetLast()
+        assertEquals(ManualSync(), anna.sync.manual.value)
+
+        // Stopped at once: nothing hangs.
+        anna.sync.start()
+        anna.sync.stop()
+        val stopped = withTimeout(SyncDevice.WAIT_MILLIS) { anna.sync.manual.first { !it.isRunning } }
+        assertTrue(stopped.wasStopped || stopped.last != null)
+    }
+
+    /** One that this phone only heard of from another waits for "Sync now". */
+    @Test
+    fun onlyThePhonePairedHereIsNewlyPaired() = runBlocking {
+        val (anna, ben) = pairedTwo()
+        val carl = devices.add("Carl's phone")
+        pair(anna.pairing, carl.pairing)
+        syncNow(anna, ben)
+
+        assertTrue(carl.id in ben.pairing.peers.trusted.first().map { it.id })
+        assertFalse(ben.pairing.peers.pairedHere(carl.id))
+        assertTrue(ben.pairing.peers.pairedHere(anna.id))
+        assertTrue(anna.pairing.peers.pairedHere(carl.id))
     }
 
     @Test

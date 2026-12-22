@@ -223,7 +223,8 @@ class MediaStoreTest {
         assertEquals(listOf(report), links.observeByOwner(Tables.MEASUREMENT, "m").first().map { it.asset })
         assertNotNull(store.fileOf(picture))
 
-        assertEquals(link.id, store.attachAgain(link.id)?.id)
+        // As when the removal of a record is undone.
+        assertEquals(link.id, phone.writer.restore(phone.tables.mediaLinks, link.id)?.id)
         assertEquals(2, links.observeByOwner(Tables.MEASUREMENT, "m").first().size)
     }
 

@@ -3,8 +3,8 @@ package io.github.kebasaa.littlewardrobes.data.sync.identity
 import android.content.Context
 import java.io.File
 import java.io.IOException
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 /**
@@ -18,8 +18,9 @@ import kotlinx.serialization.json.Json
  *   That is a new install, or one restored from a Google backup or a transfer to a new phone,
  *   which bring the database but never the Keystore key (nor that folder); or a key that the
  *   Keystore lost. The old ID is never used again: the old phone may still use it, and the
- *   other phones would take the two for one and miss changes. The old ID is kept as
- *   [replacedDeviceId]: the new device must be paired with the household again.
+ *   other phones would take the two for one and miss changes. The new device must be paired with the
+ *   household again; `HouseholdViewModel` says so. The old ID is [replacedDeviceId] only if the record
+ *   came along, which a backup or a transfer by Android does not do.
  *
  * The key is kept in [keyStore] (the Android Keystore). If that does not exist (Robolectric) or
  * fails to make one, in [softwareStore]; the record says which. If the stored key cannot be read

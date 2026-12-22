@@ -5,18 +5,27 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.DeviceEntity
 import io.github.kebasaa.littlewardrobes.data.db.DeviceRole
+import io.github.kebasaa.littlewardrobes.data.db.TimelineEventType
+import io.github.kebasaa.littlewardrobes.data.repo.Achieved
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
 import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
+import io.github.kebasaa.littlewardrobes.ui.growth.addPhoto
+import io.github.kebasaa.littlewardrobes.ui.growth.scrollToAndClick
 import io.github.kebasaa.littlewardrobes.ui.inventory.addClothes
 import io.github.kebasaa.littlewardrobes.ui.inventory.recordSize
+import io.github.kebasaa.littlewardrobes.ui.milestones.addMilestone
+import io.github.kebasaa.littlewardrobes.ui.timeline.addTimelineEvent
 import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -81,6 +90,37 @@ class ViewingOnlyTest {
             compose.waitFor(addItems)
             compose.waitFor(haveMore)
             compose.waitFor(seasonMenu)
+        }
+    }
+
+    private fun tab(@StringRes id: Int): SemanticsMatcher = hasText(text(id)) and isSelectable()
+
+    @Test
+    fun aViewerOpensMilestonesAndEventsToReadThem() {
+        val anna = app.addChild("Anna").id
+        app.addMilestone(anna, "social.first_smile", Achieved.AtAge(1, 2), notes = "At grandma")
+        app.addTimelineEvent(
+            anna,
+            LocalDate.now().minusDays(3),
+            TimelineEventType.OTHER,
+            title = "First day at nursery",
+            description = "She waved at the door",
+            media = listOf(app.addPhoto("aa")),
+        )
+        makeViewer()
+        compose.launchApp().use {
+            compose.waitFor(hasContentDescription(text(R.string.more_options)))
+            compose.waitFor(tab(R.string.nav_milestones)).performClick()
+            waitUntilGone(hasText(text(R.string.milestones_own_add)))
+            // Its page, with the note that the list does not show; not its form.
+            compose.scrollToAndClick(hasText("Between 1 and 2 months") and hasClickAction())
+            compose.waitFor(hasText("At grandma") and hasClickAction().not())
+            compose.waitFor(hasContentDescription(text(R.string.navigate_back))).performClick()
+
+            compose.waitFor(tab(R.string.nav_timeline)).performClick()
+            compose.waitFor(hasText("First day at nursery") and hasClickAction()).performClick()
+            compose.waitFor(hasText("She waved at the door") and hasClickAction().not())
+            compose.waitFor(hasContentDescription(text(R.string.navigate_back)))
         }
     }
 

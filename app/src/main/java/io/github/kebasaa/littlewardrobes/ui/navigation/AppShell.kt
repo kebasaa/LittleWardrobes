@@ -2,8 +2,12 @@ package io.github.kebasaa.littlewardrobes.ui.navigation
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -96,7 +100,15 @@ fun AppShell(
             onRemoveProfile = onRemoveProfile,
             modifier = Modifier
                 .padding(padding)
-                .consumeWindowInsets(padding),
+                .consumeWindowInsets(padding)
+                .then(
+                    // In landscape beside the navigation bar and the camera: the tabs do not know of them.
+                    if (topLevel != null && !hasOwnTopBar) {
+                        Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                    } else {
+                        Modifier
+                    },
+                ),
         )
     }
 }

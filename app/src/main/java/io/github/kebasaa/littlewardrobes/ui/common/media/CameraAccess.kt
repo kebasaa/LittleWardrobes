@@ -52,11 +52,12 @@ fun rememberCameraAccess(onGranted: () -> Unit): CameraAccess {
     val context = LocalContext.current
     // Read again after a visit to the settings of the phone.
     var isGranted by remember { mutableStateOf(context.hasCameraPermission()) }
+    var wasRefused by rememberSaveable { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         isGranted = context.hasCameraPermission()
+        if (isGranted) wasRefused = false
         onPauseOrDispose {}
     }
-    var wasRefused by rememberSaveable { mutableStateOf(false) }
     val currentOnGranted by rememberUpdatedState(onGranted)
     val permission = rememberLauncherForActivityResult(
         contract = remember { ActivityResultContracts.RequestPermission() },

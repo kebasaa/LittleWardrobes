@@ -15,6 +15,7 @@ import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 
 /**
  * "Anna was deleted on the other phone. Delete Anna here too?"
@@ -29,6 +30,8 @@ data class DeletionQuestion(val profile: ProfileKey, val deletedBy: String)
  * ([SyncConflictEntity.ERASED]), so the question is still there after a restart.
  *
  * Whatever the answer is, the profile never goes back to the phone that deleted it, because that one refuses it.
+ *
+ * A phone with viewing only is not asked: it follows ([followAll]). It shows what the household has.
  */
 class DeletionQuestionRepository(
     private val database: AppDatabase,
@@ -65,6 +68,23 @@ class DeletionQuestionRepository(
                     ),
                 )
             }
+        }
+    }
+
+    /**
+     * On a phone with viewing only, after a sync: deletes what the phones with full access deleted (SYNC-15). Only
+     * those are noted, never a deletion by another viewer ([MergeRepository.apply]). What was kept with [keep], while
+     * this phone had full access itself, stays.
+     *
+     * One deletion can bring up the next: that of a pregnancy counts once its only born child is gone.
+     */
+    suspend fun followAll() {
+        var before = emptyList<DeletionQuestion>()
+        var questions = open.first()
+        while (questions.isNotEmpty() && questions != before) {
+            questions.forEach { delete(it.profile) }
+            before = questions
+            questions = open.first()
         }
     }
 

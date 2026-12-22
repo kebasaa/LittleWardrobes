@@ -264,6 +264,80 @@ class ViewerTrustTest {
         assertEquals(DeviceRole.FULL, anna.roleOf(carl))
     }
 
+    /**
+     * Carl's phone took a viewer's word before it heard that this phone is one: the role is in doubt then, and Ben's
+     * phone does not get full access by that.
+     */
+    @Test
+    fun aViewerStaysOneIfNoRoleCounts() = runBlocking {
+        val (anna, ben, carl) = household()
+        // As if Dora's phone had made Ben's a viewer after it had become one itself.
+        val dora = devices.add("Dora's phone")
+        assertPaired(pair(anna.pairing, dora.pairing, role = DeviceRole.VIEWER))
+        send(anna, carl)
+        val row = deviceRow(carl, ben.id)
+        val byViewer = row.copy(
+            fields = row.fields + ("roleSetAt" to JsonPrimitive(LATER)),
+            clocks = row.clocks + ("role" to farLater(dora.id)) + ("roleSetAt" to farLater(dora.id)),
+        )
+        carl.phone.tables.devices.updateVersion(byViewer)
+
+        // Any other news about it, without a later role.
+        ben.pairing.peers.renameThisDevice("Grandma's tablet")
+        send(ben, carl)
+        assertEquals("Grandma's tablet", carl.pairing.device(ben.id)?.name)
+        assertEquals(DeviceRole.VIEWER, carl.roleOf(ben))
+        send(anna, carl)
+        assertEquals(DeviceRole.VIEWER, carl.roleOf(ben))
+    }
+
+    // Deleted for good
+
+    @Test
+    fun aViewerFollowsADeletionAndTheOthersAreAsked() = runBlocking {
+        val (anna, ben, carl) = household()
+        anna.phone.erasure.eraseChild("mia")
+
+        for (other in listOf(ben, carl)) {
+            send(anna, other)
+            other.data.finish()
+        }
+
+        assertNull(ben.phone.child("mia"))
+        assertTrue(ben.phone.questions.open.first().isEmpty())
+        assertEquals("Mia", carl.phone.child("mia")?.name)
+        assertEquals(listOf("mia"), carl.phone.questions.open.first().map { it.profile.id })
+    }
+
+    @Test
+    fun aViewerFollowsNoDeletionByAViewer() = runBlocking {
+        val (anna, ben, _) = household()
+        val dora = devices.add("Dora's phone")
+        assertPaired(pair(anna.pairing, dora.pairing, role = DeviceRole.VIEWER))
+        send(anna, ben)
+
+        sendRows(dora, ben, emptyList(), erased = listOf(ErasedRow(Tables.CHILD, "mia", farLater(anna.id))))
+        ben.data.finish()
+
+        assertEquals("Mia", ben.phone.child("mia")?.name)
+    }
+
+    /** What the parents wanted to keep on this phone, while it had full access, stays when it becomes a viewer. */
+    @Test
+    fun aViewerKeepsWhatWasKeptBefore() = runBlocking {
+        val (anna, _, carl) = household()
+        anna.phone.erasure.eraseChild("mia")
+        send(anna, carl)
+        carl.phone.questions.keep(carl.phone.questions.open.first().single().profile)
+        assertTrue(anna.pairing.peers.setRole(carl.id, DeviceRole.VIEWER))
+
+        send(anna, carl)
+        carl.data.finish()
+
+        assertTrue(carl.pairing.peers.isViewer())
+        assertEquals("Mia", carl.phone.child("mia")?.name)
+    }
+
     // Changing the role
 
     @Test
@@ -287,6 +361,103 @@ class ViewerTrustTest {
         assertTrue(carl.pairing.peers.setRole(ben.id, DeviceRole.VIEWER))
         send(carl, anna)
         assertEquals(DeviceRole.VIEWER, anna.roleOf(ben))
+    }
+
+    /** As a sync does, from where [to] has read the log of [from] so far. */
+    private suspend fun sendNew(from: SyncDevice, to: SyncDevice) {
+        to.data.take(from.id, from.data.changesFor(to.id, to.data.readUpTo(from.id), limit = 100_000))
+    }
+
+    /** What Ben recorded before Anna made his phone a viewer was refused, but is not lost. */
+    @Test
+    fun whatWasRefusedArrivesOnceThePhoneHasFullAccessAgain() = runBlocking {
+        val anna = devices.add("Anna's phone")
+        val ben = devices.add("Ben's phone")
+        val carl = devices.add("Carl's phone")
+        assertPaired(pair(anna.pairing, ben.pairing))
+        assertPaired(pair(anna.pairing, carl.pairing))
+        suspend fun syncAll() = repeat(2) {
+            for (other in listOf(ben, carl)) {
+                // The phone that calls receives first.
+                sendNew(other, anna)
+                sendNew(anna, other)
+            }
+            sendNew(ben, carl)
+            sendNew(carl, ben)
+        }
+        syncAll()
+
+        ben.phone.addChild("leo", "Leo")
+        anna.pairing.now = anna.pairing.now.plusSeconds(60)
+        assertTrue(anna.pairing.peers.setRole(ben.id, DeviceRole.VIEWER))
+        syncAll()
+        assertTrue(ben.pairing.peers.isViewer())
+        assertNull(anna.phone.child("leo"))
+        assertNull(carl.phone.child("leo"))
+
+        anna.pairing.now = anna.pairing.now.plusSeconds(60)
+        assertTrue(anna.pairing.peers.setRole(ben.id, DeviceRole.FULL))
+        syncAll()
+
+        assertEquals("Leo", anna.phone.child("leo")?.name)
+        assertEquals("Leo", carl.phone.child("leo")?.name)
+    }
+
+    /** Anna's phone made Ben's a viewer before it became one itself. */
+    @Test
+    fun aRoleStaysIfThePhoneThatSetItBecomesAViewer() = runBlocking {
+        val (anna, ben, carl) = household()
+        carl.pairing.now = anna.pairing.now.plusSeconds(60)
+        assertTrue(carl.pairing.peers.setRole(anna.id, DeviceRole.VIEWER))
+
+        ben.pairing.peers.renameThisDevice("Grandma's tablet")
+        send(ben, carl)
+
+        assertEquals("Grandma's tablet", carl.pairing.device(ben.id)?.name)
+        assertEquals(DeviceRole.VIEWER, carl.roleOf(ben))
+    }
+
+    /** E.g. after it was removed, or restored from a backup: what it has is of that household. */
+    @Test
+    fun aViewerCanJoinItsHouseholdAsAViewerAgain() = runBlocking {
+        val (anna, ben, _) = household()
+        assertEquals("Mia", ben.phone.child("mia")?.name)
+        assertTrue(anna.pairing.peers.revoke(ben.id))
+        send(anna, ben)
+
+        assertPaired(pair(anna.pairing, ben.pairing, role = DeviceRole.VIEWER))
+
+        assertEquals(DeviceRole.VIEWER, anna.roleOf(ben))
+        assertTrue(ben.pairing.peers.isViewer())
+        assertTrue(ben.id in trusted(anna))
+    }
+
+    /** The records of the family that a viewer sees do not get into another household with it. */
+    @Test
+    fun aViewerJoinsNoOtherHousehold() = runBlocking {
+        val (_, ben, _) = household()
+        val eve = devices.add("Eve's phone")
+
+        for (role in DeviceRole.entries) {
+            val (_, joined) = pair(eve.pairing, ben.pairing, role = role, inviterWaits = true)
+            assertEquals(PairingResult.Failed(PairingProblem.VIEWER_OF_OTHER_HOUSEHOLD), joined)
+        }
+
+        assertNull(eve.pairing.device(ben.id))
+        assertNull(eve.phone.child("mia"))
+        assertTrue(ben.pairing.peers.isViewer())
+    }
+
+    /** The phone that shows the code decides the role, also of a phone that is a viewer already. */
+    @Test
+    fun aViewerGetsFullAccessWithACodeOfItsHousehold() = runBlocking {
+        val (anna, ben, _) = household()
+        anna.pairing.now = anna.pairing.now.plusSeconds(60)
+
+        assertPaired(pair(anna.pairing, ben.pairing, role = DeviceRole.FULL))
+
+        assertEquals(DeviceRole.FULL, anna.roleOf(ben))
+        assertFalse(ben.pairing.peers.isViewer())
     }
 
     @Test

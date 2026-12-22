@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kebasaa.littlewardrobes.notifications.PhotoReminderNotification
 import io.github.kebasaa.littlewardrobes.notifications.SizeReminderNotification
 import io.github.kebasaa.littlewardrobes.notifications.SizeRequest
+import io.github.kebasaa.littlewardrobes.notifications.SyncNotification
 import io.github.kebasaa.littlewardrobes.ui.children.AppHome
 import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.theme.LittleWardrobesTheme
@@ -39,6 +40,9 @@ class MainActivity : ComponentActivity() {
     /** The size of a size reminder that was tapped, until the wardrobe opens for it. */
     private var sizeRequest: SizeRequest? by mutableStateOf(null)
 
+    /** The notification that there is something to review after a sync was tapped, until the review opens. */
+    private var reviewRequest: Boolean by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The intent stays: neither a rotation nor opening the app again from the recent apps is a tap.
@@ -46,6 +50,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && !isFromRecents) {
             photoRequest = PhotoReminderNotification.childIdOf(intent)
             sizeRequest = SizeReminderNotification.requestOf(intent)
+            reviewRequest = SyncNotification.isReview(intent)
         }
         val container = (application as LittleWardrobesApp).container
         val appearanceStore = container.appearanceStore
@@ -79,17 +84,20 @@ class MainActivity : ComponentActivity() {
                         onPhotoRequestHandled = { photoRequest = null },
                         sizeRequest = sizeRequest,
                         onSizeRequestHandled = { sizeRequest = null },
+                        reviewRequest = reviewRequest,
+                        onReviewRequestHandled = { reviewRequest = false },
                     )
                 }
             }
         }
     }
 
-    /** A reminder was tapped while the app was open. */
+    /** A notification was tapped while the app was open. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         PhotoReminderNotification.childIdOf(intent)?.let { photoRequest = it }
         SizeReminderNotification.requestOf(intent)?.let { sizeRequest = it }
+        if (SyncNotification.isReview(intent)) reviewRequest = true
     }
 
     /**

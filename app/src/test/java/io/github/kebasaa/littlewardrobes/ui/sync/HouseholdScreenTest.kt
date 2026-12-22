@@ -41,9 +41,14 @@ class HouseholdScreenTest {
 
     private fun button(@StringRes id: Int): SemanticsMatcher = hasText(text(id)) and hasClickAction()
 
-    /** Another phone of the household, as a sync would have brought it. */
-    private fun addPhone(name: String): String = runBlocking {
+    /**
+     * Another phone of the household, as a sync would have brought it.
+     *
+     * @param isPaired whether this phone is one of the household too; not after a restore from a backup.
+     */
+    private fun addPhone(name: String, isPaired: Boolean = true): String = runBlocking {
         val id = SelfSignedCertificate.generate().fingerprint
+        if (isPaired) app.container.peers.renameThisDevice("This phone")
         app.container.writer.add(app.container.tables.devices, DeviceEntity(id, name, id, Instant.now()))
         id
     }
@@ -78,6 +83,22 @@ class HouseholdScreenTest {
 
         compose.waitFor(hasText("Kitchen tablet"))
         assertEquals("Kitchen tablet", runBlocking { app.container.peers.thisDevice.first() }?.name)
+    }
+
+    /** A restore or a move to a new phone brings the household's phones, but not that this phone is one of them. */
+    @Test
+    fun aRestoredPhoneSaysThatItHasToBePairedAgain() {
+        addPhone("Pixel B", isPaired = false)
+        start { compose.waitFor(hasText(text(R.string.sync_restored_notice))) }
+    }
+
+    @Test
+    fun aPhoneOfTheHouseholdIsNotTakenForARestoredOne() {
+        addPhone("Pixel B")
+        start {
+            compose.waitFor(hasText("Pixel B"))
+            compose.onNode(hasText(text(R.string.sync_restored_notice))).assertDoesNotExist()
+        }
     }
 
     @Test

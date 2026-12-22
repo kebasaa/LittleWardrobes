@@ -178,9 +178,9 @@ private fun PhotoSeries(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
             )
-            SymbolButton(R.drawable.ic_notifications, R.string.photos_reminder_open, onClick = onOpenReminder)
-            // The reminder is this phone's own; the form is not for a phone with viewing only.
+            // A phone with viewing only adds no photos, so it has no reminder of them either.
             if (LocalCanChange.current) {
+                SymbolButton(R.drawable.ic_notifications, R.string.photos_reminder_open, onClick = onOpenReminder)
                 SymbolButton(R.drawable.ic_edit, R.string.photos_form_edit, onClick = { onEdit(photo.eventId) })
             }
             ProfilePictureMenu(GalleryItem(photo.asset, linkId = photo.linkId), messages)

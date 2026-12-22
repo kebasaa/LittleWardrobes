@@ -78,18 +78,30 @@ class Pairing(
     suspend fun needsConfirmation(code: PairingCode): Boolean =
         withContext(Dispatchers.IO) { peers.isInOtherHousehold(code.householdId) }
 
-    /** Whether this phone cannot join with the viewing only of [code]: it has records of its own (SYNC-15). */
-    suspend fun cannotView(code: PairingCode): Boolean = code.role == DeviceRole.VIEWER && peers.hasOwnRecords()
+    /**
+     * Why this phone may not join the household of [code], null if it may (SYNC-15). It always may if it is in that
+     * household already or was before, e.g. a grandparent's phone that was removed or restored from a backup; the role
+     * is then the one of the code. Into another household,
+     * - a phone with viewing only does not go: the records on it are not its own to share;
+     * - one with records of its own does not go to view only: they would stay on it and reach no one.
+     */
+    suspend fun refusalOf(code: PairingCode): PairingProblem? = when {
+        !withContext(Dispatchers.IO) { peers.isInOtherHousehold(code.householdId) } -> null
+        peers.isViewer() -> PairingProblem.VIEWER_OF_OTHER_HOUSEHOLD
+        code.role == DeviceRole.VIEWER && peers.hasOwnRecords() -> PairingProblem.VIEWER_HAS_RECORDS
+        else -> null
+    }
 
     /** Joins the household of the phone that shows [code]. Cancelling the coroutine stops it. */
     suspend fun join(code: PairingCode): PairingResult {
+        val refusal = refusalOf(code)
         val closer = Closer()
         return try {
             closing(closer) {
                 when {
                     code.version != PairingCode.VERSION -> PairingResult.Failed(PairingProblem.VERSION)
                     code.deviceId == deviceId() -> PairingResult.Failed(PairingProblem.SAME_DEVICE)
-                    cannotView(code) -> PairingResult.Failed(PairingProblem.VIEWER_HAS_RECORDS)
+                    refusal != null -> PairingResult.Failed(refusal)
                     else -> try {
                         joinWith(code, closer)
                     } catch (e: Failure) {

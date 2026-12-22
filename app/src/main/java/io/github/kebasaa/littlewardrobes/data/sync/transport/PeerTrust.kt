@@ -14,11 +14,5 @@ fun interface PeerTrust {
     companion object {
         /** Exactly the device with this certificate. */
         fun only(fingerprint: String): PeerTrust = PeerTrust { it == fingerprint }
-
-        /** Any of these certificates. */
-        fun anyOf(fingerprints: Set<String>): PeerTrust {
-            val pinned = fingerprints.toSet()
-            return PeerTrust { it in pinned }
-        }
     }
 }

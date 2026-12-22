@@ -48,8 +48,10 @@ class JoinViewModel(private val pairing: Pairing) : ViewModel() {
         val code = PairingCode.parse(text)
         when {
             code != null -> job = viewModelScope.launch {
+                val refusal = pairing.refusalOf(code)
                 when {
-                    pairing.cannotView(code) -> mutableState.value = JoinState.HasRecords
+                    refusal == PairingProblem.VIEWER_HAS_RECORDS -> mutableState.value = JoinState.HasRecords
+                    refusal != null -> mutableState.value = JoinState.Failed(refusal)
                     pairing.needsConfirmation(code) -> mutableState.value = JoinState.Confirming(code)
                     else -> join(code)
                 }

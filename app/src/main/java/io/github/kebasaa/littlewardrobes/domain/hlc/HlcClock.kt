@@ -44,6 +44,9 @@ class HlcClock(
     private var wallMillis = 0L
     private var counter = 0
 
+    /** The ID of this device, as in its timestamps. */
+    val device: String get() = deviceId()
+
     /** The timestamp for a change made now on this device. */
     @Synchronized
     fun next(): Hlc {

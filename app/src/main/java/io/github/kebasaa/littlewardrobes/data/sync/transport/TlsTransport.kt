@@ -10,6 +10,7 @@ import java.net.Socket
 import java.net.SocketException
 import java.security.SecureRandom
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLException
 import javax.net.ssl.SSLPeerUnverifiedException
 import javax.net.ssl.SSLServerSocket
 import javax.net.ssl.SSLSocket
@@ -38,7 +39,9 @@ class TlsTransport(
     /**
      * Connects to the device at [address] and [port] that [trust] accepts. Throws
      * [NonLocalAddressException] for an address outside the home network, before any connection;
-     * any other [IOException] if it cannot connect or either side refuses the other.
+     * [PeerRefusedException] if the right device is there but refuses this one (as far as that can be told: not
+     * with TLS 1.2, nor if the connection was reset first); any other [IOException] if it cannot connect or either
+     * side refuses the other.
      */
     fun connect(address: InetAddress, port: Int, trust: PeerTrust): FrameConnection {
         LocalAddresses.requireLocal(address)
@@ -61,7 +64,11 @@ class TlsTransport(
             socket.soTimeout = timeouts.handshakeMillis
             socket.startHandshake()
             val connection = FrameConnection(socket, verifiedPeer(socket, trust), timeouts, maxFrameBytes, json)
-            connection.awaitAccepted()
+            try {
+                connection.awaitAccepted()
+            } catch (e: SSLException) {
+                throw PeerRefusedException(e)
+            }
             socket.soTimeout = timeouts.readMillis
             return connection
         } catch (e: Throwable) {

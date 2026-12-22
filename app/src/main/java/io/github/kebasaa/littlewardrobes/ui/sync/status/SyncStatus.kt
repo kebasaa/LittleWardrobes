@@ -42,6 +42,9 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.sync.protocol.SyncProblem
 import io.github.kebasaa.littlewardrobes.data.sync.protocol.SyncProgress
 import io.github.kebasaa.littlewardrobes.data.sync.protocol.SyncStep
+import io.github.kebasaa.littlewardrobes.notifications.NotificationChannels
+import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
+import io.github.kebasaa.littlewardrobes.ui.common.rememberNotificationAccess
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -188,14 +191,26 @@ fun SyncStatusSection(
     }
 }
 
-/** "Sync once a day", with the whole row as the switch. */
+/**
+ * "Sync once a day", with the whole row as the switch. Turning it on also asks for the permission to notify, to say
+ * that there is something to review; the sync works without it. A phone with viewing only reviews nothing.
+ */
 @Composable
 private fun DailySyncRow(isOn: Boolean, onChange: (Boolean) -> Unit) {
+    val access = rememberNotificationAccess(NotificationChannels.SYNC, onGranted = {})
+    val canReview = LocalCanChange.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .toggleable(value = isOn, role = Role.Switch, onValueChange = onChange)
+            .toggleable(
+                value = isOn,
+                role = Role.Switch,
+                onValueChange = { on ->
+                    onChange(on)
+                    if (on && canReview) access.request()
+                },
+            )
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

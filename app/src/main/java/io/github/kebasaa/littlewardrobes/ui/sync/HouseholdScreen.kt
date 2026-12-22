@@ -124,7 +124,7 @@ private fun Household(
         ) {
             Text(stringResource(R.string.sync_rename_this_phone))
         }
-        shown.replaced?.let { Paragraph(stringResource(R.string.sync_restored_notice, it.name)) }
+        if (shown.isRestored) Paragraph(stringResource(R.string.sync_restored_notice))
 
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         SectionTitle(stringResource(R.string.sync_paired_title))

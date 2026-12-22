@@ -50,7 +50,7 @@ fun LinkedMedia.asGalleryItem(): GalleryItem = GalleryItem(asset, caption, role,
  * others follow by swiping. Draws nothing if [items] is empty.
  *
  * @param onRemove if given, the full-screen view offers "Remove". Detaching keeps the file for 30
- *   days (`MediaStore.detach`, `attachAgain`), so it needs no confirmation but an undo.
+ *   days (`MediaStore.detach`), so it needs no confirmation but an undo.
  */
 @Composable
 fun MediaGallery(

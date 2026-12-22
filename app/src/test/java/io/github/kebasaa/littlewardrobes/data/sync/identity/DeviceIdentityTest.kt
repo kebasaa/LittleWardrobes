@@ -93,10 +93,13 @@ class DeviceIdentityTest {
         noBackup.listFiles().orEmpty().forEach { it.delete() }
         val restoredKeyStore = FakeKeyStore()
 
-        val newId = identity(restoredKeyStore).deviceId()
+        val restored = identity(restoredKeyStore)
+        val newId = restored.deviceId()
 
         assertNotEquals(oldId, newId)
         assertEquals(restoredKeyStore.key!!.fingerprint, newId)
+        // Nothing says here what it was before: the Household screen sees it in the list of phones.
+        assertNull(restored.replacedDeviceId())
     }
 
     /** A record that is gone or damaged while the key stays: the key is not used again either. */

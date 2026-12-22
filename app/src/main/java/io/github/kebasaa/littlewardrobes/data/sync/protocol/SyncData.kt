@@ -9,6 +9,7 @@ import io.github.kebasaa.littlewardrobes.data.db.Tables
 import io.github.kebasaa.littlewardrobes.data.media.MediaFiles
 import io.github.kebasaa.littlewardrobes.data.merge.ChangeBatch
 import io.github.kebasaa.littlewardrobes.data.merge.ChangeSource
+import io.github.kebasaa.littlewardrobes.data.merge.DeletionQuestionRepository
 import io.github.kebasaa.littlewardrobes.data.merge.MergeRepository
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
 import java.io.File
@@ -50,6 +51,7 @@ class SyncData(
     private val database: AppDatabase,
     private val changes: ChangeSource,
     private val merge: MergeRepository,
+    private val deletions: DeletionQuestionRepository,
     private val media: MediaFiles,
     private val arrivals: MediaArrivals,
     val deviceId: () -> String,
@@ -106,8 +108,14 @@ class SyncData(
         }
     }
 
-    /** Once all changes of another phone have arrived ([MergeRepository.finish]). */
-    suspend fun finish() = merge.finish()
+    /**
+     * Once all changes of another phone have arrived ([MergeRepository.finish]). A phone with viewing only then follows
+     * the deletions, which the others ask about.
+     */
+    suspend fun finish() {
+        merge.finish()
+        if (isViewer()) deletions.followAll()
+    }
 
     /** A sync with [peerId] ended well. */
     suspend fun synced(peerId: String) = updatePeer(peerId) { it.copy(lastSyncAt = now()) }
@@ -118,7 +126,7 @@ class SyncData(
         return withContext(Dispatchers.IO) { assets.filter { media.find(it.sha256) == null } }
     }
 
-    /** The file with [sha256], if it is the file of a live asset here; nothing else is given out; a viewer gives none. */
+    /** The file with [sha256], if a live asset here has it; nothing else is given out, and a viewer gives none. */
     suspend fun fileToSend(sha256: String): File? {
         if (isViewer()) return null
         val asset = database.mediaAssetDao().findById(FixedIds.mediaAsset(sha256)) ?: return null

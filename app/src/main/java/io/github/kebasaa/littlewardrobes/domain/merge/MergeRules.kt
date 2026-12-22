@@ -22,6 +22,9 @@ data class MergeRules(
      */
     val unarchivedBy: String? = null,
 ) {
+    /** The fields that a conflict is about: those of the group with this [name], or the field itself. */
+    fun fieldsOf(name: String): List<String> = groups.firstOrNull { it.name == name }?.fields ?: listOf(name)
+
     companion object {
         /** In every table that has it. Two dates of archiving mean the same. */
         const val ARCHIVED_AT = "archivedAt"

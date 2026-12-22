@@ -268,10 +268,12 @@ class DeletionQuestionRepositoryTest {
         assertEquals(setOf(Tables.HOUSEHOLD), a.rows().map { it.table }.toSet())
     }
 
-    /** Its pregnancy was deleted with it, and so was the baby that was set aside at the birth. */
+    /** Its pregnancy was deleted with it, and so was the baby that was set aside before, without any records. */
     @Test
     fun anOnlyChildIsOneQuestionToo() = runTest {
         val id = addPregnancy(babyCount = 2)
+        val two = PregnancyDetails(babyCount = 2, names = listOf(null, null))
+        a.later().pregnancies.update(id, two, PregnancyDetails(names = listOf(null), setAside = setOf(2)))
         addBirths(id, 1)
         val child = ProfileKey(ProfileKind.CHILD, FixedIds.expectedBaby(id, 1))
         a.later().erasure.eraseChild(child.id)
@@ -279,6 +281,21 @@ class DeletionQuestionRepositoryTest {
         assertEquals(listOf(DeletionQuestion(child, "a")), b.open())
 
         b.questions.delete(child)
+        assertEquals(setOf(Tables.HOUSEHOLD), b.rows().map { it.table }.toSet())
+        assertEquals(emptyList<DeletionQuestion>(), b.open())
+    }
+
+    /** First the child, then the pregnancy that stayed for the other twin: both are followed at once (SYNC-15). */
+    @Test
+    fun oneDeletionAfterTheOtherIsFollowed() = runTest {
+        val id = addPregnancy(babyCount = 2)
+        addBirths(id, 1)
+        a.later().erasure.eraseChild(FixedIds.expectedBaby(id, 1))
+        a.later().erasure.erasePregnancy(id)
+        sync(a, b)
+
+        b.questions.followAll()
+
         assertEquals(setOf(Tables.HOUSEHOLD), b.rows().map { it.table }.toSet())
         assertEquals(emptyList<DeletionQuestion>(), b.open())
     }

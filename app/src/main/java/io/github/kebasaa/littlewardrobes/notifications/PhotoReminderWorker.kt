@@ -31,7 +31,10 @@ class PhotoReminderWorker(context: Context, parameters: WorkerParameters) : Coro
     override suspend fun doWork(): Result {
         val reminders = (applicationContext as LittleWardrobesApp).container.photoReminders
         val today = LocalDate.now()
-        reminders.takeDue(today).forEach { PhotoReminderNotification.show(applicationContext, it) }
+        // While Android shows nothing, no reminder is used up.
+        if (applicationContext.canNotify(NotificationChannels.PHOTO_REMINDERS)) {
+            reminders.takeDue(today).forEach { PhotoReminderNotification.show(applicationContext, it) }
+        }
         if (reminders.isAnyOn(today)) {
             // After this run, which counts as still there: KEEP would do nothing, REPLACE would stop it.
             WorkManager.getInstance(applicationContext)
@@ -48,8 +51,9 @@ class PhotoReminderWorker(context: Context, parameters: WorkerParameters) : Coro
             .build()
 
         /**
-         * Plans the next run, or takes it away if no reminder is on. Called on every app start and
-         * after a reminder was changed; a run that is planned already stays.
+         * Plans the next run, or takes it away if no reminder is on. Called on every app start and after a reminder
+         * was changed or a child archived, restored or removed; a run that is planned already stays. What is shown
+         * about a child that is not reminded of any more is taken away.
          *
          * Does nothing in tests, see `MediaCleanupWorker.schedule`.
          */
@@ -58,7 +62,9 @@ class PhotoReminderWorker(context: Context, parameters: WorkerParameters) : Coro
             val app = context.applicationContext as LittleWardrobesApp
             CoroutineScope(Dispatchers.IO).launch {
                 val workManager = WorkManager.getInstance(app)
-                if (app.container.photoReminders.isAnyOn(LocalDate.now())) {
+                val active = app.container.photoReminders.active(LocalDate.now())
+                PhotoReminderNotification.cancelExcept(app, active)
+                if (active.isNotEmpty()) {
                     workManager.enqueueUniqueWork(NAME, ExistingWorkPolicy.KEEP, nextRun())
                 } else {
                     workManager.cancelUniqueWork(NAME)
@@ -100,6 +106,14 @@ object PhotoReminderNotification {
     /** Takes the reminder of a child away, once there is a new photo. */
     fun cancel(context: Context, childId: String) {
         context.getSystemService(NotificationManager::class.java)?.cancel(childId, ID)
+    }
+
+    /** Takes away the reminders about all other children. */
+    fun cancelExcept(context: Context, childIds: Set<String>) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.activeNotifications
+            .filter { it.id == ID && it.tag !in childIds }
+            .forEach { manager.cancel(it.tag, ID) }
     }
 
     /** Opens the app with an empty photo form for the child, see [childIdOf]. */

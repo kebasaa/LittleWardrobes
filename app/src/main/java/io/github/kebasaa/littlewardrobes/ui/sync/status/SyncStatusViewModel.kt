@@ -10,15 +10,15 @@ import io.github.kebasaa.littlewardrobes.AppContainer
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.data.db.SyncPeerEntity
 import io.github.kebasaa.littlewardrobes.data.sync.peers.PairedDevice
+import io.github.kebasaa.littlewardrobes.data.sync.protocol.HouseholdSync
+import io.github.kebasaa.littlewardrobes.data.sync.protocol.ManualSync
 import io.github.kebasaa.littlewardrobes.data.sync.protocol.SyncActivity
 import io.github.kebasaa.littlewardrobes.data.sync.protocol.SyncProblem
 import io.github.kebasaa.littlewardrobes.data.sync.protocol.SyncProgress
 import io.github.kebasaa.littlewardrobes.data.sync.protocol.SyncRound
 import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -83,6 +83,10 @@ internal class SyncStatusSource(private val container: AppContainer) {
     val activity: Flow<SyncActivity> = trusted.map { it.isNotEmpty() }.distinctUntilChanged()
         .flatMapLatest { isPaired -> if (isPaired) container.sync.state else flowOf(SyncActivity()) }
 
+    /** "Sync now", which goes on when the screen is left. */
+    val manual: Flow<ManualSync> = trusted.map { it.isNotEmpty() }.distinctUntilChanged()
+        .flatMapLatest { isPaired -> if (isPaired) container.sync.manual else flowOf(ManualSync()) }
+
     /** None on a phone with viewing only, which decides nothing (SYNC-15). */
     val toReview: Flow<Int> = combine(
         container.syncConflicts.open,
@@ -96,49 +100,36 @@ internal class SyncStatusSource(private val container: AppContainer) {
     val isDaily: Flow<Boolean> = container.syncSettings.isDaily
 }
 
-/** The status in the Household screen, and "Sync now". */
+/**
+ * The status in the Household screen, and "Sync now". It only watches the sync, which runs on in [HouseholdSync] when
+ * the screen is left; what it did is shown until then, or at the next visit if it was still running.
+ *
+ * @param sync only called once a phone is paired.
+ */
 class SyncStatusViewModel internal constructor(
     private val source: SyncStatusSource,
-    private val runSync: suspend () -> SyncRound,
-    private val stopSyncs: () -> Unit,
+    private val sync: () -> HouseholdSync,
     private val setDaily: suspend (Boolean) -> Unit,
 ) : ViewModel() {
-    private val isSyncing = MutableStateFlow(false)
-    private val result = MutableStateFlow<SyncNowResult?>(null)
-    private var syncJob: Job? = null
-
     val ui: StateFlow<SyncStatusUi?> = combine(
         combine(source.trusted, source.syncPeers, source.activity) { d, r, a -> peerStatus(d, r, a) },
         source.toReview,
-        isSyncing,
-        result,
+        source.manual,
         source.isDaily,
-    ) { peers, toReview, syncing, last, isDaily -> SyncStatusUi(peers, toReview, syncing, last, isDaily) }
+    ) { peers, toReview, manual, isDaily ->
+        val result = if (manual.wasStopped) SyncNowResult.STOPPED else manual.last?.let(::resultOf)
+        SyncStatusUi(peers, toReview, manual.isRunning, result, isDaily)
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MILLIS), initialValue = null)
 
     /** Syncs with every phone of the household that can be found. */
-    fun syncNow() {
-        if (isSyncing.value) return
-        isSyncing.value = true
-        result.value = null
-        syncJob = viewModelScope.launch {
-            try {
-                val round = runSync()
-                result.value = resultOf(round)
-            } finally {
-                isSyncing.value = false
-            }
-        }
-    }
+    fun syncNow() = sync().start()
 
     /** Stops the syncs that are running; the next one goes on where they stopped. */
-    fun stop() {
-        val running = syncJob?.takeIf { it.isActive }
-        if (running != null) {
-            running.cancel()
-            result.value = SyncNowResult.STOPPED
-        }
-        stopSyncs()
+    fun stop() = sync().stop()
+
+    override fun onCleared() {
+        if (ui.value?.result != null) sync().forgetLast()
     }
 
     fun setDailySync(on: Boolean) {
@@ -176,8 +167,7 @@ class SyncStatusViewModel internal constructor(
                 val container = (this[APPLICATION_KEY] as LittleWardrobesApp).container
                 SyncStatusViewModel(
                     source = SyncStatusSource(container),
-                    runSync = { container.sync.syncNow() },
-                    stopSyncs = { container.sync.stop() },
+                    sync = { container.sync },
                     setDaily = container.syncSettings::setDaily,
                 )
             }

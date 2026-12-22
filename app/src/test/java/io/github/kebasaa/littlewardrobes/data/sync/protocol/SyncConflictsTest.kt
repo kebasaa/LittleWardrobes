@@ -1,5 +1,6 @@
 package io.github.kebasaa.littlewardrobes.data.sync.protocol
 
+import app.cash.turbine.test
 import io.github.kebasaa.littlewardrobes.data.db.MilestoneRecordEntity
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.db.Tables
@@ -85,6 +86,28 @@ class SyncConflictsTest {
         assertEquals("Mia Rose", a.child("mia")?.name)
         assertEquals("Mia Rose", b.child("mia")?.name)
         assertTrue(open(a, b).isEmpty())
+    }
+
+    /** Settled on the normal screen: it leaves the review, and choosing there still ends the question. */
+    @Test
+    fun aValueThatWasChangedSinceIsNotAsked() = runTest {
+        a.addChild("mia", "Mia")
+        syncAll(a, b)
+        a.later().rename("mia", "Mia Rose")
+        b.later().rename("mia", "Mia R.")
+        syncAll(a, b)
+        val (phone, conflict) = firstOpen()
+
+        phone.review().open.test {
+            assertEquals(listOf(conflict.id), awaitItem().map { it.id })
+            phone.later().rename("mia", "Mia Rosa")
+            assertEquals(emptyList<OpenConflict>(), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+        phone.review().takeOther(conflict.id)
+
+        assertEquals("Mia Rosa", phone.child("mia")?.name)
+        assertNotNull(phone.db.syncConflictDao().findById(conflict.id)?.resolvedAt)
     }
 
     @Test

@@ -67,7 +67,14 @@ class ConflictTextsTest {
 
     private suspend fun question(table: String, id: String, field: String, kept: JsonElement, other: JsonElement) =
         texts.textOf(
-            OpenConflict(1, table, field, checkNotNull(a.tables.all.single { it.name == table }.findVersion(id)), kept, other),
+            OpenConflict(
+                1,
+                table,
+                field,
+                checkNotNull(a.tables.all.single { it.name == table }.findVersion(id)),
+                kept,
+                other,
+            ),
             SyncPhone.day,
         )
 
@@ -75,7 +82,7 @@ class ConflictTextsTest {
     fun valuesAreInTheWordsOfTheScreens() = runTest {
         fill()
         val size = question(Tables.INVENTORY_LINE, "line-anna", "sizeKey", JsonPrimitive("eu68"), JsonPrimitive("eu74"))
-        assertEquals("Anna: clothes and essentials", size.title)
+        assertEquals("Anna: Hat, 68 · 3–6 months, Summer", size.title)
         assertEquals("Size: 68 · 3–6 months, or 74 · 6–9 months?", size.question)
 
         val season =
@@ -91,6 +98,11 @@ class ConflictTextsTest {
 
         val weight = question(Tables.CHILD, "anna", "birthWeightG", JsonPrimitive(3400), JsonPrimitive(3450))
         assertEquals("Birth weight: 3400 g, or 3450 g?", weight.question)
+
+        val item = question(Tables.INVENTORY_ITEM, "item-anna", "deletedAt", JsonNull, JsonPrimitive("2026-09-25"))
+        assertEquals("Anna: Hat", item.title)
+        val hats = question(Tables.INVENTORY_CATEGORY, "category-anna", "note", JsonPrimitive("wool"), JsonNull)
+        assertEquals("Anna: Hats", hats.title)
 
         val category =
             question(Tables.INVENTORY_ITEM, "item-anna", "categoryId", JsonPrimitive("category-anna"), JsonNull)

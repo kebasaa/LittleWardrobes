@@ -172,5 +172,6 @@ internal fun problemText(problem: PairingProblem): String = stringResource(
         PairingProblem.SAME_DEVICE -> R.string.sync_problem_same_device
         PairingProblem.INTERRUPTED -> R.string.sync_problem_interrupted
         PairingProblem.VIEWER_HAS_RECORDS -> R.string.sync_role_join_has_records
+        PairingProblem.VIEWER_OF_OTHER_HOUSEHOLD -> R.string.sync_role_join_other_household
     },
 )
