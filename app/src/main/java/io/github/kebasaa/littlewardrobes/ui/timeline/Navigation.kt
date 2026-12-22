@@ -10,6 +10,7 @@ import io.github.kebasaa.littlewardrobes.ui.common.RemovalKind
 import io.github.kebasaa.littlewardrobes.ui.common.removalFrom
 import io.github.kebasaa.littlewardrobes.ui.common.returnWithRemoval
 import io.github.kebasaa.littlewardrobes.ui.navigation.TimelineRoute
+import io.github.kebasaa.littlewardrobes.ui.timeline.details.EntryScreen
 import io.github.kebasaa.littlewardrobes.ui.timeline.events.AddEntryButton
 import io.github.kebasaa.littlewardrobes.ui.timeline.events.EventFormScreen
 import io.github.kebasaa.littlewardrobes.ui.timeline.feed.TimelineScreen
@@ -33,6 +34,13 @@ data class ChildPhotosRoute(val childId: String, val eventId: String? = null)
 @Serializable
 data class EventFormRoute(val childId: String, val eventId: String? = null)
 
+/**
+ * Shows the event [recordId], or with [definitionKey] the record of that milestone, on a phone with viewing only: the
+ * forms are closed there.
+ */
+@Serializable
+data class EntryRoute(val childId: String, val recordId: String, val definitionKey: String? = null)
+
 /** The photo reminder of a child on this phone. */
 @Serializable
 data class PhotoReminderRoute(val childId: String)
@@ -50,6 +58,7 @@ fun NavGraphBuilder.timelineGraph(navController: NavController) {
             onOpen = open,
             removals = listOf(
                 removalFrom(entry, RemovalKind.GROWTH),
+                removalFrom(entry, RemovalKind.SHOES),
                 removalFrom(entry, RemovalKind.MILESTONE),
                 removalFrom(entry, RemovalKind.TIMELINE),
                 removalFrom(entry, RemovalKind.PREGNANCY_ENTRY),
@@ -90,10 +99,16 @@ fun NavGraphBuilder.timelineGraph(navController: NavController) {
             )
         }
     }
+    composable<EntryRoute> { entry ->
+        val route = remember(entry) { entry.toRoute<EntryRoute>() }
+        EntryScreen(route = route, onBack = { navController.navigateUp() })
+    }
     composable<PhotoReminderRoute> { entry ->
-        PhotoReminderScreen(
-            childId = entry.toRoute<PhotoReminderRoute>().childId,
-            onBack = { navController.navigateUp() },
-        )
+        ChangeScreen(onBack = { navController.navigateUp() }) {
+            PhotoReminderScreen(
+                childId = entry.toRoute<PhotoReminderRoute>().childId,
+                onBack = { navController.navigateUp() },
+            )
+        }
     }
 }

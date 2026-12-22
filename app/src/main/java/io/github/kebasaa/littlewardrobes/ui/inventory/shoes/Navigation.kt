@@ -19,8 +19,8 @@ data class ShoeSizesRoute(val childId: String)
 data class ShoeSizeFormRoute(val childId: String, val recordId: String? = null)
 
 /**
- * The screens of the shoe sizes, reached from the shoes in the wardrobe and from the Growth tab; one line in
- * `inventoryGraph`.
+ * The screens of the shoe sizes, reached from the shoes in the wardrobe, the Growth tab and the timeline; one line
+ * in `inventoryGraph`.
  */
 fun NavGraphBuilder.shoesGraph(navController: NavController) {
     val open: (Any) -> Unit = { route -> navController.navigate(route) { launchSingleTop = true } }

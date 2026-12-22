@@ -44,6 +44,7 @@ import io.github.kebasaa.littlewardrobes.ui.growth.measurements.shortValueText
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.valueText
 import io.github.kebasaa.littlewardrobes.ui.growth.sizes.RecordedSize
 import io.github.kebasaa.littlewardrobes.ui.growth.sizes.sizeText
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.shoeSizeLabel
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.MilestoneTexts
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.achievedText
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.milestoneType
@@ -236,6 +237,19 @@ private fun cardText(entry: TimelineEntry, state: TimelineState, milestoneTexts:
                     null
                 },
             )
+        }
+        TimelineKind.SHOE_SIZE -> {
+            val size = row.subject?.let { state.shoeSizes[it] }?.let { shoeSizeLabel(it) }
+            if (size == null) {
+                CardText(headline = stringResource(R.string.shoes_size_unknown), time = time, note = note)
+            } else {
+                CardText(
+                    // It would look like a clothing size without the word.
+                    headline = stringResource(R.string.shoes_size_heading, size.primary, size.secondary),
+                    time = time,
+                    note = note,
+                )
+            }
         }
         TimelineKind.MILESTONE -> CardText(
             // The query brings the name of an own milestone; that of a built-in one is in the app.

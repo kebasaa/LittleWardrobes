@@ -58,6 +58,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
 import io.github.kebasaa.littlewardrobes.data.repo.TimelineEntry
 import io.github.kebasaa.littlewardrobes.data.repo.TimelineRepository
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneCatalogue
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
 import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
@@ -66,11 +67,13 @@ import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
 import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.growth.MeasurementFormRoute
 import io.github.kebasaa.littlewardrobes.ui.growth.SizeFormRoute
+import io.github.kebasaa.littlewardrobes.ui.inventory.shoes.ShoeSizeFormRoute
 import io.github.kebasaa.littlewardrobes.ui.milestones.MilestoneFormRoute
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.rememberMilestoneTexts
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.PregnancyEntryRoute
 import io.github.kebasaa.littlewardrobes.ui.timeline.ChildPhotoFormRoute
 import io.github.kebasaa.littlewardrobes.ui.timeline.ChildPhotosRoute
+import io.github.kebasaa.littlewardrobes.ui.timeline.EntryRoute
 import io.github.kebasaa.littlewardrobes.ui.timeline.EventFormRoute
 import java.time.LocalDate
 import kotlinx.coroutines.Deferred
@@ -89,6 +92,7 @@ data class TimelineState(
     /** Newest first. */
     val entries: List<TimelineEntry>,
     val slots: SizeSlots,
+    val shoeSizes: ShoeSizes,
     val milestones: MilestoneCatalogue,
 )
 
@@ -98,6 +102,7 @@ class TimelineViewModel(
     profiles: ProfileRepository,
     private val timeline: TimelineRepository,
     slots: Deferred<SizeSlots>,
+    shoeSizes: Deferred<ShoeSizes>,
     milestones: Deferred<MilestoneCatalogue>,
 ) : ViewModel() {
     /** Null until everything has been read, and while no child is current. */
@@ -111,6 +116,7 @@ class TimelineViewModel(
                         child = child,
                         entries = entries,
                         slots = slots.await(),
+                        shoeSizes = shoeSizes.await(),
                         milestones = milestones.await(),
                     )
                 }
@@ -131,6 +137,7 @@ class TimelineViewModel(
                     profiles = container.profiles,
                     timeline = container.timeline,
                     slots = container.sizeSlots,
+                    shoeSizes = container.shoeSizes,
                     milestones = container.milestoneCatalogue,
                 )
             }
@@ -193,7 +200,6 @@ private fun ChildTimeline(
     val active = chosen intersect filters.toSet()
     val years = remember(state.entries, active) { state.entries.narrowedTo(active).byYear() }
     val yearNames = years.associate { it.year to headingText(it.year, state.child.birthDate, today) }
-    // A phone with viewing only opens only the photo series: every other entry opens in its form.
     val canChange = LocalCanChange.current
 
     Column(Modifier.fillMaxSize()) {
@@ -226,7 +232,7 @@ private fun ChildTimeline(
                     )
                 }
                 items(section.entries, key = { it.row.id }, contentType = { it.row.kind }) { entry ->
-                    val route = routeOf(entry, state)?.takeIf { canChange || it is ChildPhotosRoute }
+                    val route = if (canChange) routeOf(entry, state) else viewingRouteOf(entry, state)
                     TimelineCard(
                         entry = entry,
                         state = state,
@@ -252,6 +258,8 @@ private fun routeOf(entry: TimelineEntry, state: TimelineState): Any? {
         // A size that only a newer version of the app knows cannot be shown in the form.
         TimelineKind.CLOTHING_SIZE ->
             if (row.subject?.let { state.slots[it] } == null) null else SizeFormRoute(childId, row.id)
+        TimelineKind.SHOE_SIZE ->
+            if (row.subject?.let { state.shoeSizes[it] } == null) null else ShoeSizeFormRoute(childId, row.id)
         TimelineKind.MILESTONE ->
             row.subject?.let { MilestoneFormRoute(childId, definitionKey = it, recordId = row.id) }
         // In the series of all photos. An entry that has lost its photo can only be found in its form.
@@ -264,6 +272,24 @@ private fun routeOf(entry: TimelineEntry, state: TimelineState): Any? {
         TimelineKind.OTHER_EVENT -> EventFormRoute(childId, row.id)
         TimelineKind.PREGNANCY_ENTRY ->
             entry.pregnancy?.let { PregnancyEntryRoute(it.profile.pregnancy.id, row.id) }
+    }
+}
+
+/**
+ * As [routeOf] for a phone with viewing only (SYNC-15), where the forms are closed. Null for what the card shows
+ * completely, and for an entry of the pregnancy.
+ */
+private fun viewingRouteOf(entry: TimelineEntry, state: TimelineState): Any? {
+    val row = entry.row
+    val childId = state.child.id
+    return when (row.kind) {
+        TimelineKind.MILESTONE -> row.subject?.let { EntryRoute(childId, row.id, definitionKey = it) }
+        TimelineKind.CHILD_PHOTO ->
+            if (row.thumbnailAssetId == null) EntryRoute(childId, row.id) else ChildPhotosRoute(childId, row.id)
+        TimelineKind.OTHER_EVENT -> EntryRoute(childId, row.id)
+        TimelineKind.MEASUREMENT, TimelineKind.CLOTHING_SIZE, TimelineKind.SHOE_SIZE,
+        TimelineKind.PREGNANCY_ENTRY,
+        -> null
     }
 }
 
@@ -400,7 +426,9 @@ private fun EmptyTimeline() {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = stringResource(R.string.timeline_empty_text),
+            text = stringResource(
+                if (LocalCanChange.current) R.string.timeline_empty_text else R.string.timeline_empty_viewer,
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

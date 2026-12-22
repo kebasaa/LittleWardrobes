@@ -12,7 +12,9 @@ import io.github.kebasaa.littlewardrobes.data.db.TimelineKind
 import io.github.kebasaa.littlewardrobes.data.media.MediaFiles
 import io.github.kebasaa.littlewardrobes.data.media.MediaStore
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
+import io.github.kebasaa.littlewardrobes.reference.shoes.ShoeSizes
 import java.time.LocalDate
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -38,6 +40,7 @@ class TimelineRepositoryTest {
 
     private lateinit var measurements: MeasurementRepository
     private lateinit var sizes: ClothingSizeRepository
+    private lateinit var shoeSizes: ShoeSizeRepository
     private lateinit var milestones: MilestoneRepository
     private lateinit var events: TimelineEventRepository
     private lateinit var pregnancies: PregnancyRepository
@@ -59,10 +62,13 @@ class TimelineRepositoryTest {
         )
         measurements = MeasurementRepository(phone.db, phone.tables, phone.writer, mediaStore)
         sizes = ClothingSizeRepository(phone.db, phone.tables, phone.writer)
+        // Only for the size worn now, which the timeline does not show.
+        val allShoeSizes = CompletableDeferred<ShoeSizes>()
+        shoeSizes = ShoeSizeRepository(phone.db, phone.tables, phone.writer, allShoeSizes)
         milestones = MilestoneRepository(phone.db, phone.tables, phone.writer, mediaStore)
         events = TimelineEventRepository(phone.db, phone.tables, phone.writer, mediaStore)
         pregnancies = PregnancyRepository(phone.db, phone.tables, phone.writer, mediaStore)
-        timeline = TimelineRepository(phone.db, measurements, sizes, milestones, events, pregnancies)
+        timeline = TimelineRepository(phone.db, measurements, sizes, shoeSizes, milestones, events, pregnancies)
     }
 
     private suspend fun addChild(id: String = "anna") =
@@ -104,6 +110,20 @@ class TimelineRepositoryTest {
         // The row has only the first day; the record still knows the range.
         assertTrue(entries.last().row.isDateApproximate)
         assertEquals(Achieved.AtAge(1, 2), entries.last().milestone?.achieved)
+    }
+
+    /** Shoe sizes are entries like the clothing sizes (INV-14). */
+    @Test
+    fun aShoeSizeIsThereAndComesBack() = runTest {
+        addChild()
+        val shoes = shoeSizes.create("anna", ShoeSizeDetails(birth.plusMonths(12), "shoe_eu20"))
+        val row = entries().single().row
+        assertEquals(listOf(TimelineKind.SHOE_SIZE, shoes.id, "shoe_eu20"), listOf(row.kind, row.id, row.subject))
+
+        shoeSizes.remove(shoes.id)
+        assertEquals(emptyList<TimelineEntry>(), entries())
+        assertTrue(timeline.restore(shoes.id))
+        assertEquals(shoes.id, entries().single().row.id)
     }
 
     /** The row of the timeline does not have the value, so it stays the same. */

@@ -35,12 +35,13 @@ import kotlinx.coroutines.launch
 
 /**
  * [lines] are those of the size and season chosen in [overview]; [status] is the shoe size the child wears now,
- * null if it is not known.
+ * null if it is not known. [isBorn] is false for an expected baby, which has no shoe size of its own.
  */
 data class ShoesState(
     val overview: ShoesOverview,
     val lines: List<InventoryLineDetails>,
     val status: ShoeSizeStatus?,
+    val isBorn: Boolean,
 )
 
 /**
@@ -84,9 +85,14 @@ class ShoesViewModel(
 
     /** Null until the view has been opened and everything has been read. */
     val state: StateFlow<ShoesState?> =
-        combine(overview, lines, shoeSizes.status(childId)) { overview, (section, lines), status ->
+        combine(
+            overview,
+            lines,
+            shoeSizes.status(childId),
+            children.child(childId).map { it?.birthDate != null }.distinctUntilChanged(),
+        ) { overview, (section, lines), status, isBorn ->
             // Right after another size was chosen, the lines are still those of the one before.
-            if (section == overview.section) ShoesState(overview, lines, status) else null
+            if (section == overview.section) ShoesState(overview, lines, status, isBorn) else null
         }
             .filterNotNull()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = null)

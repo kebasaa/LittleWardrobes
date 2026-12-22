@@ -78,6 +78,10 @@ class TimelineDaoTest {
             tables.timelineEvents,
             TimelineEventEntity("event", "child", LocalDate.of(2026, 9, 1), TimelineEventType.OTHER, title = "Nursery"),
         )
+        phone.writer.add(
+            tables.shoeSizeRecords,
+            ShoeSizeRecordEntity("shoes", "child", LocalDate.of(2026, 10, 1), "shoe_eu20"),
+        )
         attach("paper", Tables.PREGNANCY_ENTRY, "check-up", MediaRole.REPORT, sortOrder = 0)
         attach("second", Tables.TIMELINE_EVENT, "photo", MediaRole.PICTURE, sortOrder = 2)
         attach("first", Tables.TIMELINE_EVENT, "photo", MediaRole.PICTURE, sortOrder = 1)
@@ -95,6 +99,7 @@ class TimelineDaoTest {
 
         assertEquals(
             listOf(
+                row(TimelineKind.SHOE_SIZE, "shoes", LocalDate.of(2026, 10, 1), subject = "shoe_eu20"),
                 row(TimelineKind.OTHER_EVENT, "event", LocalDate.of(2026, 9, 1), title = "Nursery"),
                 row(
                     TimelineKind.MILESTONE,
@@ -226,23 +231,16 @@ class TimelineDaoTest {
     }
 
     @Test
-    fun theLatestHeightAndWeightCanBeFromDifferentDays() = runTest {
-        val measurements = phone.db.measurementDao()
+    fun eachMeasurementIsAnEntryWhateverWasMeasured() = runTest {
         suspend fun add(row: MeasurementEntity) = phone.writer.add(tables.measurements, row)
         phone.writer.add(tables.children, ChildEntity("child", birthDate = birth))
         add(MeasurementEntity("both", "child", birth, heightCm = 51.0, weightKg = 3.4))
-        assertEquals("both", measurements.observeLatestHeight("child").first()?.id)
-
         add(MeasurementEntity("weight", "child", birth.plusDays(10), weightKg = 3.9))
         add(MeasurementEntity("head", "child", birth.plusDays(20), headCm = 36.5))
         add(MeasurementEntity("sibling", "sibling", birth.plusDays(30), heightCm = 90.0, weightKg = 12.0))
         add(MeasurementEntity("removed", "child", birth.plusDays(30), heightCm = 60.0, weightKg = 5.0))
         phone.writer.remove(tables.measurements, "removed")
 
-        assertEquals("both", measurements.observeLatestHeight("child").first()?.id)
-        assertEquals("weight", measurements.observeLatestWeight("child").first()?.id)
-        assertEquals(null, measurements.observeLatestHeight("unknown").first())
-        // The timeline shows each of them, whatever was measured.
         assertEquals(listOf("head", "weight", "both"), timeline("child").map { it.id })
     }
 

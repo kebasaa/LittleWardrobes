@@ -3,7 +3,10 @@
      features. -->
 <resources>
     <string name="timeline_empty_title">The timeline starts here</string>
-    <string name="timeline_empty_text">Add photos of your child and other events here. The measurements, milestones and clothing sizes you record appear by themselves, the newest first.</string>
+    <string name="timeline_empty_text">Add photos of your child and other events here. The measurements, milestones, clothing and shoe sizes you record appear by themselves, the newest first.</string>
+
+    <!-- In place of it on a phone with viewing only -->
+    <string name="timeline_empty_viewer">Photos, milestones, measurements and other events appear here, the newest first, once they are recorded on another phone and synced.</string>
 
     <!-- The button, and what it offers -->
     <string name="timeline_add">Add</string>
@@ -15,7 +18,8 @@
     <string name="timeline_filter_milestones">Milestones</string>
     <!-- Everything with a photo or a video, also measurements and milestones -->
     <string name="timeline_filter_photos">Photos and videos</string>
-    <string name="timeline_filter_sizes">Clothing sizes</string>
+    <!-- Clothing sizes and shoe sizes -->
+    <string name="timeline_filter_sizes">Sizes</string>
     <string name="timeline_filter_events">Other events</string>
 
     <!-- Headings: the child\'s age in completed years during a calendar year, e.g. "2026 · Age 0–1" -->

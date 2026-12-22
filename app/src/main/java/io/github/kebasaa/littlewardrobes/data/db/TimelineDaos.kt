@@ -117,6 +117,7 @@ interface PhotoReminderDao {
 enum class TimelineKind(val table: String) {
     MEASUREMENT(Tables.MEASUREMENT),
     CLOTHING_SIZE(Tables.CLOTHING_SIZE_RECORD),
+    SHOE_SIZE(Tables.SHOE_SIZE_RECORD),
     MILESTONE(Tables.MILESTONE_RECORD),
     CHILD_PHOTO(Tables.TIMELINE_EVENT),
     OTHER_EVENT(Tables.TIMELINE_EVENT),
@@ -134,7 +135,7 @@ data class TimelineRow(
     /** What the parents called it, else null. For a custom milestone, its name. */
     val title: String?,
     /**
-     * What the record is, if [kind] does not say it: the size slot, the milestone's
+     * What the record is, if [kind] does not say it: the clothing or shoe size, the milestone's
      * `definitionKey`, or the name of the [PregnancyEntryKind].
      */
     val subject: String?,
@@ -176,6 +177,12 @@ interface TimelineDao {
                 s.sizeKey, NULL, s.createdAt
             FROM ClothingSizeRecord AS s
             WHERE s.childId = :childId AND s.deletedAt IS NULL
+            UNION ALL
+            SELECT 'SHOE_SIZE', 'ShoeSizeRecord', f.id,
+                f.childId, f.date, 0, NULL,
+                f.sizeKey, NULL, f.createdAt
+            FROM ShoeSizeRecord AS f
+            WHERE f.childId = :childId AND f.deletedAt IS NULL
             UNION ALL
             SELECT 'MILESTONE', 'MilestoneRecord', r.id,
                 r.childId, COALESCE(r.date, date(c.birthDate, '+' || r.approxAgeMonths || ' months')),

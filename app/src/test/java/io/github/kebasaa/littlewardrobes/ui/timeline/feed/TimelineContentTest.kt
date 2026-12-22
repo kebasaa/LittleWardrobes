@@ -28,6 +28,7 @@ class TimelineContentTest {
             entry("measured with photo", TimelineKind.MEASUREMENT, picture = "b"),
             entry("milestone", TimelineKind.MILESTONE),
             entry("size", TimelineKind.CLOTHING_SIZE),
+            entry("shoes", TimelineKind.SHOE_SIZE),
         )
 
         assertEquals(entries, entries.narrowedTo(emptySet()))
@@ -41,7 +42,7 @@ class TimelineContentTest {
             entries.narrowedTo(setOf(TimelineFilter.PHOTOS)).ids(),
         )
         assertEquals(
-            listOf("photo", "measured", "measured with photo", "size"),
+            listOf("photo", "measured", "measured with photo", "size", "shoes"),
             entries.narrowedTo(
                 setOf(TimelineFilter.SIZES, TimelineFilter.PHOTOS, TimelineFilter.MEASUREMENTS),
             ).ids(),

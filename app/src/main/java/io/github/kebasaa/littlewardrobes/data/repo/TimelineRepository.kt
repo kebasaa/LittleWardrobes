@@ -43,6 +43,7 @@ class TimelineRepository(
     private val database: AppDatabase,
     private val measurements: MeasurementRepository,
     private val clothingSizes: ClothingSizeRepository,
+    private val shoeSizes: ShoeSizeRepository,
     private val milestones: MilestoneRepository,
     private val timelineEvents: TimelineEventRepository,
     private val pregnancies: PregnancyRepository,
@@ -113,6 +114,7 @@ class TimelineRepository(
     suspend fun restore(id: String): Boolean =
         measurements.restore(id) != null ||
             clothingSizes.restore(id) != null ||
+            shoeSizes.restore(id) != null ||
             milestones.restore(id) != null ||
             timelineEvents.restore(id) != null ||
             pregnancies.restoreEntry(id) != null

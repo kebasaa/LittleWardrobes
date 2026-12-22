@@ -40,13 +40,13 @@ import io.github.kebasaa.littlewardrobes.ui.inventory.seasonActions
 import io.github.kebasaa.littlewardrobes.ui.inventory.sizeActions
 import kotlinx.coroutines.launch
 
-/** The position of the season tabs in the list, after the header, the shoe size and the sizes. */
+/** The position of the season tabs in the list, after the header, the shoe size (empty before the birth), the sizes. */
 private const val SEASONS_INDEX = 3
 
 /**
  * The shoes of a child by shoe size, season and category (INV-12), as the clothing: counts change with one tap.
- * Above the sizes it says which shoe size the child wears now (INV-14). The season tabs stay in view while the
- * lines scroll. There are no reminders and no suggestions to hand down for shoes.
+ * Above the sizes it says which shoe size the child wears now (INV-14), but not before the birth. The season tabs
+ * stay in view while the lines scroll. There are no reminders and no suggestions to hand down for shoes.
  *
  * @param header at the top.
  */
@@ -66,7 +66,7 @@ internal fun ShoesView(
         onPauseOrDispose {}
     }
     val current by viewModel.state.collectAsStateWithLifecycle()
-    val (overview, lines, status) = current ?: return
+    val (overview, lines, status, isBorn) = current ?: return
     val size = overview.size
     val season = overview.season
     var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -91,11 +91,13 @@ internal fun ShoesView(
         ) {
             item(key = "header") { header() }
             item(key = "shoe-size") {
-                ShoeSizeCard(
-                    status = status,
-                    onOpenHistory = { links.onShoeSizes?.invoke(ShoeSizesRoute(childId)) },
-                    onNewSize = { links.onShoeSizes?.invoke(ShoeSizeFormRoute(childId)) },
-                )
+                if (isBorn) {
+                    ShoeSizeCard(
+                        status = status,
+                        onOpenHistory = { links.onShoeSizes?.invoke(ShoeSizesRoute(childId)) },
+                        onNewSize = { links.onShoeSizes?.invoke(ShoeSizeFormRoute(childId)) },
+                    )
+                }
             }
             item(key = "sizes") {
                 ShoeSizeSelector(

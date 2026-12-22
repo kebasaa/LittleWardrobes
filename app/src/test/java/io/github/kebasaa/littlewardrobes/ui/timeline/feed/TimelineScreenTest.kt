@@ -22,6 +22,7 @@ import io.github.kebasaa.littlewardrobes.MainActivity
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.TimelineEventType
 import io.github.kebasaa.littlewardrobes.data.repo.Achieved
+import io.github.kebasaa.littlewardrobes.data.repo.ShoeSizeDetails
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
 import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
@@ -224,6 +225,9 @@ class TimelineScreenTest {
         val anna = app.addChild("Anna").id
         app.addMeasurement(anna, birth.plusMonths(6), height = 68.5)
         app.addSize(anna, birth.plusMonths(3), "eu62")
+        runBlocking {
+            app.container.shoeSizeStatus.create(anna, ShoeSizeDetails(birth.plusMonths(12), "shoe_eu24"))
+        }
         val swing = app.addOwnMilestone("First time on a swing").id
         app.addMilestone(anna, "custom:$swing", Achieved.AtAge(5))
 
@@ -240,6 +244,10 @@ class TimelineScreenTest {
             removeAndUndo(cm("68.5"), R.string.growth_remove_measurement)
             removeAndUndo(size("62", "1–3 months"), R.string.growth_size_remove)
             removeAndUndo("First time on a swing", R.string.milestones_remove)
+            removeAndUndo(
+                text(R.string.shoes_size_heading, "EU 24", "UK 7 · US 7.5C"),
+                R.string.shoes_size_remove,
+            )
         }
     }
 

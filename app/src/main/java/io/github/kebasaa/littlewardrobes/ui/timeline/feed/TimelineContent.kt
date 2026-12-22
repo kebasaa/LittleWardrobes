@@ -17,6 +17,7 @@ internal val TimelineKind.label: Int
     get() = when (this) {
         TimelineKind.MEASUREMENT -> R.string.timeline_kind_measurement
         TimelineKind.CLOTHING_SIZE -> R.string.timeline_kind_size
+        TimelineKind.SHOE_SIZE -> R.string.shoes_size_now
         TimelineKind.MILESTONE -> R.string.timeline_kind_milestone
         TimelineKind.CHILD_PHOTO -> R.string.timeline_kind_photo
         TimelineKind.OTHER_EVENT -> R.string.timeline_kind_event
@@ -27,7 +28,7 @@ internal val TimelineKind.label: Int
 internal val TimelineKind.icon: Int
     get() = when (this) {
         TimelineKind.MEASUREMENT -> R.drawable.ic_nav_growth
-        TimelineKind.CLOTHING_SIZE -> R.drawable.ic_nav_wardrobe
+        TimelineKind.CLOTHING_SIZE, TimelineKind.SHOE_SIZE -> R.drawable.ic_nav_wardrobe
         TimelineKind.MILESTONE -> R.drawable.ic_nav_milestones
         TimelineKind.CHILD_PHOTO -> R.drawable.ic_media_image
         TimelineKind.OTHER_EVENT -> R.drawable.ic_calendar_today
@@ -49,7 +50,7 @@ internal enum class TimelineFilter(@param:StringRes val label: Int) {
         MILESTONES -> row.kind == TimelineKind.MILESTONE
         // Whatever it belongs to: the photo of a first step too.
         PHOTOS -> row.kind == TimelineKind.CHILD_PHOTO || row.thumbnailAssetId != null
-        SIZES -> row.kind == TimelineKind.CLOTHING_SIZE
+        SIZES -> row.kind == TimelineKind.CLOTHING_SIZE || row.kind == TimelineKind.SHOE_SIZE
         EVENTS -> row.kind == TimelineKind.OTHER_EVENT
         PREGNANCY -> row.kind == TimelineKind.PREGNANCY_ENTRY
     }
