@@ -27,6 +27,11 @@
     <!-- "3.8 to 9.2 months" -->
     <string name="milestones_typical_from_to">%1$s to %2$s months</string>
 
+    <!-- The bar of a typical range on the Milestones tab: where it starts, and below it the source and its range,
+         "WHO Motor Development Study: 3.8 to 9.2 months" -->
+    <string name="milestones_bar_birth">Birth</string>
+    <string name="milestones_typical_by_source">%1$s: %2$s</string>
+
     <!-- The range of a source, and the result -->
     <string name="milestones_typical_earlier">Earlier than the typical range</string>
     <string name="milestones_typical_earlier_or_within">Earlier than or within the typical range</string>

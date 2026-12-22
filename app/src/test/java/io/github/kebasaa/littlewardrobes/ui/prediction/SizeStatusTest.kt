@@ -262,7 +262,7 @@ class SizeStatusTest {
         start {
             compose.waitForWardrobe()
             compose.onNode(button(R.string.nav_growth)).performClick()
-            compose.scrollToAndClick(button(R.string.growth_size_new))
+            compose.scrollToAndClick(button(R.string.growth_size))
             // It opens on the size in use now.
             compose.waitFor(tile("80")).assertIsSelected()
             compose.waitFor(hasText(text(R.string.prediction_set_ends, "80"))).performScrollTo().assertIsDisplayed()

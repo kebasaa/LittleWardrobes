@@ -1,12 +1,11 @@
 package io.github.kebasaa.littlewardrobes.ui.timeline.feed
 
 import androidx.annotation.StringRes
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -38,6 +37,7 @@ import io.github.kebasaa.littlewardrobes.ui.milestones.addMilestone
 import io.github.kebasaa.littlewardrobes.ui.milestones.addOwnMilestone
 import io.github.kebasaa.littlewardrobes.ui.timeline.addTimelineEvent
 import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -61,15 +61,17 @@ class TimelineScreenTest {
 
     private fun cm(number: String) = text(R.string.growth_value_cm, number)
 
-    private fun size(eu: String, age: String) = text(R.string.inventory_size_heading, eu, age)
+    private fun size(eu: String, age: String) = text(R.string.timeline_size_worn, eu, age)
 
     private fun button(@StringRes id: Int): SemanticsMatcher = hasText(text(id)) and hasClickAction()
 
     private fun card(headline: String): SemanticsMatcher = hasText(headline) and hasClickAction()
 
-    /** The bottom bar has an item "Milestones" too. */
-    private fun chip(filter: TimelineFilter): SemanticsMatcher =
-        hasText(text(filter.label)) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)
+    private val all = hasText(text(R.string.timeline_filter_all)) and isSelectable()
+
+    /** The bottom bar has items "Growth" and "Milestones" too. */
+    private fun tab(filter: TimelineFilter): SemanticsMatcher =
+        hasText(text(filter.label)) and isSelectable() and hasAnySibling(all)
 
     /** Waits: a list changes a moment after the message about it has appeared. */
     private fun assertNotShown(matcher: SemanticsMatcher) {
@@ -100,13 +102,13 @@ class TimelineScreenTest {
         app.addChild("Anna")
         start {
             compose.waitFor(hasText(text(R.string.timeline_empty_title))).assertIsDisplayed()
-            TimelineFilter.entries.forEach { assertNotShown(chip(it)) }
+            assertNotShown(all)
         }
     }
 
     /** "Done when" of WP-5.1. */
     @Test
-    fun theFiltersCanBeCombined() {
+    fun theTabsShowAPartOrEverything() {
         val anna = app.addChild("Anna").id
         app.addMeasurement(anna, birth.plusMonths(6), height = 68.5, photos = listOf(app.addPhoto("aa")))
         app.addMeasurement(anna, birth.plusMonths(4), height = 62.0)
@@ -121,23 +123,22 @@ class TimelineScreenTest {
         start {
             listOf(withPhoto, measured, smile, firstSize, nursery).forEach { compose.waitFor(it) }
 
-            compose.waitFor(chip(TimelineFilter.MILESTONES)).performScrollTo().performClick()
+            compose.waitFor(all).assertIsSelected()
+            // Subtracted from what was entered, so no estimate.
+            compose.waitFor(withPhoto and hasText("6.5 cm taller than in ", substring = true)).assertIsDisplayed()
+
+            compose.waitFor(tab(TimelineFilter.MILESTONES)).performScrollTo().performClick()
             waitUntilGone(measured)
-            compose.waitFor(chip(TimelineFilter.MILESTONES)).assertIsSelected()
+            compose.waitFor(tab(TimelineFilter.MILESTONES)).assertIsSelected()
             compose.waitFor(smile).assertIsDisplayed()
             listOf(withPhoto, firstSize, nursery).forEach { assertNotShown(it) }
 
             // The photo belongs to a measurement, which is shown for it.
-            compose.waitFor(chip(TimelineFilter.PHOTOS)).performScrollTo().performClick()
+            compose.waitFor(tab(TimelineFilter.PHOTOS)).performScrollTo().performClick()
             compose.waitFor(withPhoto).assertIsDisplayed()
-            compose.waitFor(smile).assertIsDisplayed()
-            listOf(measured, firstSize, nursery).forEach { assertNotShown(it) }
+            listOf(measured, smile, firstSize, nursery).forEach { assertNotShown(it) }
 
-            compose.waitFor(chip(TimelineFilter.MILESTONES)).performScrollTo().performClick()
-            waitUntilGone(smile)
-            compose.waitFor(withPhoto).assertIsDisplayed()
-
-            compose.waitFor(chip(TimelineFilter.PHOTOS)).performScrollTo().performClick()
+            compose.waitFor(all).performScrollTo().performClick()
             listOf(withPhoto, measured, smile, firstSize, nursery).forEach { compose.waitFor(it) }
         }
     }
@@ -149,16 +150,19 @@ class TimelineScreenTest {
         app.addMeasurement(anna, birth.plusMonths(4), height = 62.0)
         start {
             compose.waitFor(card(cm("62")))
-            TimelineFilter.entries.forEach { assertNotShown(chip(it)) }
+            assertNotShown(all)
 
             app.addSize(anna, birth.plusMonths(3), "eu62")
-            compose.waitFor(chip(TimelineFilter.SIZES))
-            compose.waitFor(chip(TimelineFilter.MEASUREMENTS))
-            assertNotShown(chip(TimelineFilter.EVENTS))
+            compose.waitFor(tab(TimelineFilter.SIZES))
+            compose.waitFor(tab(TimelineFilter.MEASUREMENTS))
+            assertNotShown(tab(TimelineFilter.EVENTS))
         }
     }
 
-    /** The age beside the date; an approximate one is marked and has no date (GEN-02). */
+    /**
+     * The month with the child's age in it, and the day; the age again where it was another one on that day. An
+     * approximate one is marked and has no date (GEN-02).
+     */
     @Test
     fun theCardsSayWhenItWas() {
         val anna = app.addChild("Anna").id
@@ -166,13 +170,22 @@ class TimelineScreenTest {
         app.addMeasurement(anna, day, height = 72.0, note = "At home")
         app.addMilestone(anna, "social.first_smile", Achieved.AtAge(1, 2))
         app.addMilestone(anna, "gross.sit_alone", Achieved.AtAge(7))
-        val dayAndAge = text(R.string.growth_date_age, formatDate(day), checkNotNull(ageAt(app.resources, birth, day)))
+        // The day before she turns five months.
+        val younger = birth.plusMonths(5).minusDays(1)
+        app.addMeasurement(anna, younger, height = 64.0)
+        val nineMonths = checkNotNull(ageAt(app.resources, birth, day))
+        val fourMonths = checkNotNull(ageAt(app.resources, birth, younger))
         start {
-            compose.waitFor(card(cm("72")) and hasText(dayAndAge) and hasText("At home")).assertIsDisplayed()
+            compose.waitFor(card(cm("72")) and hasText(dayText(day)) and hasText("At home")).assertIsDisplayed()
+            val month = monthText(YearMonth.from(day), LocalDate.now())
+            compose.waitFor(hasText(month) and hasText(nineMonths)).assertIsDisplayed()
+            compose.waitFor(card(cm("64")) and hasText(text(R.string.growth_date_age, dayText(younger), fourMonths)))
+                .assertIsDisplayed()
             compose.waitFor(card("First smile") and hasText("Between 1 and 2 months")).assertIsDisplayed()
             compose.waitFor(hasText("At about 7 months")).assertIsDisplayed()
-            // What TalkBack reads tells the height from the weight.
-            compose.waitFor(hasContentDescription("Height ${cm("72")}", substring = true)).assertIsDisplayed()
+            // What TalkBack reads tells the height from the weight, and always has the year and the age.
+            val spoken = "Height ${cm("72")}, " + text(R.string.growth_date_age, formatDate(day), nineMonths)
+            compose.waitFor(hasContentDescription(spoken, substring = true)).assertIsDisplayed()
         }
     }
 
@@ -190,13 +203,13 @@ class TimelineScreenTest {
         // What can be left after a merge: its photo is gone, but it can still be removed.
         app.addTimelineEvent(anna, birth.plusMonths(4), TimelineEventType.CHILD_PHOTO, description = "No photo")
         start {
-            compose.waitFor(card("In the snow")).performClick()
+            compose.scrollToAndClick(card("In the snow"))
             compose.waitFor(hasText(text(R.string.media_picture_position, 1, 1))).assertIsDisplayed()
             goBack()
             compose.scrollToAndClick(card(text(R.string.timeline_kind_event)))
             compose.waitFor(hasText(text(R.string.events_form_edit))).assertIsDisplayed()
             goBack()
-            compose.waitFor(card("No photo")).performClick()
+            compose.scrollToAndClick(card("No photo"))
             compose.waitFor(hasText(text(R.string.photos_form_edit))).assertIsDisplayed()
         }
     }
@@ -264,58 +277,64 @@ class TimelineScreenTest {
         addManyMeasurements(app.addChild("Anna").id)
         val old = hasText(cm("10"))
         start { scenario ->
-            compose.waitFor(chip(TimelineFilter.MEASUREMENTS)).performClick()
-            compose.waitFor(chip(TimelineFilter.MEASUREMENTS) and isSelected())
+            compose.waitFor(tab(TimelineFilter.MEASUREMENTS)).performClick()
+            compose.waitFor(tab(TimelineFilter.MEASUREMENTS) and isSelected())
             compose.scrollTo(old).assertIsDisplayed()
 
             scenario.recreate()
-            compose.waitFor(chip(TimelineFilter.MEASUREMENTS) and isSelected())
+            compose.waitFor(tab(TimelineFilter.MEASUREMENTS) and isSelected())
             compose.waitFor(old).assertIsDisplayed()
 
             compose.scrollToAndClick(old)
             compose.waitFor(button(R.string.growth_remove_measurement))
             goBack()
-            compose.waitFor(chip(TimelineFilter.MEASUREMENTS) and isSelected())
+            compose.waitFor(tab(TimelineFilter.MEASUREMENTS) and isSelected())
             compose.waitFor(old).assertIsDisplayed()
 
             // Another tab and back.
             compose.waitForWardrobe().performClick()
             compose.waitFor(button(R.string.nav_timeline)).performClick()
-            compose.waitFor(chip(TimelineFilter.MEASUREMENTS) and isSelected())
+            compose.waitFor(tab(TimelineFilter.MEASUREMENTS) and isSelected())
             compose.waitFor(old).assertIsDisplayed()
         }
     }
 
     /** Not at the heading that was at the top before: the newer entries are above it. */
     @Test
-    fun switchingAFilterOffStartsAtTheTop() {
+    fun everythingStartsAtTheTopAgain() {
         addManyMeasurements(app.addChild("Anna").id)
         start {
-            compose.waitFor(chip(TimelineFilter.SIZES)).performScrollTo().performClick()
+            compose.waitFor(tab(TimelineFilter.SIZES)).performScrollTo().performClick()
             waitUntilGone(hasText(cm("80")))
-            compose.waitFor(chip(TimelineFilter.SIZES)).performScrollTo().performClick()
+            compose.waitFor(all).performScrollTo().performClick()
             compose.waitFor(hasText(cm("80"))).assertIsDisplayed()
         }
     }
 
     @Test
-    fun aTapOnTheYearJumpsToAnother() {
+    fun aTapOnTheMonthJumpsToAnotherYear() {
         addManyMeasurements(app.addChild("Anna").id)
+        fun heading(year: Int, month: Int) =
+            hasText(monthText(YearMonth.of(year, month), LocalDate.now())) and hasClickAction()
+        // The newest one, 80 weeks after the birth.
+        val july = heading(2026, 7)
+        val december = heading(2025, 12)
         // The child turned one on 10 January 2026.
-        val heading2026 = hasText(text(R.string.timeline_year_age, "2026", text(R.string.timeline_ages, 0, 1)))
-        val heading2025 = hasText(text(R.string.timeline_year_age, "2025", text(R.string.timeline_age, 0)))
+        val year2026 = hasText(text(R.string.timeline_year_age, "2026", text(R.string.timeline_ages, 0, 1)))
+        val year2025 = hasText(text(R.string.timeline_year_age, "2025", text(R.string.timeline_age, 0)))
         // 26 December 2025: the last of that year.
         val newestOf2025 = hasText(cm("50"))
         start {
             compose.waitFor(hasText(cm("80"))).assertIsDisplayed()
             assertNotShown(newestOf2025)
 
-            compose.waitFor(heading2026 and hasClickAction()).performClick()
-            compose.waitFor(heading2025 and hasClickAction()).performClick()
+            compose.waitFor(july).performClick()
+            compose.waitFor(year2026 and hasClickAction())
+            compose.waitFor(year2025 and hasClickAction()).performClick()
 
             compose.waitFor(newestOf2025).assertIsDisplayed()
-            compose.waitFor(heading2025 and hasClickAction()).assertIsDisplayed()
-            assertNotShown(heading2026)
+            compose.waitFor(december).assertIsDisplayed()
+            assertNotShown(july)
         }
     }
 

@@ -80,14 +80,14 @@ internal fun milestoneEntries(
 
 private fun MilestoneRecordEntity.firstDay(birthDate: LocalDate?): LocalDate? = achieved?.firstDay(birthDate)
 
-/** What the list can be narrowed down to. */
-internal enum class MilestoneFilter(@param:StringRes val label: Int, val domain: MilestoneDomain? = null) {
-    RECORDED(R.string.milestones_recorded),
-    GROSS_MOTOR(MilestoneDomain.GROSS_MOTOR.label, MilestoneDomain.GROSS_MOTOR),
-    FINE_MOTOR(MilestoneDomain.FINE_MOTOR.label, MilestoneDomain.FINE_MOTOR),
-    LANGUAGE(MilestoneDomain.LANGUAGE.label, MilestoneDomain.LANGUAGE),
-    SOCIAL(MilestoneDomain.SOCIAL.label, MilestoneDomain.SOCIAL),
-    COGNITIVE(MilestoneDomain.COGNITIVE.label, MilestoneDomain.COGNITIVE),
+/** The tabs of the list: a domain each, by a short name, and at the end what is recorded of all of them. */
+internal enum class MilestoneTab(@param:StringRes val label: Int, val domain: MilestoneDomain?) {
+    GROSS_MOTOR(R.string.milestones_domain_gross_motor, MilestoneDomain.GROSS_MOTOR),
+    FINE_MOTOR(R.string.milestones_tab_fine_motor, MilestoneDomain.FINE_MOTOR),
+    LANGUAGE(R.string.milestones_tab_language, MilestoneDomain.LANGUAGE),
+    SOCIAL(R.string.milestones_tab_social, MilestoneDomain.SOCIAL),
+    COGNITIVE(R.string.milestones_tab_cognitive, MilestoneDomain.COGNITIVE),
+    RECORDED(R.string.milestones_recorded, domain = null),
 }
 
 @get:StringRes
@@ -100,14 +100,14 @@ internal val MilestoneDomain.label: Int
         MilestoneDomain.COGNITIVE -> R.string.milestones_domain_cognitive
     }
 
-/** The entries for [choice], or all; the recorded ones are not by domain but the latest first. */
-internal fun List<MilestoneEntry>.narrowedTo(choice: MilestoneFilter?, birthDate: LocalDate?): List<MilestoneEntry> =
-    when {
-        choice == null -> this
-        choice.domain != null -> filter { it.type.domain == choice.domain }
-        else -> filter { it.record != null }
-            .sortedByDescending { it.record?.firstDay(birthDate) ?: LocalDate.MIN }
-    }
+/** The entries of a [tab]; those of a domain keep their order, also with a record. */
+internal fun List<MilestoneEntry>.on(tab: MilestoneTab, birthDate: LocalDate?): List<MilestoneEntry> =
+    if (tab.domain == null) latestFirst(birthDate) else filter { it.type.domain == tab.domain }
+
+/** Those with a record, also of milestones that this phone does not know. */
+internal fun List<MilestoneEntry>.latestFirst(birthDate: LocalDate?): List<MilestoneEntry> =
+    filter { it.record != null }
+        .sortedByDescending { it.record?.firstDay(birthDate) ?: LocalDate.MIN }
 
 /**
  * The names of the milestones and the search in them. Looking a name up in the resources is slow for

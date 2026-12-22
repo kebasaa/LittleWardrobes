@@ -106,7 +106,7 @@ fun ShoeSizesScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item(key = "now") {
-                    ShoeSizeCard(status = state.status, onOpenHistory = null, onNewSize = onAdd)
+                    ShoeSizeCard(status = state.status, onNewSize = onAdd)
                 }
                 item(key = "hint") {
                     Text(

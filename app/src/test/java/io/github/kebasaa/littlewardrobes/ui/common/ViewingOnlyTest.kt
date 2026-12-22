@@ -116,7 +116,8 @@ class ViewingOnlyTest {
         compose.launchApp().use {
             compose.waitFor(hasContentDescription(text(R.string.more_options)))
             compose.waitFor(tab(R.string.nav_milestones)).performClick()
-            waitUntilGone(hasText(text(R.string.milestones_own_add)))
+            waitUntilGone(add)
+            compose.waitFor(tab(R.string.milestones_tab_social)).performClick()
             // Its page, with the note that the list does not show; not its form.
             compose.scrollToAndClick(hasText("Between 1 and 2 months") and hasClickAction())
             compose.waitFor(hasText("At grandma") and hasClickAction().not())

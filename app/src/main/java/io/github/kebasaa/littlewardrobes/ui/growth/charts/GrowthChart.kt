@@ -26,6 +26,19 @@ internal val GrowthIndicator.quantity: Quantity
         GrowthIndicator.WEIGHT_FOR_AGE -> Quantity.WEIGHT
     }
 
+/** The WHO's curves for a value; null if the app has none, as for the head circumference and the foot length. */
+internal val Quantity.indicator: GrowthIndicator?
+    get() = GrowthIndicator.entries.find { it.quantity == this }
+
+/** Says that a value is only shown as entered; null if there are curves for it. */
+@get:StringRes
+internal val Quantity.withoutCurves: Int?
+    get() = when (this) {
+        Quantity.HEIGHT, Quantity.WEIGHT -> null
+        Quantity.HEAD -> R.string.growth_chart_as_entered_head
+        Quantity.FOOT -> R.string.growth_chart_as_entered_foot
+    }
+
 /** The ages a chart shows, from the birth on as on the WHO's own charts. */
 internal enum class AgeRange(
     @param:StringRes val label: Int,
@@ -70,8 +83,16 @@ internal data class GrowthDot(
 
 internal fun monthsOf(ageDays: Int): Double = ageDays / GrowthReference.DAYS_PER_MONTH
 
+/** The child's values for [indicator], as those of its [quantity]. */
+internal fun growthDots(
+    child: ChildEntity,
+    measurements: List<MeasurementEntity>,
+    indicator: GrowthIndicator,
+    basis: AgeBasis? = null,
+): List<GrowthDot> = growthDots(child, measurements, indicator.quantity, basis)
+
 /**
- * The child's values for [indicator], the earliest first, starting with the birth weight or
+ * The child's values for [quantity], the earliest first, starting with the birth weight or
  * the birth length (GRO-01). Measurements without this value, or dated before the birth, are left out.
  *
  * For a child born early the ages are corrected ages until 2 years ([AgeBasis], GRO-07). The values from before
@@ -84,16 +105,17 @@ internal fun monthsOf(ageDays: Int): Double = ageDays / GrowthReference.DAYS_PER
 internal fun growthDots(
     child: ChildEntity,
     measurements: List<MeasurementEntity>,
-    indicator: GrowthIndicator,
+    quantity: Quantity,
     basis: AgeBasis? = null,
 ): List<GrowthDot> {
     val birthDate = child.birthDate ?: return emptyList()
     val ages = basis ?: AgeBasis(birthDate)
     fun drawable(details: MeasurementDetails): Double? =
-        indicator.quantity.of(details)?.takeIf { it > 0 && it.isFinite() }
+        quantity.of(details)?.takeIf { it > 0 && it.isFinite() }
 
     val atBirth = child.birthDetails?.let { drawable(it) }?.let { value ->
-        ages.ageDaysOn(birthDate)?.let { GrowthDot(measurementId = null, date = birthDate, ageDays = it, value = value) }
+        ages.ageDaysOn(birthDate)
+            ?.let { GrowthDot(measurementId = null, date = birthDate, ageDays = it, value = value) }
     }
     val measured = measurements.mapNotNull { measurement ->
         val value = drawable(measurement.details)
@@ -101,7 +123,8 @@ internal fun growthDots(
         if (value == null || ageDays == null) {
             null
         } else {
-            GrowthDot(measurement.id, measurement.date, ageDays, value, corrected = ages.isCorrectedOn(measurement.date))
+            val corrected = ages.isCorrectedOn(measurement.date)
+            GrowthDot(measurement.id, measurement.date, ageDays, value, corrected)
         }
     }
     return (listOfNotNull(atBirth) + measured.asReversed()).sortedBy { it.ageDays }
@@ -109,12 +132,14 @@ internal fun growthDots(
 
 /** What a chart is asked to show. */
 internal data class ChartRequest(
-    val indicator: GrowthIndicator,
+    /** Null for a [quantity] without curves. */
+    val indicator: GrowthIndicator?,
     /** Whose curves: one or both, see `growthSexes`. */
     val sexes: List<GrowthSex>,
     val range: AgeRange,
     /** All of the child's values from [growthDots], whatever the [range]. */
     val dots: List<GrowthDot>,
+    val quantity: Quantity = checkNotNull(indicator).quantity,
 )
 
 /** The line of a percentile. [points] are never empty. */
@@ -128,7 +153,7 @@ internal data class GrowthChart(
     val request: ChartRequest,
     /** Where the chart ends. */
     val endMonths: Int,
-    /** For each sex the percentiles from the lowest to the highest. */
+    /** For each sex the percentiles from the lowest to the highest; none for a value without curves. */
     val curves: List<ChartCurve>,
     /** The child's values within the range, the earliest first. */
     val dots: List<GrowthDot>,
@@ -142,9 +167,19 @@ internal fun GrowthReference.chart(request: ChartRequest): GrowthChart {
     val endMonths = endMonths(request.range, request.dots)
     val lastDay = floor(endMonths * GrowthReference.DAYS_PER_MONTH).toInt()
     val dots = request.dots.filter { it.months <= endMonths }
+    val indicator = request.indicator
+        // The values alone. The axis is the same for every range.
+        ?: return GrowthChart(
+            request = request,
+            endMonths = endMonths,
+            curves = emptyList(),
+            dots = dots,
+            axis = valueAxis(request.dots.map { it.value }),
+            percentiles = emptyMap(),
+        )
     val curves = request.sexes.flatMap { sex ->
         GrowthReference.CHART_PERCENTILES.map { percentile ->
-            ChartCurve(sex, percentile, chartCurve(request.indicator, sex, percentile, lastDay))
+            ChartCurve(sex, percentile, chartCurve(indicator, sex, percentile, lastDay))
         }
     }
     return GrowthChart(
@@ -154,7 +189,7 @@ internal fun GrowthReference.chart(request: ChartRequest): GrowthChart {
         dots = dots,
         axis = valueAxis(curves.flatMap { curve -> curve.points.map { it.value } } + dots.map { it.value }),
         percentiles = dots.associate { dot ->
-            dot.key to request.sexes.mapNotNull { percentile(request.indicator, it, dot.ageDays, dot.value) }
+            dot.key to request.sexes.mapNotNull { percentile(indicator, it, dot.ageDays, dot.value) }
         },
     )
 }

@@ -43,7 +43,7 @@ internal fun typicalAgeText(resources: Resources, months: Double): String {
 }
 
 /** "3.8 to 9.2 months" */
-private fun rangeText(resources: Resources, window: MilestoneReference.Window): String = resources.getString(
+internal fun rangeText(resources: Resources, window: MilestoneReference.Window): String = resources.getString(
     R.string.milestones_typical_from_to,
     formatNumber(window.fromMonths),
     formatNumber(window.toMonths),

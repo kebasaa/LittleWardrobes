@@ -1,9 +1,9 @@
 package io.github.kebasaa.littlewardrobes.ui.inventory.shoes
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -37,6 +36,8 @@ import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.growth.formatDate
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.Quantity
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.valueText
+import io.github.kebasaa.littlewardrobes.ui.growth.sizes.SizeCard
+import io.github.kebasaa.littlewardrobes.ui.growth.sizes.SizeCardText
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -64,53 +65,66 @@ class ShoeSizeCardViewModel(childId: String, shoeSizes: ShoeSizeRepository) : Vi
 
 /**
  * The shoe size a child wears now, beside the clothing size on the Growth tab (INV-14). A tap shows all shoe
- * sizes; [onOpen] gets the route.
+ * sizes, with what the estimate is from; [onOpen] gets the route.
  */
 @Composable
 fun CurrentShoeSize(
     childId: String,
     onOpen: (route: Any) -> Unit,
+    modifier: Modifier = Modifier,
     viewModel: ShoeSizeCardViewModel = viewModel(
         key = "shoe-size-$childId",
         factory = ShoeSizeCardViewModel.factory(childId),
     ),
 ) {
     val loaded by viewModel.state.collectAsStateWithLifecycle()
-    val state = loaded ?: return
-    ShoeSizeCard(
-        status = state.status,
-        onOpenHistory = { onOpen(ShoeSizesRoute(childId)) },
-        onNewSize = { onOpen(ShoeSizeFormRoute(childId)) },
-    )
+    val state = loaded
+    if (state == null) {
+        // Keeps its place beside the other card.
+        Spacer(modifier)
+        return
+    }
+    val status = state.status
+    SizeCard(
+        tag = status?.size?.euSize?.toString(),
+        title = stringResource(R.string.shoes_size_now),
+        onClickLabel = stringResource(R.string.shoes_sizes_open),
+        onClick = { onOpen(ShoeSizesRoute(childId)) },
+        modifier = modifier,
+    ) {
+        if (status == null) {
+            SizeCardText(stringResource(R.string.shoes_size_none))
+        } else {
+            val text = stringResource(R.string.shoes_size_label, status.size.euSize, status.size.uk, status.size.us)
+            when (val basis = status.basis) {
+                is ShoeSizeBasis.FootLength ->
+                    EstimateText(estimate = text, style = MaterialTheme.typography.bodySmall)
+                is ShoeSizeBasis.SetByParents -> {
+                    SizeCardText(text)
+                    SizeCardText(stringResource(R.string.growth_size_since, formatDate(basis.date)))
+                }
+            }
+        }
+    }
 }
 
 /**
  * The shoe size worn now: estimated from the latest foot length, in the style of an estimate (GEN-02), or as the
- * parents set it. A tap shows all shoe sizes, unless [onOpenHistory] is null; the button sets a new one, only on a
- * phone that may change things.
+ * parents set it. The button sets a new one, only on a phone that may change things.
  */
 @Composable
 internal fun ShoeSizeCard(
     status: ShoeSizeStatus?,
-    onOpenHistory: (() -> Unit)?,
     onNewSize: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.large
-    val open = if (onOpenHistory == null) {
-        Modifier
-    } else {
-        Modifier.clickable(onClickLabel = stringResource(R.string.shoes_sizes_open), onClick = onOpenHistory)
-    }
     Surface(
-        shape = shape,
+        shape = MaterialTheme.shapes.large,
         color = colors.surfaceContainer,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .clip(shape)
-            .then(open),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         // With large text the button goes to a second row.
         FlowRow(

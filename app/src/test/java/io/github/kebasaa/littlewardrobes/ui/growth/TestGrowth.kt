@@ -2,6 +2,7 @@ package io.github.kebasaa.littlewardrobes.ui.growth
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
@@ -72,6 +73,12 @@ fun ComposeTestRule.scrollTo(matcher: SemanticsMatcher): SemanticsNodeInteractio
 fun ComposeTestRule.scrollToAndClick(matcher: SemanticsMatcher) {
     scrollTo(matcher).performSemanticsAction(SemanticsActions.OnClick)
 }
+
+/** What opens on a double tap, as TalkBack says it. */
+fun hasClickLabel(label: String): SemanticsMatcher =
+    SemanticsMatcher("has the click label '$label'") {
+        it.config.getOrNull(SemanticsActions.OnClick)?.label == label
+    }
 
 /** The chart, by what TalkBack reads. */
 internal fun LittleWardrobesApp.chart(quantity: Quantity, range: AgeRange, values: Int): SemanticsMatcher =

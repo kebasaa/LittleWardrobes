@@ -1,8 +1,10 @@
 package io.github.kebasaa.littlewardrobes.ui.milestones
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -11,6 +13,7 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
@@ -81,6 +84,11 @@ class MilestonesScreenTest {
         }
     }
 
+    /** It may be at the side of the others, out of view. */
+    private fun openTab(@StringRes label: Int) {
+        compose.waitFor(hasText(text(label)) and isSelectable()).performScrollTo().performClick()
+    }
+
     /** Never the whole name, which the search field would then show too. */
     private fun search(query: String) {
         compose.waitFor(hasSetTextAction()).performTextReplacement(query)
@@ -101,7 +109,6 @@ class MilestonesScreenTest {
 
             val today = Achieved.OnDate(LocalDate.now())
             compose.waitFor(hasText(timeText(today))).assertIsDisplayed()
-            assertNotShown(hasText(text(R.string.milestones_hint)))
             assertEquals(listOf(MilestoneDetails(today)), saved(anna))
             assertEquals("builtin:gross.head_lift", records(anna).single().definitionKey)
         }
@@ -286,12 +293,42 @@ class MilestonesScreenTest {
         app.addMilestone(anna, "cognitive.count_to_ten", Achieved.AtAge(12))
         app.addMilestone(anna, "builtin:social.from_a_newer_app", Achieved.AtAge(5))
         start {
-            compose.waitFor(button(R.string.milestones_recorded)).performClick()
+            openTab(R.string.milestones_recorded)
             compose.waitFor(row("Counting to ten")).assertIsDisplayed()
             assertNotShown(row("Lifting the head"))
 
             compose.waitFor(row(text(R.string.milestones_unknown))).performClick()
             compose.waitFor(hasText(text(R.string.milestones_form_edit))).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun aTabHasTheMilestonesOfItsDomain() {
+        app.addChild("Anna")
+        start {
+            compose.waitFor(row("Lifting the head")).assertIsDisplayed()
+            openTab(R.string.milestones_tab_social)
+            compose.waitFor(row("First smile")).assertIsDisplayed()
+            assertNotShown(row("Lifting the head"))
+
+            // A search is in all of them, until another tab is chosen.
+            search("lifting")
+            compose.waitFor(row("Lifting the head")).assertIsDisplayed()
+            openTab(R.string.milestones_tab_social)
+            compose.waitFor(row("First smile")).assertIsDisplayed()
+        }
+    }
+
+    /** The "+" adds one that is not in the list, to the domain in view. */
+    @Test
+    fun anOwnMilestoneStartsWithTheDomainOfItsTab() {
+        app.addChild("Anna")
+        start {
+            openTab(R.string.milestones_tab_social)
+            compose.waitFor(row("First smile"))
+            compose.waitFor(hasContentDescription(text(R.string.add_description, "Anna"))).performClick()
+            compose.waitFor(button(R.string.add_milestone_own)).performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitFor(hasText(text(R.string.milestones_domain_social)) and isSelectable()).assertIsSelected()
         }
     }
 

@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -24,6 +25,7 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.ReferenceSex
 import io.github.kebasaa.littlewardrobes.data.repo.ChildDetails
+import io.github.kebasaa.littlewardrobes.data.repo.MeasurementDetails
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthIndicator
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthIndicator.HEIGHT_FOR_AGE
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthIndicator.WEIGHT_FOR_AGE
@@ -39,6 +41,7 @@ import io.github.kebasaa.littlewardrobes.ui.growth.addChildWithBirthWeight
 import io.github.kebasaa.littlewardrobes.ui.growth.addMeasurement
 import io.github.kebasaa.littlewardrobes.ui.growth.addPhoto
 import io.github.kebasaa.littlewardrobes.ui.growth.chart
+import io.github.kebasaa.littlewardrobes.ui.growth.hasClickLabel
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.Quantity
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
 import java.time.LocalDate
@@ -70,7 +73,7 @@ class GrowthChartsTest {
     private fun described(@StringRes id: Int, vararg args: Any): SemanticsMatcher =
         hasContentDescription(text(id, *args))
 
-    /** The value below the chart, by its percentile among [sexes]. */
+    /** The value above the chart, by its percentile among [sexes]. */
     private fun estimate(
         indicator: GrowthIndicator,
         ageDays: Int,
@@ -117,16 +120,27 @@ class GrowthChartsTest {
         }
     }
 
-    /** It has no WHO curve here. */
+    /** They have no WHO curve here, and nothing is said about them. */
     @Test
-    fun aHeadCircumferenceAloneHasNoChart() {
+    fun headAndFootAreShownAsEntered() {
         val anna = app.addChild("Anna").id
-        app.addMeasurement(anna, early, head = 37.5)
+        app.addMeasurement(anna, early, height = 54.0, head = 37.5)
+        runBlocking {
+            app.container.measurements.create(anna, MeasurementDetails(late, headCm = 43.0, footCm = 10.5), emptyList())
+        }
         start {
-            compose.waitFor(hasText(text(R.string.growth_measurements)))
-            assertNoChart()
+            compose.waitFor(app.chart(Quantity.HEIGHT, AgeRange.ONE_YEAR, values = 1)).assertIsDisplayed()
+            compose.onNode(hasText(text(R.string.growth_tab_head)) and isSelectable()).performClick()
+            compose.waitFor(app.chart(Quantity.HEAD, AgeRange.ONE_YEAR, values = 2)).assertIsDisplayed()
+            compose.waitFor(asEntered(R.string.growth_chart_as_entered_head)).assertIsDisplayed()
+
+            compose.onNode(hasText(text(R.string.growth_tab_foot)) and isSelectable()).performClick()
+            compose.waitFor(app.chart(Quantity.FOOT, AgeRange.ONE_YEAR, values = 1)).assertIsDisplayed()
+            compose.waitFor(asEntered(R.string.growth_chart_as_entered_foot)).assertIsDisplayed()
         }
     }
+
+    private fun asEntered(@StringRes id: Int) = hasContentDescription(text(id), substring = true)
 
     @OptIn(ExperimentalTestApi::class)
     @Test
@@ -144,7 +158,14 @@ class GrowthChartsTest {
                 .performCustomAccessibilityActionWithLabel(text(R.string.growth_chart_later))
             compose.waitFor(estimate(HEIGHT_FOR_AGE, 205, 68.5))
 
-            compose.onNode(described(R.string.growth_chart_open)).performClick()
+            // The arrows beside the value do the same, and end with the last one.
+            compose.onNode(described(R.string.growth_chart_later)).assertIsNotEnabled()
+            compose.onNode(described(R.string.growth_chart_earlier)).performClick()
+            compose.waitFor(estimate(HEIGHT_FOR_AGE, 33, 54.0)).assertIsDisplayed()
+            compose.onNode(described(R.string.growth_chart_later)).performClick()
+            compose.waitFor(estimate(HEIGHT_FOR_AGE, 205, 68.5))
+
+            compose.onNode(hasClickLabel(text(R.string.growth_chart_open))).performClick()
             compose.waitFor(hasText("68.5") and hasSetTextAction()).assertIsDisplayed()
         }
     }
@@ -154,7 +175,7 @@ class GrowthChartsTest {
         app.addChildWithBirthWeight("Anna")
         start {
             compose.waitFor(estimate(WEIGHT_FOR_AGE, 0, 3.4)).assertIsDisplayed()
-            compose.onNode(described(R.string.growth_chart_open_profile)).performClick()
+            compose.onNode(hasClickLabel(text(R.string.growth_chart_open_profile))).performClick()
             compose.waitFor(hasText(text(R.string.child_form_title_edit))).assertIsDisplayed()
         }
     }
@@ -188,7 +209,7 @@ class GrowthChartsTest {
         }
     }
 
-    /** GRO-05: a swipe leads to the other chart, and the switch above follows. */
+    /** GRO-05: a swipe leads to the other chart, and the tabs above follow. */
     @Test
     fun aSwipeChangesBetweenHeightAndWeight() {
         val anna = app.addChildWithBirthWeight("Anna").id
@@ -197,16 +218,16 @@ class GrowthChartsTest {
         start {
             val height = app.chart(Quantity.HEIGHT, AgeRange.ONE_YEAR, values = 2)
             val weight = app.chart(Quantity.WEIGHT, AgeRange.ONE_YEAR, values = 3)
-            fun segment(@StringRes label: Int) = hasText(text(label)) and isSelectable()
+            fun tab(@StringRes label: Int) = hasText(text(label)) and isSelectable()
 
             compose.waitFor(height).performTouchInput { swipeLeft() }
             compose.waitFor(weight).assertIsDisplayed()
-            compose.waitFor(segment(R.string.growth_weight) and isSelected())
+            compose.waitFor(tab(R.string.growth_weight) and isSelected())
             compose.waitFor(estimate(WEIGHT_FOR_AGE, 205, 7.9)).assertIsDisplayed()
 
             compose.onNode(weight).performTouchInput { swipeRight() }
             compose.waitFor(height).assertIsDisplayed()
-            compose.waitFor(segment(R.string.growth_height) and isSelected())
+            compose.waitFor(tab(R.string.growth_height) and isSelected())
             compose.waitFor(estimate(HEIGHT_FOR_AGE, 205, 68.5)).assertIsDisplayed()
         }
     }

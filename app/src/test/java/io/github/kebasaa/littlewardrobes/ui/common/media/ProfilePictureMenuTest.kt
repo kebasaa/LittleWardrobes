@@ -1,12 +1,15 @@
 package io.github.kebasaa.littlewardrobes.ui.common.media
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.R
@@ -117,11 +120,13 @@ class ProfilePictureMenuTest {
     fun aPhotoOfAMeasurementBecomesThePicture() {
         val anna = app.addChild("Anna").id
         val photo = app.addPhoto("aa")
-        // Without a chart, which would show the photo too.
         app.addMeasurement(anna, day, head = 46.5, photos = listOf(photo))
         compose.launchApp().use {
             compose.waitFor(button(R.string.nav_growth)).performClick()
-            compose.scrollToAndClick(thumbnail(R.string.media_picture_position))
+            // The chart shows it for the selected value, the list below for the measurement.
+            val photos = compose.onAllNodes(thumbnail(R.string.media_picture_position))
+            compose.waitUntil(timeoutMillis = 10_000) { photos.fetchSemanticsNodes().isNotEmpty() }
+            photos.onFirst().performSemanticsAction(SemanticsActions.OnClick)
 
             chooseInMenu()
             waitForConfirmation()

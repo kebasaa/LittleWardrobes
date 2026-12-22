@@ -7,6 +7,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -99,9 +101,10 @@ class PhotosAndEventsTest {
         }
     }
 
+    /** With the "+" in the bottom bar. */
     private fun add(@StringRes what: Int) {
-        compose.waitFor(button(R.string.timeline_add)).performClick()
-        compose.waitFor(button(what)).performClick()
+        compose.waitFor(hasContentDescription(text(R.string.add_description, "Anna"))).performClick()
+        compose.waitFor(button(what)).performSemanticsAction(SemanticsActions.OnClick)
     }
 
     private fun save() {
@@ -148,7 +151,7 @@ class PhotosAndEventsTest {
         val today = LocalDate.now()
         val measurement = app.addMeasurement(anna, today, height = 90.0)
         startTimeline { scenario ->
-            add(R.string.timeline_add_photo)
+            add(R.string.add_photo)
             save()
             compose.waitFor(hasText(text(R.string.photos_missing))).assertIsDisplayed()
 
@@ -180,7 +183,7 @@ class PhotosAndEventsTest {
     fun anEventNeedsATitle() {
         val anna = app.addChild("Anna").id
         startTimeline {
-            add(R.string.timeline_add_event)
+            add(R.string.add_other)
             save()
             compose.waitFor(hasText(text(R.string.events_title_missing))).assertIsDisplayed()
             compose.waitFor(field(R.string.events_title)).performTextInput("First holiday")

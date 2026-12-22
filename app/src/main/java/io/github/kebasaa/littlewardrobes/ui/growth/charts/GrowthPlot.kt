@@ -1,6 +1,7 @@
 package io.github.kebasaa.littlewardrobes.ui.growth.charts
 
 import android.graphics.Paint
+import android.graphics.Path
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -42,12 +43,17 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex
 import io.github.kebasaa.littlewardrobes.ui.growth.formatNumber
+import io.github.kebasaa.littlewardrobes.ui.theme.look
+import io.github.kebasaa.littlewardrobes.ui.theme.profileColors
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 // Draws a GrowthChart with Vico. It fills the width and does not scroll: the age range does that job.
 
-/** How the WHO's lines look. Two sexes differ in the dashes, not only in the colour. */
+/**
+ * How the WHO's lines look if there are those of both sexes: they differ in the dashes, not only in the colour. The
+ * curves of one sex are shaded instead ([ShadedCurves]).
+ */
 internal data class CurveStyle(val color: Color, val dashed: Boolean)
 
 internal const val DASH_DP = 5f
@@ -80,15 +86,20 @@ internal fun GrowthPlot(
     // Read while drawing and tapping, so that another selection needs no new chart.
     val currentSelected by rememberUpdatedState(selected)
     val currentOnSelect by rememberUpdatedState(onSelect)
+    val look = MaterialTheme.look
+    val selectedColor = MaterialTheme.profileColors.tag
 
-    val plot = remember(chart, colors, density, curveStyles, ageTitle, lineNames) {
+    val plot = remember(chart, colors, look, selectedColor, density, curveStyles, ageTitle, lineNames) {
         Plot(
             chart = chart,
             curveStyles = curveStyles,
+            bandColors = listOf(look.curveOuter.toArgb(), look.curveInner.toArgb()),
+            medianColor = colors.secondary.toArgb(),
             textColor = colors.onSurfaceVariant.toArgb(),
-            gridColor = colors.outlineVariant.toArgb(),
+            gridColor = colors.onSurface.copy(alpha = 0.12f).toArgb(),
             childColor = colors.primary.toArgb(),
-            backgroundColor = colors.surface.toArgb(),
+            backgroundColor = colors.background.toArgb(),
+            selectedColor = selectedColor.toArgb(),
             ageTitle = ageTitle,
             lineNames = lineNames,
             fontScale = density.fontScale,
@@ -110,8 +121,9 @@ internal fun GrowthPlot(
 
 private const val TAP_DISTANCE_DP = 32f
 private const val TEXT_SIZE_SP = 12f
-private const val DOT_SIZE_DP = 8f
-private const val SELECTED_DOT_SIZE_DP = 14f
+private const val DOT_SIZE_DP = 11f
+private const val SELECTED_DOT_SIZE_DP = 17f
+private const val DOT_RING_DP = 3f
 
 /** The room for "P97" after the end of the lines, with normal text. */
 private const val LINE_NAME_WIDTH_DP = 28f
@@ -120,10 +132,14 @@ private const val LINE_NAME_WIDTH_DP = 28f
 private class Plot(
     private val chart: GrowthChart,
     private val curveStyles: Map<GrowthSex, CurveStyle>,
+    /** The outer and the inner band. */
+    bandColors: List<Int>,
+    private val medianColor: Int,
     textColor: Int,
     gridColor: Int,
     childColor: Int,
     backgroundColor: Int,
+    selectedColor: Int,
     ageTitle: String,
     lineNames: Map<Double, String>,
     fontScale: Float,
@@ -144,31 +160,36 @@ private class Plot(
         maxY = chart.axis.max,
     )
 
+    /** The curves of one sex are shaded; those of both would cover each other. */
+    private val isShaded = chart.request.sexes.size == 1 && chart.curves.isNotEmpty()
+
     /** With two sets of lines the names would be on top of each other; the text below the chart has them. */
     private val names: LineNames? =
-        if (chart.request.sexes.size > 1) null else LineNames(chart.curves.map { it.end(lineNames) }, text)
+        if (isShaded) LineNames(chart.curves.map { it.end(lineNames) }, text) else null
 
-    private val curves = CurveLayer(chart.curves.map { it.style() }, ranges)
+    private val background = ShadedCurves(
+        bands = if (isShaded) shadedBands(chart.curves.map { it.linePoints() }, bandColors) else emptyList(),
+        gridValues = chart.axis.values(),
+        gridColor = gridColor,
+        markColor = childColor,
+        marked = { selected()?.let { LinePoint(it.months, it.value) } },
+    )
+
+    /** The lines that are drawn: of the shaded curves only the one in the middle. */
+    private val lines = if (isShaded) chart.curves.filter { it.percentile == MEDIAN } else chart.curves
+
+    /** Null for a value without curves: Vico cannot draw a layer without a line. */
+    private val curves: LineCartesianLayer? =
+        if (lines.isEmpty()) null else CurveLayer(lines.map { it.style() }, ranges)
 
     private val childLine = LineCartesianLayer(
         lineProvider = LineCartesianLayer.LineProvider.series(
             LineCartesianLayer.Line(
                 fill = LineCartesianLayer.LineFill.single(Fill(childColor)),
-                stroke = LineCartesianLayer.LineStroke.Continuous(thicknessDp = 2f, cap = Paint.Cap.ROUND),
+                stroke = LineCartesianLayer.LineStroke.Continuous(thicknessDp = 3.5f, cap = Paint.Cap.ROUND),
                 pointProvider = Dots(
-                    plain = LineCartesianLayer.Point(
-                        ShapeComponent(fill = Fill(childColor), shape = CorneredShape.Pill),
-                        DOT_SIZE_DP,
-                    ),
-                    selected = LineCartesianLayer.Point(
-                        ShapeComponent(
-                            fill = Fill(backgroundColor),
-                            shape = CorneredShape.Pill,
-                            strokeFill = Fill(childColor),
-                            strokeThicknessDp = 3f,
-                        ),
-                        SELECTED_DOT_SIZE_DP,
-                    ),
+                    plain = LineCartesianLayer.Point(ring(backgroundColor, childColor), DOT_SIZE_DP),
+                    selected = LineCartesianLayer.Point(ring(selectedColor, childColor), SELECTED_DOT_SIZE_DP),
                     isSelected = { entry -> selected()?.isAt(entry) == true },
                 ),
             ),
@@ -179,9 +200,11 @@ private class Plot(
     /** One layer for the WHO's lines and, if there are values in the range, one for the child's. */
     val model: CartesianChartModel = CartesianChartModel(
         listOfNotNull(
-            LineCartesianLayerModel.build {
-                chart.curves.forEach { curve ->
-                    series(x = curve.points.map { monthsOf(it.ageDays) }, y = curve.points.map { it.value })
+            lines.takeIf { it.isNotEmpty() }?.let { lines ->
+                LineCartesianLayerModel.build {
+                    lines.forEach { curve ->
+                        series(x = curve.points.map { monthsOf(it.ageDays) }, y = curve.points.map { it.value })
+                    }
                 }
             },
             chart.dots.takeIf { it.isNotEmpty() }?.let { dots ->
@@ -191,12 +214,12 @@ private class Plot(
     )
 
     val vicoChart: CartesianChart = CartesianChart(
-        curves,
-        childLine,
+        *listOfNotNull(curves, childLine).toTypedArray(),
         startAxis = VerticalAxis.start(
             label = text,
             valueFormatter = CartesianValueFormatter { _, value, _ -> formatNumber(value) },
-            guideline = LineComponent(fill = Fill(gridColor), thicknessDp = 1f),
+            // ShadedCurves draws them, above the bands.
+            guideline = null,
             itemPlacer = VerticalAxis.ItemPlacer.step(step = { chart.axis.step }),
         ),
         bottomAxis = HorizontalAxis.bottom(
@@ -217,7 +240,7 @@ private class Plot(
                 unscalableEndDp = if (names == null) 0f else LINE_NAME_WIDTH_DP * fontScale,
             )
         },
-        decorations = listOfNotNull(names),
+        decorations = listOfNotNull(background, names),
         getXStep = { chart.request.range.tickMonths.toDouble() },
         markerController = TapController(tapDistance) { entry ->
             chart.dots.lastOrNull { it.isAt(entry) }?.let(onSelect)
@@ -229,7 +252,17 @@ private class Plot(
         return LineEnd(monthsOf(last.ageDays), last.value, names.getValue(percentile))
     }
 
+    private fun ChartCurve.linePoints(): List<LinePoint> = points.map { LinePoint(monthsOf(it.ageDays), it.value) }
+
+    private fun ring(fill: Int, stroke: Int) = ShapeComponent(
+        fill = Fill(fill),
+        shape = CorneredShape.Pill,
+        strokeFill = Fill(stroke),
+        strokeThicknessDp = DOT_RING_DP,
+    )
+
     private fun ChartCurve.style(): CurveLayer.Style {
+        if (isShaded) return CurveLayer.Style(medianColor, MEDIAN_STROKE)
         val style = curveStyles.getValue(sex)
         val thickness = curveThickness(percentile)
         return CurveLayer.Style(
@@ -247,8 +280,81 @@ private class Plot(
     }
 }
 
+internal const val MEDIAN = 50.0
+
+/** The median between shaded curves. */
+internal val MEDIAN_STROKE = LineCartesianLayer.LineStroke.Dashed(
+    thicknessDp = 1.5f,
+    dashLengthDp = DASH_DP,
+    gapLengthDp = GAP_DP,
+)
+
 /** The median stands out. In dp. */
-internal fun curveThickness(percentile: Double): Float = if (percentile == 50.0) 2f else 1f
+internal fun curveThickness(percentile: Double): Float = if (percentile == MEDIAN) 2f else 1f
+
+/** The values that are written beside the chart. */
+internal fun ValueAxis.values(): List<Double> = (0..((max - min) / step).roundToInt()).map { min + it * step }
+
+/** A point of a line: at an [age] in the unit of the axis. */
+internal class LinePoint(val age: Double, val value: Double)
+
+/** The area between two lines, both from the youngest age to the oldest. */
+internal class Band(val lower: List<LinePoint>, val upper: List<LinePoint>, val color: Int)
+
+/**
+ * The areas between the [curves], which go from the lowest to the highest: between the outermost, then between the
+ * next ones, in [colors]. The one in the middle is a line.
+ */
+internal fun shadedBands(curves: List<List<LinePoint>>, colors: List<Int>): List<Band> =
+    colors.take(curves.size / 2).mapIndexed { index, color ->
+        Band(lower = curves[index], upper = curves[curves.lastIndex - index], color = color)
+    }
+
+/**
+ * What is behind the lines of a chart: the curves of a reference as shaded bands, so that they are not taken for
+ * limits, the lines of the values above them, and a mark from the selected value down to its age.
+ *
+ * @param marked read while drawing.
+ */
+internal class ShadedCurves(
+    private val bands: List<Band>,
+    private val gridValues: List<Double>,
+    private val gridColor: Int,
+    private val markColor: Int,
+    private val marked: () -> LinePoint? = { null },
+) : Decoration {
+    private val path = Path()
+    private val area = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+
+    override fun drawUnderLayers(context: CartesianDrawingContext) {
+        with(context) {
+            bands.forEach { band ->
+                path.rewind()
+                (band.lower + band.upper.asReversed()).forEach { point ->
+                    val x = canvasX(point.age)
+                    val y = canvasY(point.value)
+                    if (path.isEmpty) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                path.close()
+                area.color = band.color
+                canvas.drawPath(path, area)
+            }
+            line.color = gridColor
+            line.strokeWidth = 1f.pixels
+            gridValues.forEach { value ->
+                val y = canvasY(value)
+                canvas.drawLine(layerBounds.left, y, layerBounds.right, y, line)
+            }
+            marked()?.let { point ->
+                val x = canvasX(point.age)
+                line.color = markColor
+                line.strokeWidth = 1.5f.pixels
+                canvas.drawLine(x, canvasY(point.value), x, layerBounds.bottom, line)
+            }
+        }
+    }
+}
 
 private fun GrowthDot.isAt(entry: LineCartesianLayerModel.Entry): Boolean =
     entry.x == months && entry.y == value
@@ -303,6 +409,11 @@ private fun CartesianDrawingContext.canvasX(age: Double): Float {
     return start + layoutDirectionMultiplier * distance - scroll
 }
 
+private fun CartesianDrawingContext.canvasY(value: Double): Float {
+    val values = ranges.getYRange(null)
+    return layerBounds.bottom - ((value - values.minY) / values.length).toFloat() * layerBounds.height()
+}
+
 /** Where a line of a reference ends: at an [age] in the unit of the axis. */
 internal class LineEnd(val age: Double, val value: Double, val name: String)
 
@@ -317,10 +428,7 @@ internal class LineNames(
 ) : Decoration {
     override fun drawOverLayers(context: CartesianDrawingContext) {
         with(context) {
-            val values = ranges.getYRange(null)
-            val positions = ends.map { end ->
-                layerBounds.bottom - ((end.value - values.minY) / values.length).toFloat() * layerBounds.height()
-            }
+            val positions = ends.map { canvasY(it.value) }
             val lineHeight = text.getHeight(context = context, text = ends.first().name)
             labelsWithRoom(positions, lineHeight).forEach { index ->
                 text.draw(

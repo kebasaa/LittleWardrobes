@@ -1,6 +1,7 @@
 package io.github.kebasaa.littlewardrobes.ui.growth
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
@@ -73,10 +75,22 @@ class GrowthScreenTest {
         compose.launchApp().use { scenario ->
             compose.waitForWardrobe()
             compose.onNode(button(R.string.nav_growth)).performClick()
-            compose.waitFor(hasText(text(R.string.growth_size)))
+            // Below the chart, if there is one.
+            compose.scrollTo(hasText(text(R.string.growth_size)))
             test(scenario)
         }
     }
+
+    /** With the "+" of the bottom bar. */
+    private fun addMeasurement() {
+        compose.waitFor(hasContentDescription(text(R.string.add_description, "Anna"))).performClick()
+        compose.waitFor(button(R.string.add_measurement)).performSemanticsAction(SemanticsActions.OnClick)
+    }
+
+    /** The clothing size on its card; the tag is not read out. */
+    private fun sizeCard(primary: String, secondary: String): SemanticsMatcher =
+        hasText(text(R.string.growth_size)) and
+            hasContentDescription(text(R.string.inventory_size_heading, primary, secondary))
 
     private fun save() {
         compose.waitFor(button(R.string.growth_save)).performScrollTo().performClick()
@@ -116,7 +130,7 @@ class GrowthScreenTest {
         val anna = app.addChild("Anna").id
         app.addMeasurement(anna, day, height = 72.0)
         start {
-            compose.waitFor(button(R.string.growth_add_measurement)).performClick()
+            addMeasurement()
             compose.waitFor(field(R.string.growth_height)).performTextInput("62")
             compose.waitFor(hasText(text(R.string.growth_check_less, cm("62"), cm("72"), formatDate(day))))
             save()
@@ -236,18 +250,29 @@ class GrowthScreenTest {
         val anna = app.addChild("Anna").id
         app.addSize(anna, LocalDate.now(), "eu68")
         start {
-            compose.waitFor(hasText(text(R.string.inventory_size_heading, "68", "3–6 months"))).assertIsDisplayed()
-            compose.onNode(button(R.string.growth_size_new)).performClick()
+            compose.waitFor(sizeCard("68", "3–6 months")).performClick()
+            compose.waitFor(button(R.string.growth_size_new)).performClick()
             compose.waitFor(size("74", "6–9 months")).performClick()
             save()
 
-            compose.waitFor(hasText(text(R.string.inventory_size_heading, "74", "6–9 months"))).performClick()
             // Both are in the history.
+            compose.waitFor(hasText(text(R.string.inventory_size_heading, "74", "6–9 months"))).assertIsDisplayed()
             compose.waitFor(hasText(text(R.string.inventory_size_heading, "68", "3–6 months"))).assertIsDisplayed()
             compose.onNode(hasContentDescription(text(R.string.navigate_back))).performClick()
+            compose.waitFor(sizeCard("74", "6–9 months")).assertIsDisplayed()
 
             compose.waitForWardrobe().performClick()
             compose.waitFor(size("74", "6–9 months") and isSelected()).assertIsDisplayed()
+        }
+    }
+
+    /** Without a size the card leads to the form at once. */
+    @Test
+    fun theFirstSizeIsRecordedFromItsCard() {
+        app.addChild("Anna")
+        start {
+            compose.waitFor(hasText(text(R.string.growth_size_none)) and hasClickAction()).performClick()
+            compose.waitFor(hasText(text(R.string.growth_size_form_new))).assertIsDisplayed()
         }
     }
 
@@ -281,7 +306,7 @@ class GrowthScreenTest {
         app.addSize(anna, day.plusMonths(2), "eu68")
         val newer = hasText(text(R.string.inventory_size_heading, "68", "3–6 months"))
         start {
-            compose.waitFor(newer).performClick()
+            compose.waitFor(sizeCard("68", "3–6 months")).performClick()
             compose.waitFor(hasText(text(R.string.inventory_size_heading, "62", "1–3 months")))
             compose.waitFor(newer).performClick()
             compose.waitFor(button(R.string.growth_size_remove)).performScrollTo().performClick()

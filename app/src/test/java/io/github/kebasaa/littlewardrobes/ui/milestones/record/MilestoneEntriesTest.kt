@@ -83,23 +83,23 @@ class MilestoneEntriesTest {
     }
 
     @Test
-    fun theListCanBeNarrowedDown() {
+    fun eachTabHasItsPartOfTheList() {
         val all = entries(
             record("wave", wave, months = 9),
             record("smile", "builtin:social.first_smile", date = birth.plusWeeks(6)),
             record("joke", "custom:joke", date = birth.plusMonths(11)),
             record("unclear", "builtin:gross.crawl"),
         )
-        assertEquals(all, all.narrowedTo(null, birth))
         assertEquals(
             listOf("joke", "wave", "smile", "unclear"),
-            all.narrowedTo(MilestoneFilter.RECORDED, birth).map { it.record?.id },
+            all.on(MilestoneTab.RECORDED, birth).map { it.record?.id },
         )
         assertEquals(
             setOf(MilestoneDomain.LANGUAGE),
-            all.narrowedTo(MilestoneFilter.LANGUAGE, birth).map { it.type.domain }.toSet(),
+            all.on(MilestoneTab.LANGUAGE, birth).map { it.type.domain }.toSet(),
         )
-        assertEquals(MilestoneDomain.entries.toSet(), MilestoneFilter.entries.mapNotNull { it.domain }.toSet())
+        // Together the domains have everything, in the same order.
+        assertEquals(all, MilestoneTab.entries.filter { it.domain != null }.flatMap { all.on(it, birth) })
     }
 
     @Test

@@ -2,10 +2,10 @@ package io.github.kebasaa.littlewardrobes.ui.timeline.feed
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,7 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -63,10 +63,12 @@ import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.children.rememberToday
 import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.common.Removal
+import io.github.kebasaa.littlewardrobes.ui.common.TextTabs
 import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
 import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.growth.MeasurementFormRoute
 import io.github.kebasaa.littlewardrobes.ui.growth.SizeFormRoute
+import io.github.kebasaa.littlewardrobes.ui.growth.ageAt
 import io.github.kebasaa.littlewardrobes.ui.inventory.shoes.ShoeSizeFormRoute
 import io.github.kebasaa.littlewardrobes.ui.milestones.MilestoneFormRoute
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.rememberMilestoneTexts
@@ -76,6 +78,7 @@ import io.github.kebasaa.littlewardrobes.ui.timeline.ChildPhotosRoute
 import io.github.kebasaa.littlewardrobes.ui.timeline.EntryRoute
 import io.github.kebasaa.littlewardrobes.ui.timeline.EventFormRoute
 import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -147,18 +150,16 @@ class TimelineViewModel(
 
 /**
  * The Timeline tab (TL-01, TL-03): everything recorded for the current child, newest first, below the
- * year it was in, and at the end the pregnancy (PREG-09). A tap opens the entry in its feature.
+ * month it was in, and at the end the pregnancy (PREG-09). A tap opens the entry in its feature. The "+" in the
+ * bottom bar adds to it.
  *
  * @param onOpen shows the screen of a route.
  * @param removals what each kind of form has removed. The undo is offered for one after the other.
- * @param addButton what adds photos and events of the child: a floating button in the corner. The list
- *   leaves room below its last card for it.
  */
 @Composable
 fun TimelineScreen(
     onOpen: (route: Any) -> Unit,
     removals: List<Removal>,
-    addButton: @Composable (ChildEntity) -> Unit = {},
     viewModel: TimelineViewModel = viewModel(factory = TimelineViewModel.Factory),
 ) {
     val current by viewModel.state.collectAsStateWithLifecycle()
@@ -170,13 +171,6 @@ fun TimelineScreen(
     ) {
         // Another child starts at the top again, without a filter.
         key(state.child.id) { ChildTimeline(state, viewModel::picture, onOpen) }
-        Box(
-            Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp),
-        ) {
-            addButton(state.child)
-        }
     }
 }
 
@@ -186,7 +180,7 @@ private fun ChildTimeline(
     picture: (assetId: String) -> Flow<MediaAssetEntity?>,
     onOpen: (route: Any) -> Unit,
 ) {
-    var chosen by rememberSaveable { mutableStateOf(emptySet<TimelineFilter>()) }
+    var chosen by rememberSaveable { mutableStateOf<TimelineFilter?>(null) }
     val listState = rememberLazyListState()
     val milestoneTexts = rememberMilestoneTexts()
     val today = rememberToday()
@@ -196,39 +190,43 @@ private fun ChildTimeline(
     }
 
     val filters = remember(state.entries) { state.entries.usefulFilters() }
-    // A chosen one can have lost its last entry. It comes back with the entry, e.g. with the undo.
-    val active = chosen intersect filters.toSet()
-    val years = remember(state.entries, active) { state.entries.narrowedTo(active).byYear() }
-    val yearNames = years.associate { it.year to headingText(it.year, state.child.birthDate, today) }
+    // The chosen one can have lost its last entry. It comes back with the entry, e.g. with the undo.
+    val active = chosen?.takeIf { it in filters }
+    val months = remember(state.entries, active) { state.entries.narrowedTo(active).byMonth() }
+    val gains = remember(state.entries) { state.entries.heightGains() }
+    val yearNames = months.map { it.year }.distinct()
+        .associateWith { yearText(it, state.child.birthDate, today) }
     val canChange = LocalCanChange.current
 
     Column(Modifier.fillMaxSize()) {
         // One filter alone would show the same as none.
         if (filters.size > 1) {
-            Filters(
-                filters = filters,
-                active = active,
-                onToggle = { filter ->
-                    chosen = if (filter in active) chosen - filter else chosen + filter
+            TextTabs(
+                options = listOf(null) + filters,
+                selected = active,
+                onSelect = { filter ->
+                    chosen = filter
                     // To the top, whatever comes in above the heading that is there now.
                     listState.requestScrollToItem(0)
                 },
-            )
+                modifier = Modifier.fillMaxWidth(),
+            ) { stringResource(it?.label ?: R.string.timeline_filter_all) }
         }
         LazyColumn(
             state = listState,
-            // Room for the button, so that it never covers the last card.
-            contentPadding = PaddingValues(bottom = 96.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
         ) {
-            years.forEach { section ->
-                stickyHeader(key = "year-${section.year}", contentType = "year") {
-                    YearHeading(
-                        name = yearNames.getValue(section.year),
+            months.forEach { section ->
+                stickyHeader(key = "month-${section.month}", contentType = "month") {
+                    MonthHeading(
+                        month = section.month,
+                        birthDate = state.child.birthDate,
+                        today = today,
                         yearNames = yearNames,
-                        onJump = { year -> listState.requestScrollToItem(years.headingIndex(year)) },
+                        onJump = { year -> listState.requestScrollToItem(months.headingIndex(year)) },
                     )
                 }
                 items(section.entries, key = { it.row.id }, contentType = { it.row.kind }) { entry ->
@@ -237,6 +235,8 @@ private fun ChildTimeline(
                         entry = entry,
                         state = state,
                         milestoneTexts = milestoneTexts,
+                        gain = gains[entry.row.id],
+                        today = today,
                         picture = picture,
                         onClick = if (route == null) null else ({ onOpen(route) }),
                     )
@@ -293,45 +293,9 @@ private fun viewingRouteOf(entry: TimelineEntry, state: TimelineState): Any? {
     }
 }
 
-/** One line that scrolls sideways and stays above the list. Each is switched on and off by itself. */
-@Composable
-private fun Filters(
-    filters: List<TimelineFilter>,
-    active: Set<TimelineFilter>,
-    onToggle: (TimelineFilter) -> Unit,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
-    ) {
-        filters.forEach { filter ->
-            val isActive = filter in active
-            FilterChip(
-                selected = isActive,
-                onClick = { onToggle(filter) },
-                label = { Text(stringResource(filter.label)) },
-                leadingIcon = if (isActive) {
-                    {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_check),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                } else {
-                    null
-                },
-            )
-        }
-    }
-}
-
 /** "2026 · Age 0–1", or "Pregnancy" without a [year]. */
 @Composable
-private fun headingText(year: Int?, birthDate: LocalDate?, today: LocalDate): String {
+private fun yearText(year: Int?, birthDate: LocalDate?, today: LocalDate): String {
     if (year == null) return stringResource(R.string.pregnancy_title)
     val ages = birthDate?.let { agesIn(year, it, today) } ?: return year.toString()
     val ageText = if (ages.first == ages.last) {
@@ -343,19 +307,27 @@ private fun headingText(year: Int?, birthDate: LocalDate?, today: LocalDate): St
 }
 
 /**
- * The year of the cards below it, with the child's age in it, or the pregnancy. It stays at the top while
- * they scroll, and a tap on it jumps to another one of [yearNames].
+ * The [month] of the entries below it, with the child's age in it, or the pregnancy if it is null. It stays at the
+ * top while they scroll, and a tap on it jumps to another one of the years in [yearNames].
  */
 @Composable
-private fun YearHeading(name: String, yearNames: Map<Int?, String>, onJump: (year: Int?) -> Unit) {
+private fun MonthHeading(
+    month: YearMonth?,
+    birthDate: LocalDate?,
+    today: LocalDate,
+    yearNames: Map<Int?, String>,
+    onJump: (year: Int?) -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
+    val name = if (month == null) stringResource(R.string.pregnancy_title) else monthText(month, today)
+    val age = month?.let { ageAt(LocalResources.current, birthDate, it.ageDay(today)) }
     val canJump = yearNames.size > 1
     var isOpen by remember { mutableStateOf(false) }
     val jumpLabel = stringResource(R.string.timeline_jump)
     Box(
         Modifier
             .fillMaxWidth()
-            // The cards scroll away behind it.
+            // The entries scroll away behind it.
             .background(colors.background),
     ) {
         Row(
@@ -374,17 +346,26 @@ private fun YearHeading(name: String, yearNames: Map<Int?, String>, onJump: (yea
                 .heightIn(min = 48.dp)
                 .padding(horizontal = 16.dp),
         ) {
-            Text(
-                text = name,
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.primary,
+            // With large text the age goes below the month.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.weight(1f, fill = false),
-            )
+            ) {
+                Text(text = name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.alignByBaseline())
+                if (age != null) {
+                    Text(
+                        text = age,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                }
+            }
             if (canJump) {
                 Icon(
                     painter = painterResource(R.drawable.ic_keyboard_arrow_down),
                     contentDescription = null,
-                    tint = colors.primary,
+                    tint = colors.onSurfaceVariant,
                 )
             }
         }

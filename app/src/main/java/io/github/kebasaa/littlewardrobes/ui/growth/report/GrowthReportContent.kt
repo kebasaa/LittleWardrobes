@@ -73,7 +73,7 @@ internal fun reportContent(
 
 private fun section(resources: Resources, state: GrowthState, chart: GrowthChart, name: String): ReportSection {
     val request = chart.request
-    val quantity = request.indicator.quantity
+    val quantity = request.quantity
     val lines = resources.getString(linesText(request.sexes))
     val legend = listOfNotNull(
         lines,

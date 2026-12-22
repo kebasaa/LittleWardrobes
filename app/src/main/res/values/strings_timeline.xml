@@ -3,26 +3,31 @@
      features. -->
 <resources>
     <string name="timeline_empty_title">The timeline starts here</string>
-    <string name="timeline_empty_text">Add photos of your child and other events here. The measurements, milestones, clothing and shoe sizes you record appear by themselves, the newest first.</string>
+    <string name="timeline_empty_text">Add photos of your child and other events with the \"+\" below. The measurements, milestones, clothing and shoe sizes you record appear by themselves, the newest first.</string>
 
     <!-- In place of it on a phone with viewing only -->
     <string name="timeline_empty_viewer">Photos, milestones, measurements and other events appear here, the newest first, once they are recorded on another phone and synced.</string>
 
-    <!-- The button, and what it offers -->
-    <string name="timeline_add">Add</string>
-    <string name="timeline_add_photo">Child photo</string>
-    <string name="timeline_add_event">Other event</string>
-
-    <!-- Choices that show only a part, side by side -->
-    <string name="timeline_filter_measurements">Measurements</string>
-    <string name="timeline_filter_milestones">Milestones</string>
+    <!-- Tabs that show everything or only a part -->
+    <string name="timeline_filter_all">All</string>
     <!-- Everything with a photo or a video, also measurements and milestones -->
-    <string name="timeline_filter_photos">Photos and videos</string>
+    <string name="timeline_filter_photos">Photos</string>
+    <!-- The measurements -->
+    <string name="timeline_filter_measurements">Growth</string>
+    <string name="timeline_filter_milestones">Milestones</string>
     <!-- Clothing sizes and shoe sizes -->
     <string name="timeline_filter_sizes">Sizes</string>
     <string name="timeline_filter_events">Other events</string>
 
-    <!-- Headings: the child\'s age in completed years during a calendar year, e.g. "2026 · Age 0–1" -->
+    <!-- An entry: a clothing size in both systems, e.g. "Now wears size 80 · 12–18 months" -->
+    <string name="timeline_size_worn">Now wears size %1$s · %2$s</string>
+    <!-- Below a height, compared with the last one. %1$s is e.g. "2.8 cm", %2$s a month: "September" or
+         "December 2025" -->
+    <string name="timeline_taller_in">%1$s taller than in %2$s</string>
+    <!-- If both are in the same month. %2$s is a date. -->
+    <string name="timeline_taller_on">%1$s taller than on %2$s</string>
+
+    <!-- The menu of a heading, to jump to another year: the child\'s age in completed years during a calendar year, e.g. "2026 · Age 0–1" -->
     <string name="timeline_age">Age %1$d</string>
     <string name="timeline_ages">Age %1$d–%2$d</string>
     <string name="timeline_year_age">%1$s · %2$s</string>

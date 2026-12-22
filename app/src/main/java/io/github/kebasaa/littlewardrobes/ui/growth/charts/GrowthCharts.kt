@@ -19,9 +19,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,17 +53,16 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.R
-import io.github.kebasaa.littlewardrobes.domain.growth.GrowthIndicator
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex
 import io.github.kebasaa.littlewardrobes.domain.growth.growthSexes
 import io.github.kebasaa.littlewardrobes.ui.children.ChildFormRoute
 import io.github.kebasaa.littlewardrobes.ui.common.ComparisonDisclaimer
 import io.github.kebasaa.littlewardrobes.ui.common.CorrectedAgeNote
+import io.github.kebasaa.littlewardrobes.ui.common.TextTabs
 import io.github.kebasaa.littlewardrobes.ui.growth.GrowthState
 import io.github.kebasaa.littlewardrobes.ui.growth.MeasurementFormRoute
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.Quantity
-import io.github.kebasaa.littlewardrobes.ui.growth.report.GrowthReportButton
 import io.github.kebasaa.littlewardrobes.ui.growth.report.hasValues
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -75,17 +71,17 @@ import kotlinx.coroutines.withContext
 
 /** Calculates the charts, off the main thread. */
 class GrowthChartsViewModel(private val reference: Deferred<GrowthReference>) : ViewModel() {
-    private val latest = mutableMapOf<GrowthIndicator, GrowthChart>()
+    private val latest = mutableMapOf<Quantity, GrowthChart>()
 
     /** The chart if it was the last one calculated, e.g. when it is scrolled into view again. */
     internal fun latest(request: ChartRequest): GrowthChart? =
-        latest[request.indicator]?.takeIf { it.request == request }
+        latest[request.quantity]?.takeIf { it.request == request }
 
     /** Call it on the main thread. */
     internal suspend fun chart(request: ChartRequest): GrowthChart =
         latest(request)
             ?: withContext(Dispatchers.Default) { reference.await().chart(request) }
-                .also { latest[request.indicator] = it }
+                .also { latest[request.quantity] = it }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
@@ -97,10 +93,10 @@ class GrowthChartsViewModel(private val reference: Deferred<GrowthReference>) : 
 }
 
 /**
- * The child's height and weight over the WHO's growth curves (GRO-04, GRO-05), joined by a line. There is one
- * chart at a time: a swipe to the side leads to the other one. Below it is one of the values with its
- * percentile: the latest until another is tapped. If no value is on a curve, it says why; it shows nothing as long
- * as nothing was measured.
+ * The child's height and weight over the WHO's growth curves (GRO-04, GRO-05), joined by a line, and the head
+ * circumference and the foot length as they were entered. There is one chart at a time: the tabs or a swipe to the
+ * side lead to the others. Above it is one of the values with its percentile: the latest until another is tapped, or
+ * chosen with the arrows. If a value is on no curve, it says why; it shows nothing as long as nothing was measured.
  *
  * @param onOpen shows the screen of a route.
  */
@@ -114,86 +110,68 @@ fun GrowthCharts(
     val basis = state.ageBasis
     val dots = remember(child, state.measurements, basis) {
         val measurements = state.measurements.map { it.measurement }
-        GrowthIndicator.entries
-            .associateWith { growthDots(child, measurements, it, basis) }
-            .filterValues { it.isNotEmpty() }
+        Quantity.entries
+            .filter { hasValues(state, it) }
+            // The corrected age is for the comparison: a value without curves is shown from the birth on.
+            .associateWith { growthDots(child, measurements, it, if (it.indicator == null) null else basis) }
     }
-    if (dots.isEmpty()) {
-        ValuesWithoutCurves(state)
-        return
-    }
+    if (dots.isEmpty()) return
 
     // Null: what fits the child's values best.
     var chosenRange by rememberSaveable { mutableStateOf<AgeRange?>(null) }
     var chosenDot by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val indicators = dots.keys.toList()
-    val pager = rememberPagerState { indicators.size }
+    val quantities = dots.keys.toList()
+    val pager = rememberPagerState { quantities.size }
     val scope = rememberCoroutineScope()
     // The pager notices only with its next layout that there is a chart less.
-    val page = pager.targetPage.coerceIn(indicators.indices)
-    // From the height and the weight, so that the ages stay when switching between them.
-    val range = chosenRange ?: AgeRange.reaching(dots.values.maxOf { it.last().ageDays })
+    val page = pager.targetPage.coerceIn(quantities.indices)
+    val quantity = quantities[page]
+    // From all of them, so that the ages stay when switching between them.
+    val range = chosenRange
+        ?: AgeRange.reaching(dots.values.mapNotNull { it.lastOrNull()?.ageDays }.maxOrNull() ?: 0)
     val sexes = growthSexes(child.gender, child.referenceSex)
     // All of them, so that the next one is there when the parents swipe.
-    val charts = indicators.map { indicator ->
-        key(indicator) {
-            viewModel.chartOf(ChartRequest(indicator, sexes, range, dots.getValue(indicator)))
+    val charts = quantities.map { shown ->
+        key(shown) {
+            val values = dots.getValue(shown)
+            if (values.isEmpty()) {
+                null
+            } else {
+                viewModel.chartOf(ChartRequest(shown.indicator, sexes, range, values, shown))
+            }
         }
     }
     fun selectedIn(chart: GrowthChart): GrowthDot? =
         chart.dots.find { it.key == chosenDot } ?: chart.dots.lastOrNull()
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-    ) {
-        // With large text the ages go to a second row.
-        FlowRow(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            itemVerticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
+    val chart = charts[page]
+    val selected = chart?.let { selectedIn(it) }
+    val entry = state.measurements.find { it.measurement.id == selected?.measurementId }
+    // Not for a measurement that was just removed, until there is a chart without it.
+    val isThere = selected != null && (entry != null || selected.measurementId == null)
+
+    Column(Modifier.fillMaxWidth()) {
+        if (quantities.size > 1) {
+            TextTabs(
+                options = quantities,
+                selected = quantity,
+                onSelect = { scope.launch { pager.animateScrollToPage(quantities.indexOf(it)) } },
+                modifier = Modifier.fillMaxWidth(),
+            ) { stringResource(it.tabLabel) }
+        }
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            IndicatorSwitch(
-                indicators = indicators,
-                selected = indicators[page],
-                onChange = { scope.launch { pager.animateScrollToPage(indicators.indexOf(it)) } },
-            )
-            RangeMenu(range, onChange = { chosenRange = it })
-        }
-        HorizontalPager(
-            state = pager,
-            // Asked for a chart that has just gone, too: the pager learns of it only afterwards.
-            key = { index -> indicators.getOrNull(index)?.name ?: index },
-            pageSpacing = 16.dp,
-            verticalAlignment = Alignment.Top,
-        ) { index ->
-            val indicator = indicators.getOrNull(index)
-            if (indicator != null) {
-                val chart = charts[index]
-                ChartPage(
-                    indicator = indicator,
-                    sexes = sexes,
-                    chart = chart,
-                    selected = chart?.let { selectedIn(it) },
-                    onSelect = { chosenDot = it.key },
-                )
-            }
-        }
-        val chart = charts[page]
-        val selected = chart?.let { selectedIn(it) }
-        if (chart != null && selected != null) {
-            val entry = state.measurements.find { it.measurement.id == selected.measurementId }
-            // Not for a measurement that was just removed, until there is a chart without it.
-            if (entry != null || selected.measurementId == null) {
+            if (chart != null && selected != null && isThere) {
                 SelectedValue(
                     chart = chart,
                     dot = selected,
                     entry = entry,
                     birthDate = child.birthDate,
                     basis = basis,
+                    onSelect = { chosenDot = it.key },
                     onOpen = {
                         onOpen(
                             if (selected.measurementId == null) {
@@ -205,43 +183,67 @@ fun GrowthCharts(
                     },
                 )
             }
+            ChartTitle(quantity) {
+                if (dots.getValue(quantity).isNotEmpty()) RangeMenu(range, onChange = { chosenRange = it })
+            }
+            HorizontalPager(
+                state = pager,
+                // Asked for a chart that has just gone, too: the pager learns of it only afterwards.
+                key = { index -> quantities.getOrNull(index)?.name ?: index },
+                pageSpacing = 16.dp,
+                verticalAlignment = Alignment.Top,
+            ) { index ->
+                val shown = quantities.getOrNull(index)
+                if (shown != null) {
+                    val shownChart = charts.getOrNull(index)
+                    if (dots.getValue(shown).isEmpty()) {
+                        ValuesWithoutChart(shown)
+                    } else {
+                        ChartPage(
+                            chart = shownChart,
+                            selected = shownChart?.let { selectedIn(it) },
+                            onSelect = { chosenDot = it.key },
+                        )
+                    }
+                }
+            }
+            if (chart != null && chart.curves.isNotEmpty()) CurvesLegend(sexes)
         }
-        Text(
-            text = stringResource(linesText(sexes)),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-        if (basis != null && basis.isCorrected) CorrectedAgeNote(basis)
-        ComparisonDisclaimer(corrected = basis?.isCorrected == true)
-        GrowthReportButton(state)
+        if (entry != null && isThere) {
+            // The photos of one value have nothing to do with those of the next.
+            key(entry.measurement.id) { SelectedDetails(entry) }
+        }
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        ) {
+            val isCorrected = basis != null && basis.isCorrected && quantity.indicator != null
+            if (basis != null && isCorrected) CorrectedAgeNote(basis)
+            if (chart != null) ComparisonDisclaimer(corrected = isCorrected)
+        }
     }
 }
 
+/** The short name on a tab. */
+@get:StringRes
+private val Quantity.tabLabel: Int
+    get() = when (this) {
+        Quantity.HEIGHT, Quantity.WEIGHT -> label
+        Quantity.HEAD -> R.string.growth_tab_head
+        Quantity.FOOT -> R.string.growth_tab_foot
+    }
+
 /**
- * In place of the curves while there are only values that are not compared: from before the due date of a child born
- * early, or of the head circumference. They can be exported all the same.
+ * In place of the chart while there are only values that are not compared: from before the due date of a child born
+ * early. They are in the list, and can be exported.
  */
 @Composable
-private fun ValuesWithoutCurves(state: GrowthState) {
-    val reason = when {
-        hasValues(state, Quantity.HEIGHT) || hasValues(state, Quantity.WEIGHT) -> R.string.growth_before_due_date
-        hasValues(state, Quantity.HEAD) -> R.string.growth_report_no_curves
-        else -> return
-    }
-    Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-    ) {
-        Text(
-            text = stringResource(reason),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        GrowthReportButton(state)
-    }
+private fun ValuesWithoutChart(quantity: Quantity) {
+    Text(
+        text = stringResource(quantity.withoutCurves ?: R.string.growth_before_due_date),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** Keeps the chart before while the next one is calculated; null until there is one. */
@@ -251,54 +253,20 @@ private fun GrowthChartsViewModel.chartOf(request: ChartRequest): GrowthChart? {
     return calculated
 }
 
-/** One chart with its title. */
+/** One chart, with its room while it is calculated. */
 @Composable
-private fun ChartPage(
-    indicator: GrowthIndicator,
-    sexes: List<GrowthSex>,
-    chart: GrowthChart?,
-    selected: GrowthDot?,
-    onSelect: (GrowthDot) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-        ChartTitle(indicator, sexes)
-        val chartHeight = (180 + 30 * LocalDensity.current.fontScale.coerceIn(1f, 2f)).dp
-        if (chart == null) {
-            Spacer(Modifier.height(chartHeight))
-        } else {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(chartHeight)
-                    .chartSemantics(chart, selected, onSelect),
-            ) {
-                GrowthPlot(chart, selected, onSelect)
-            }
-        }
-    }
-}
-
-/** Height | Weight; nothing if there are only values of one of them. */
-@Composable
-private fun IndicatorSwitch(
-    indicators: List<GrowthIndicator>,
-    selected: GrowthIndicator,
-    onChange: (GrowthIndicator) -> Unit,
-) {
-    if (indicators.size < 2) {
-        // Keeps the ages at the end of the row.
-        Spacer(Modifier.width(1.dp))
-        return
-    }
-    SingleChoiceSegmentedButtonRow {
-        indicators.forEachIndexed { index, option ->
-            SegmentedButton(
-                selected = option == selected,
-                onClick = { onChange(option) },
-                shape = SegmentedButtonDefaults.itemShape(index, indicators.size),
-            ) {
-                Text(stringResource(option.quantity.label))
-            }
+private fun ChartPage(chart: GrowthChart?, selected: GrowthDot?, onSelect: (GrowthDot) -> Unit) {
+    val height = (250 + 30 * LocalDensity.current.fontScale.coerceIn(1f, 2f)).dp
+    if (chart == null) {
+        Spacer(Modifier.height(height))
+    } else {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(height)
+                .chartSemantics(chart, selected, onSelect),
+        ) {
+            GrowthPlot(chart, selected, onSelect)
         }
     }
 }
@@ -343,14 +311,15 @@ private fun RangeMenu(range: AgeRange, onChange: (AgeRange) -> Unit) {
     }
 }
 
-/** "Height in cm" above the chart, and whose lines are whose if there are both. */
+/** "Height in cm" above the chart, and the ages at the end of the row. */
 @Composable
-private fun ChartTitle(indicator: GrowthIndicator, sexes: List<GrowthSex>) {
+private fun ChartTitle(quantity: Quantity, ages: @Composable () -> Unit) {
+    // With large text the ages go to a second row.
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        val quantity = indicator.quantity
         Text(
             text = stringResource(
                 R.string.growth_chart_title,
@@ -360,10 +329,29 @@ private fun ChartTitle(indicator: GrowthIndicator, sexes: List<GrowthSex>) {
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (sexes.size > 1) {
+        ages()
+    }
+}
+
+/** What the shading and the lines behind the child's values are, and whose lines are whose if there are both. */
+@Composable
+private fun CurvesLegend(sexes: List<GrowthSex>) {
+    if (sexes.size > 1) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             curveStyles(sexes).forEach { (sex, style) -> LegendEntry(sex, style) }
         }
     }
+    Text(
+        text = stringResource(
+            when (sexes.singleOrNull()) {
+                GrowthSex.BOY -> R.string.growth_chart_shaded_boys
+                GrowthSex.GIRL -> R.string.growth_chart_shaded_girls
+                null -> R.string.growth_chart_lines_both
+            },
+        ),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable
@@ -413,7 +401,7 @@ private fun Modifier.chartSemantics(
     val description = pluralStringResource(
         R.plurals.growth_chart_description,
         chart.dots.size,
-        stringResource(chart.request.indicator.quantity.label),
+        stringResource(chart.request.quantity.label),
         stringResource(chart.request.range.label),
         chart.dots.size,
     )
@@ -435,9 +423,3 @@ private fun Modifier.chartSemantics(
     }
 }
 
-@StringRes
-private fun linesText(sexes: List<GrowthSex>): Int = when (sexes.singleOrNull()) {
-    GrowthSex.BOY -> R.string.growth_chart_lines_boys
-    GrowthSex.GIRL -> R.string.growth_chart_lines_girls
-    null -> R.string.growth_chart_lines_both
-}

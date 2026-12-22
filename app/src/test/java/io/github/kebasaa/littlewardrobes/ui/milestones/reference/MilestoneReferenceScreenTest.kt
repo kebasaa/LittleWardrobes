@@ -20,6 +20,8 @@ import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.repo.Achieved
 import io.github.kebasaa.littlewardrobes.data.repo.ChildDetails
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneNames
+import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneReference
+import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneSex
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
 import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
@@ -154,6 +156,38 @@ class MilestoneReferenceScreenTest {
             assertNotShown(hasText(text(R.string.milestones_typical_title)))
             assertNotShown(disclaimer)
         }
+    }
+
+    /** The latest one with a range of the WHO is above the list, with the disclaimer; the others are not mentioned. */
+    @Test
+    fun theLatestMilestoneWithARangeIsOnTop() {
+        val anna = app.addChild("Anna").id
+        app.addMilestone(anna, "gross.sit_alone", Achieved.OnDate(LocalDate.of(2025, 7, 10)))
+        app.addMilestone(anna, "gross.run", Achieved.AtAge(15))
+        start {
+            val range = "Typical range (percentiles 1 to 99): 3.8 to 9.2 months. Your child: 5.9 months"
+            val card = hasContentDescription(range) and hasText("Sitting without support")
+            compose.waitFor(card and hasText(text(R.string.milestones_typical_within))).assertIsDisplayed()
+            compose.onNode(card and disclaimer and hasText("WHO Motor Development Study: 3.8 to 9.2 months"))
+                .assertExists()
+
+            compose.onNode(hasText(text(R.string.milestones_tab_language)) and isSelectable()).performClick()
+            assertNotShown(disclaimer)
+            compose.onNode(hasText(text(R.string.milestones_domain_gross_motor)) and isSelectable()).performClick()
+            compose.waitFor(card).performClick()
+            compose.waitFor(hasText(text(R.string.milestones_form_edit)))
+            compose.waitFor(hasText(text(R.string.milestones_typical_title)))
+        }
+    }
+
+    @Test
+    fun theBarEndsAtARoundAgeAfterTheRangeAndTheChild() {
+        fun window(vararg percentiles: Pair<Int, Double>) =
+            MilestoneReference.Window("gross.walk_alone", "who_mgrs_2006", MilestoneSex.ALL, mapOf(*percentiles))
+
+        assertEquals(12, barEnd(window(1 to 3.8, 50 to 5.9, 99 to 9.2), untilMonths = 5.9))
+        assertEquals(24, barEnd(window(1 to 8.2, 50 to 12.0, 99 to 17.6), untilMonths = 13.0))
+        assertEquals(36, barEnd(window(1 to 8.2, 50 to 12.0, 99 to 17.6), untilMonths = 30.0))
     }
 
     private fun addChildOfDays(days: Long): String = runBlocking {

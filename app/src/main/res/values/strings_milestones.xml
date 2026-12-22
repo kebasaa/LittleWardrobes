@@ -9,13 +9,18 @@
     <string name="milestones_domain_language">Speech and language</string>
     <string name="milestones_domain_social">People and feelings</string>
     <string name="milestones_domain_cognitive">Thinking and daily life</string>
+    <!-- The same on their tabs, as short as possible, with "Movement" above -->
+    <string name="milestones_tab_fine_motor">Hands</string>
+    <string name="milestones_tab_language">Speech</string>
+    <string name="milestones_tab_social">People</string>
+    <string name="milestones_tab_cognitive">Daily life</string>
     <!-- Above milestones that this version of the app does not know, from another phone -->
     <string name="milestones_domain_unknown">Other</string>
     <string name="milestones_unknown">Milestone from another phone</string>
 
     <!-- The list -->
     <string name="milestones_search">Search milestones</string>
-    <!-- Choice that shows only what was recorded; also read out by TalkBack for the tick of a milestone -->
+    <!-- Tab that shows only what was recorded; also read out by TalkBack for the tick of a milestone -->
     <string name="milestones_recorded">Recorded</string>
     <string name="milestones_hint">Tap a milestone to record it. There is no order to follow, and every child is different.</string>
     <string name="milestones_none_recorded">What you record appears here, the latest first.</string>
@@ -71,7 +76,7 @@
     <string name="milestones_record_removed">Record removed</string>
 
     <!-- The parents\' own milestones -->
-    <string name="milestones_own_add">Own milestone</string>
+
     <string name="milestones_own_from_search">Add it as your own milestone</string>
     <string name="milestones_own_title">Your own milestone</string>
     <string name="milestones_own_edit_title">Edit your own milestone</string>

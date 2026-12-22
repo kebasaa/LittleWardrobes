@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.data.db.MilestoneDomain
 import io.github.kebasaa.littlewardrobes.domain.children.AgeBasis
 import io.github.kebasaa.littlewardrobes.domain.milestones.TypicalMilestone
 import io.github.kebasaa.littlewardrobes.domain.milestones.ageInMonths
@@ -34,7 +35,7 @@ import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.milestones.MilestonesState
 
 /**
- * "Around this age": a few milestones that are typical of the child's age now (REF-02). One line until
+ * "Around this age": a few milestones of a [domain] that are typical of the child's age now (REF-02). One line until
  * it is opened, so nobody meets typical ages they did not ask for. It is not a list to work through:
  * there are no boxes to tick, no order and no remark about what is not recorded, and a milestone goes
  * away without a word when the child is older than its ages. Shows nothing before the birth, or if no
@@ -45,6 +46,7 @@ import io.github.kebasaa.littlewardrobes.ui.milestones.MilestonesState
 @Composable
 internal fun TypicalNow(
     state: MilestonesState,
+    domain: MilestoneDomain,
     onOpen: (milestoneKey: String) -> Unit,
     viewModel: MilestoneReferenceViewModel = viewModel(factory = MilestoneReferenceViewModel.Factory),
 ) {
@@ -55,11 +57,13 @@ internal fun TypicalNow(
     val days = basis.ageDaysOn(today) ?: return
     val corrected = basis.takeIf { it.isCorrectedOn(today) }
     val catalogue by viewModel.catalogue.collectAsStateWithLifecycle()
-    val typical: List<TypicalMilestone> = remember(catalogue, state, days) {
+    val typical: List<TypicalMilestone> = remember(catalogue, state, domain, days) {
         catalogue?.let { known ->
             typicalMilestones(
                 ageMonths = ageInMonths(days),
-                milestones = state.entries.filter { it.record == null }.mapNotNull { it.type.builtIn },
+                milestones = state.entries
+                    .filter { it.record == null && it.type.domain == domain }
+                    .mapNotNull { it.type.builtIn },
                 referencesOf = { key -> known.referencesFor(key, child.gender, child.referenceSex) },
             )
         }.orEmpty()

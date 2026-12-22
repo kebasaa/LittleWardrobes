@@ -11,6 +11,7 @@ import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex.BOY
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex.GIRL
 import io.github.kebasaa.littlewardrobes.reference.growth.GrowthReferenceLoader
+import io.github.kebasaa.littlewardrobes.ui.growth.measurements.Quantity
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import org.junit.Assert.assertEquals
@@ -135,6 +136,28 @@ class GrowthChartTest {
         assertEquals(growth.percentile(HEIGHT_FOR_AGE, GIRL, 205, 68.5)!!, percentiles[1], 1e-9)
         // Girls are a little shorter, so the same height is further up among them.
         assertTrue(percentiles[1] > percentiles[0])
+    }
+
+    @Test
+    fun aValueWithoutCurvesIsShownAlone() {
+        val dots = listOf(dot(33, 37.5), dot(205, 43.0))
+        val chart = growth.chart(ChartRequest(null, listOf(GIRL), AgeRange.ONE_YEAR, dots, Quantity.HEAD))
+
+        assertEquals(emptyList<ChartCurve>(), chart.curves)
+        assertEquals(dots, chart.dots)
+        assertEquals(emptyMap<String, List<Double>>(), chart.percentiles)
+        assertEquals(ValueAxis(min = 37.0, max = 43.0, step = 1.0), chart.axis)
+    }
+
+    @Test
+    fun theCurvesAreShadedFromTheOutermostToTheMiddle() {
+        val curves = (1..5).map { listOf(LinePoint(0.0, it.toDouble())) }
+        val bands = shadedBands(curves, colors = listOf(10, 20))
+
+        assertEquals(listOf(10, 20), bands.map { it.color })
+        assertEquals(listOf(1.0, 2.0), bands.map { it.lower.single().value })
+        assertEquals(listOf(5.0, 4.0), bands.map { it.upper.single().value })
+        assertEquals(listOf(45.0, 50.0, 55.0), ValueAxis(min = 45.0, max = 55.0, step = 5.0).values())
     }
 
     /** A child of 19 needs no daily values, and the chart of a baby no less than every second day. */

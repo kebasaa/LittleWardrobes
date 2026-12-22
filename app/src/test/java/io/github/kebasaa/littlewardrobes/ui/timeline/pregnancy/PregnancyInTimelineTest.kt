@@ -1,13 +1,13 @@
 package io.github.kebasaa.littlewardrobes.ui.timeline.pregnancy
 
 import androidx.annotation.StringRes
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -53,8 +53,9 @@ class PregnancyInTimelineTest {
 
     private val measurement = hasText(text(R.string.growth_value_cm, "62")) and hasClickAction()
 
-    private val chip = hasText(text(R.string.pregnancy_title)) and
-        SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)
+    private val all = hasText(text(R.string.timeline_filter_all)) and isSelectable()
+
+    private val tab = hasText(text(R.string.pregnancy_title)) and isSelectable()
 
     private val heading = hasText(text(R.string.pregnancy_title)) and
         SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
@@ -128,7 +129,7 @@ class PregnancyInTimelineTest {
     fun theyCanBeFilteredOpenedRemovedAndBroughtBack() {
         addTwins()
         startWith("Ben") {
-            compose.waitFor(chip).performScrollTo().performClick()
+            compose.waitFor(tab).performScrollTo().performClick()
             waitUntilGone(measurement)
             compose.waitFor(scan).performClick()
 
@@ -139,7 +140,7 @@ class PregnancyInTimelineTest {
             compose.waitFor(button(R.string.growth_undo)).performClick()
             compose.waitFor(scan).assertIsDisplayed()
 
-            compose.waitFor(chip).performScrollTo().performClick()
+            compose.waitFor(all).performScrollTo().performClick()
             compose.waitFor(measurement).assertIsDisplayed()
         }
     }

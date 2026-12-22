@@ -1,12 +1,13 @@
 package io.github.kebasaa.littlewardrobes.ui.growth
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,17 +17,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -44,7 +43,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
-import io.github.kebasaa.littlewardrobes.data.db.SizeSystem
 import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ClothingSizeRepository
 import io.github.kebasaa.littlewardrobes.data.repo.MeasurementEntry
@@ -53,16 +51,18 @@ import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
 import io.github.kebasaa.littlewardrobes.domain.children.AgeBasis
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.children.ChildFormRoute
-import io.github.kebasaa.littlewardrobes.ui.common.AddButton
 import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.common.Removal
 import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
 import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.BirthRow
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.MeasurementRow
+import io.github.kebasaa.littlewardrobes.ui.growth.measurements.Quantity
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.birthDetails
+import io.github.kebasaa.littlewardrobes.ui.growth.report.GrowthReportButton
+import io.github.kebasaa.littlewardrobes.ui.growth.report.hasValues
+import io.github.kebasaa.littlewardrobes.ui.growth.sizes.ClothingSizeCard
 import io.github.kebasaa.littlewardrobes.ui.growth.sizes.RecordedSize
-import io.github.kebasaa.littlewardrobes.ui.growth.sizes.sizeText
 import io.github.kebasaa.littlewardrobes.ui.inventory.shoes.CurrentShoeSize
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -134,8 +134,8 @@ class GrowthViewModel(
 }
 
 /**
- * The Growth tab: the growth curves, the clothing and shoe sizes the child wears now and all measurements,
- * down to the birth.
+ * The Growth tab: the growth curves, the clothing and shoe sizes the child wears now, the report and all
+ * measurements, down to the birth. The "+" of the bottom bar adds to it.
  *
  * @param onOpen shows the screen of a route.
  * @param charts the growth curves, at the top. They scroll away with the rest, and take no room
@@ -157,17 +157,11 @@ fun GrowthScreen(
     ) {
         // Another child starts at the top again.
         key(state.child.id) { GrowthHistory(state, onOpen, charts) }
-        if (!state.isEmpty) {
-            AddButton(
-                text = stringResource(R.string.growth_add_measurement),
-                onClick = { onOpen(MeasurementFormRoute(state.child.id)) },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp),
-            )
-        }
     }
 }
+
+/** The values that the PDF report has a page for. */
+private val REPORTED = listOf(Quantity.HEIGHT, Quantity.WEIGHT, Quantity.HEAD)
 
 private val GrowthState.isEmpty: Boolean
     get() = measurements.isEmpty() && child.birthDetails == null
@@ -179,25 +173,18 @@ private fun GrowthHistory(
     charts: @Composable (GrowthState) -> Unit,
 ) {
     val child = state.child
-    LazyColumn(
-        // Room for the button, so that it never covers the last row.
-        contentPadding = PaddingValues(bottom = 96.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
+    LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.fillMaxSize()) {
         item(key = "charts") {
             // Never without any height: the list would then start at the next item and stay there,
             // and the chart of the first measurement would appear above what is shown.
             Box(Modifier.heightIn(min = 1.dp)) { charts(state) }
         }
-        item(key = "size") {
-            CurrentSize(
-                size = state.currentSize,
-                system = child.sizeSystem,
-                onOpenHistory = { onOpen(ClothingSizesRoute(child.id)) },
-                onNewSize = { onOpen(SizeFormRoute(child.id)) },
-            )
+        item(key = "sizes") { CurrentSizes(state, onOpen) }
+        if (REPORTED.any { hasValues(state, it) }) {
+            item(key = "report") {
+                GrowthReportButton(state, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            }
         }
-        item(key = "shoe-size") { CurrentShoeSize(child.id, onOpen) }
         if (state.isEmpty) {
             item(key = "empty") {
                 EmptyHistory(
@@ -234,65 +221,42 @@ private fun GrowthHistory(
 }
 
 /**
- * The size the child wears now, as the parents recorded it (GRO-06). A tap shows all of them.
+ * The clothing and the shoe size worn now, side by side, or with large text one below the other. The cards are as high
+ * as the higher one.
  */
 @Composable
-private fun CurrentSize(
-    size: RecordedSize?,
-    system: SizeSystem,
-    onOpenHistory: () -> Unit,
-    onNewSize: () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.large
-    val open = if (size == null) {
-        Modifier
-    } else {
-        Modifier.clickable(onClickLabel = stringResource(R.string.growth_sizes_open), onClick = onOpenHistory)
+private fun CurrentSizes(state: GrowthState, onOpen: (route: Any) -> Unit) {
+    val child = state.child
+    val clothes: @Composable (Modifier) -> Unit = { modifier ->
+        ClothingSizeCard(
+            size = state.currentSize,
+            system = child.sizeSystem,
+            onOpenHistory = { onOpen(ClothingSizesRoute(child.id)) },
+            onNewSize = { onOpen(SizeFormRoute(child.id)) },
+            modifier = modifier,
+        )
     }
-    Surface(
-        shape = shape,
-        color = colors.surfaceContainer,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .clip(shape)
-            .then(open),
-    ) {
-        // With large text the button goes to a second row.
-        FlowRow(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            itemVerticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        ) {
-            Column(Modifier.padding(end = 8.dp)) {
-                Text(
-                    text = stringResource(R.string.growth_size),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                )
-                Text(
-                    text = if (size == null) stringResource(R.string.growth_size_none) else sizeText(size, system),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                if (size != null) {
-                    Text(
-                        text = stringResource(R.string.growth_size_since, formatDate(size.record.date)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant,
-                    )
-                }
-            }
-            if (LocalCanChange.current) {
-                FilledTonalButton(onClick = onNewSize, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.growth_size_new))
-                }
-            }
+    val spacing = Arrangement.spacedBy(10.dp)
+    val place = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 16.dp, vertical = 8.dp)
+    if (LocalDensity.current.fontScale > LARGE_TEXT) {
+        Column(verticalArrangement = spacing, modifier = place) {
+            clothes(Modifier.fillMaxWidth())
+            CurrentShoeSize(child.id, onOpen, Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(horizontalArrangement = spacing, modifier = place.height(IntrinsicSize.Min)) {
+            val half = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+            clothes(half)
+            CurrentShoeSize(child.id, onOpen, half)
         }
     }
 }
+
+private const val LARGE_TEXT = 1.3f
 
 /** In place of a history without entries: says what belongs here and leads to the form, if this phone may change. */
 @Composable

@@ -1,25 +1,23 @@
 package io.github.kebasaa.littlewardrobes.ui.milestones
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,28 +49,33 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
+import io.github.kebasaa.littlewardrobes.data.db.MilestoneDomain
 import io.github.kebasaa.littlewardrobes.data.db.MilestoneRecordEntity
 import io.github.kebasaa.littlewardrobes.data.repo.MilestoneRepository
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileRepository
 import io.github.kebasaa.littlewardrobes.data.repo.achieved
 import io.github.kebasaa.littlewardrobes.reference.milestones.MilestoneCatalogue
 import io.github.kebasaa.littlewardrobes.ui.common.ActionMenu
-import io.github.kebasaa.littlewardrobes.ui.common.AddButton
+import io.github.kebasaa.littlewardrobes.ui.common.AddPlace
+import io.github.kebasaa.littlewardrobes.ui.common.AddsTo
 import io.github.kebasaa.littlewardrobes.ui.common.CategoryHeader
 import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.common.MenuAction
 import io.github.kebasaa.littlewardrobes.ui.common.Removal
 import io.github.kebasaa.littlewardrobes.ui.common.SearchField
+import io.github.kebasaa.littlewardrobes.ui.common.TextTabs
 import io.github.kebasaa.littlewardrobes.ui.common.UndoRemoval
 import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.MilestoneEntry
-import io.github.kebasaa.littlewardrobes.ui.milestones.record.MilestoneFilter
+import io.github.kebasaa.littlewardrobes.ui.milestones.record.MilestoneTab
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.MilestoneType
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.achievedText
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.label
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.milestoneEntries
-import io.github.kebasaa.littlewardrobes.ui.milestones.record.narrowedTo
+import io.github.kebasaa.littlewardrobes.ui.milestones.record.on
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.rememberMilestoneTexts
+import io.github.kebasaa.littlewardrobes.ui.theme.look
+import io.github.kebasaa.littlewardrobes.ui.theme.profileColors
 import io.github.kebasaa.littlewardrobes.ui.timeline.EntryRoute
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -146,19 +150,20 @@ class MilestonesViewModel(
 }
 
 /**
- * The Milestones tab (MS-01, MS-03): all milestones by domain, with a date or an age beside those the
- * child has reached. A tap records one, or opens its record. It says nothing about the others: no
- * ages, no order to follow and nothing that looks missing.
+ * The Milestones tab (MS-01, MS-03): the milestones of a domain on a tab each, with a date or an age beside those
+ * the child has reached, and all that is recorded on the last tab. A tap records one, or opens its record. It says
+ * nothing about the others: no ages, no order to follow and nothing that looks missing. The "+" of the bottom bar
+ * adds one that is not in the list.
  *
  * @param onOpen shows the screen of a route.
- * @param upcoming the place for the typical ages of WP-4.3, at the top of the whole list. It scrolls
- *   away with the rest, and takes no room while it is empty.
+ * @param typicalAges the place for the typical ages of a domain, above its list. It scrolls away with the rest, and
+ *   takes no room while it is empty. Its last parameter shows an entry with a record.
  */
 @Composable
 fun MilestonesScreen(
     onOpen: (route: Any) -> Unit,
     removal: Removal,
-    upcoming: @Composable (MilestonesState) -> Unit = {},
+    typicalAges: @Composable (MilestonesState, MilestoneDomain, onOpenEntry: (MilestoneEntry) -> Unit) -> Unit,
     viewModel: MilestonesViewModel = viewModel(factory = MilestonesViewModel.Factory),
 ) {
     val current by viewModel.state.collectAsStateWithLifecycle()
@@ -177,7 +182,7 @@ fun MilestonesScreen(
             ChildMilestones(
                 state = state,
                 onOpen = onOpen,
-                upcoming = upcoming,
+                typicalAges = typicalAges,
                 onArchive = viewModel::archive,
                 onUnarchive = viewModel::unarchive,
             )
@@ -186,34 +191,42 @@ fun MilestonesScreen(
 }
 
 @Composable
-private fun BoxScope.ChildMilestones(
+private fun ChildMilestones(
     state: MilestonesState,
     onOpen: (route: Any) -> Unit,
-    upcoming: @Composable (MilestonesState) -> Unit,
+    typicalAges: @Composable (MilestonesState, MilestoneDomain, onOpenEntry: (MilestoneEntry) -> Unit) -> Unit,
     onArchive: (milestoneId: String) -> Unit,
     onUnarchive: (milestoneId: String) -> Unit,
 ) {
     val child = state.child
     var query by rememberSaveable { mutableStateOf("") }
-    var choice by rememberSaveable { mutableStateOf<MilestoneFilter?>(null) }
+    var tab by rememberSaveable { mutableStateOf(MilestoneTab.GROSS_MOTOR) }
     var showArchived by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val texts = rememberMilestoneTexts()
     val resources = LocalResources.current
     val isSearching = query.isNotBlank()
-    val isByDomain = isSearching || choice != MilestoneFilter.RECORDED
-    val isWhole = !isSearching && choice == null
+    val domain = tab.domain
     // A phone with viewing only records nothing: only what is recorded opens there, to look at it.
     val canChange = LocalCanChange.current
-    // A search covers everything, whatever was chosen before.
-    val groups: List<List<MilestoneEntry>> = remember(state, texts, query, choice) {
-        val shown = if (isSearching) {
-            texts.search(state.entries, query)
+    // A search covers everything, whatever tab is chosen, with a heading for each domain.
+    val groups: List<List<MilestoneEntry>> = remember(state, texts, query, tab) {
+        if (isSearching) {
+            texts.search(state.entries, query).groupBy { it.type.domain }.values.toList()
         } else {
-            state.entries.narrowedTo(choice, child.birthDate)
+            listOf(state.entries.on(tab, child.birthDate))
         }
-        if (isByDomain) shown.groupBy { it.type.domain }.values.toList() else listOf(shown)
+    }
+    val archived = state.archived.filter { it.domain == domain }
+
+    fun routeOf(entry: MilestoneEntry): Any? {
+        val recordId = entry.record?.id
+        return when {
+            canChange -> MilestoneFormRoute(child.id, entry.type.definitionKey, recordId)
+            recordId != null -> EntryRoute(child.id, recordId, entry.type.definitionKey)
+            else -> null
+        }
     }
 
     fun actionsFor(type: MilestoneType): List<MenuAction> {
@@ -228,7 +241,19 @@ private fun BoxScope.ChildMilestones(
         )
     }
 
+    // With the domain in view, if there is one.
+    AddsTo(remember(child.id, domain) { AddPlace(OwnMilestoneRoute(child.id, domain = domain?.name)) })
     Column {
+        TextTabs(
+            options = MilestoneTab.entries,
+            selected = tab,
+            onSelect = {
+                tab = it
+                query = ""
+                scope.launch { listState.scrollToItem(0) }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) { stringResource(it.label) }
         SearchField(
             query = query,
             onChange = {
@@ -240,30 +265,21 @@ private fun BoxScope.ChildMilestones(
         )
         LazyColumn(
             state = listState,
-            // Room for the button, so that it never covers the last row.
-            contentPadding = PaddingValues(bottom = 96.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
         ) {
-            if (!isSearching) {
-                item(key = "choice") {
-                    Filters(
-                        selected = choice,
-                        onSelect = {
-                            choice = it
-                            scope.launch { listState.scrollToItem(0) }
-                        },
-                    )
-                }
-            }
-            if (isWhole) {
-                item(key = "upcoming") { upcoming(state) }
-                if (state.entries.none { it.record != null }) {
-                    item(key = "hint") {
-                        val hint = if (canChange) R.string.milestones_hint else R.string.milestones_hint_viewer
-                        Hint(stringResource(hint))
+            if (!isSearching && domain != null) {
+                item(key = "typical") {
+                    // Never without any height, see the charts of the Growth tab.
+                    Column(Modifier.heightIn(min = 1.dp)) {
+                        typicalAges(state, domain) { entry -> routeOf(entry)?.let(onOpen) }
                     }
+                }
+                item(key = "hint") {
+                    val hint = if (canChange) R.string.milestones_hint else R.string.milestones_hint_viewer
+                    Hint(stringResource(hint))
                 }
             }
             if (groups.all { it.isEmpty() }) {
@@ -288,20 +304,13 @@ private fun BoxScope.ChildMilestones(
                 }
             }
             groups.forEach { group ->
-                if (isByDomain) {
-                    val domain = group.first().type.domain
-                    item(key = "domain-${domain?.name}", contentType = "domain") {
-                        CategoryHeader(stringResource(domain?.label ?: R.string.milestones_domain_unknown))
+                if (isSearching) {
+                    val found = group.first().type.domain
+                    item(key = "domain-${found?.name}", contentType = "domain") {
+                        CategoryHeader(stringResource(found?.label ?: R.string.milestones_domain_unknown))
                     }
                 }
                 items(group, key = { it.type.definitionKey }, contentType = { "milestone" }) { entry ->
-                    val definitionKey = entry.type.definitionKey
-                    val recordId = entry.record?.id
-                    val route = when {
-                        canChange -> MilestoneFormRoute(child.id, definitionKey, recordId)
-                        recordId != null -> EntryRoute(child.id, recordId, definitionKey)
-                        else -> null
-                    }
                     MilestoneRow(
                         name = texts.nameOf(entry.type),
                         details = listOfNotNull(
@@ -310,17 +319,17 @@ private fun BoxScope.ChildMilestones(
                         ),
                         isRecorded = entry.record != null,
                         actions = actionsFor(entry.type),
-                        onClick = route?.let { { onOpen(it) } },
+                        onClick = routeOf(entry)?.let { route -> { onOpen(route) } },
                     )
                 }
             }
-            if (isWhole && state.archived.isNotEmpty()) {
+            if (!isSearching && domain != null && archived.isNotEmpty()) {
                 item(key = "archived") {
                     ArchivedButton(isOpen = showArchived, onClick = { showArchived = !showArchived })
                 }
                 if (showArchived) {
                     items(
-                        items = state.archived,
+                        items = archived,
                         key = { "archived-${it.definitionKey}" },
                         contentType = { "milestone" },
                     ) { type ->
@@ -336,49 +345,6 @@ private fun BoxScope.ChildMilestones(
             }
         }
     }
-    if (!isSearching) {
-        AddButton(
-            text = stringResource(R.string.milestones_own_add),
-            // With the domain in view, if there is only one.
-            onClick = { onOpen(OwnMilestoneRoute(child.id, domain = choice?.domain?.name)) },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp),
-        )
-    }
-}
-
-
-/** One line that scrolls sideways. A tap on the chosen one shows everything again. */
-@Composable
-private fun Filters(selected: MilestoneFilter?, onSelect: (MilestoneFilter?) -> Unit) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
-    ) {
-        MilestoneFilter.entries.forEach { option ->
-            val isSelected = option == selected
-            FilterChip(
-                selected = isSelected,
-                onClick = { onSelect(if (isSelected) null else option) },
-                label = { Text(stringResource(option.label)) },
-                leadingIcon = if (isSelected) {
-                    {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_check),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                } else {
-                    null
-                },
-            )
-        }
-    }
 }
 
 @Composable
@@ -392,8 +358,8 @@ private fun Hint(text: String) {
 }
 
 /**
- * One milestone. A recorded one has a tick and says when; the others have no mark at all, so that
- * nothing looks like a task that is still open.
+ * One milestone. A recorded one is green, with a tick and when it was; the others have an empty circle, as something
+ * to tap, and say nothing.
  *
  * @param onClick null for an archived one, which has only its [actions], and on a phone with viewing only for one
  *   that is not recorded.
@@ -407,30 +373,67 @@ private fun MilestoneRow(
     onClick: (() -> Unit)?,
 ) {
     val colors = MaterialTheme.colorScheme
+    val look = MaterialTheme.look
+    val shape = MaterialTheme.shapes.medium
     val clickLabel = stringResource(if (isRecorded) R.string.milestones_open else R.string.milestones_record)
+    val surface = if (isRecorded) {
+        Modifier.background(look.done, shape)
+    } else {
+        Modifier.border(1.5.dp, colors.outlineVariant, shape)
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .then(surface)
+            .clip(shape)
             .then(if (onClick == null) Modifier else Modifier.clickable(onClickLabel = clickLabel, onClick = onClick))
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .heightIn(min = 60.dp)
+            .padding(start = 12.dp, top = 8.dp, end = 8.dp, bottom = 8.dp),
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.bodyLarge)
+        Tick(isRecorded)
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp),
+        ) {
+            Text(name, style = MaterialTheme.typography.titleSmall)
             details.forEach { line ->
-                Text(text = line, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                Text(
+                    text = line,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (isRecorded) look.onDone else colors.onSurfaceVariant,
+                )
             }
         }
         ActionMenu(actions, stringResource(R.string.milestones_own_actions, name))
-        if (isRecorded) {
-            Spacer(Modifier.width(12.dp))
-            Icon(
-                painter = painterResource(R.drawable.ic_check),
-                contentDescription = stringResource(R.string.milestones_recorded),
-                tint = colors.secondary,
-            )
-        }
+    }
+}
+
+@Composable
+private fun Tick(isRecorded: Boolean) {
+    if (!isRecorded) {
+        Box(
+            Modifier
+                .size(34.dp)
+                .border(2.dp, MaterialTheme.colorScheme.onSurfaceVariant, CircleShape),
+        )
+        return
+    }
+    val colors = MaterialTheme.profileColors
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(34.dp)
+            .background(colors.tag, CircleShape),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_check),
+            contentDescription = stringResource(R.string.milestones_recorded),
+            tint = colors.content,
+            modifier = Modifier.size(22.dp),
+        )
     }
 }
 

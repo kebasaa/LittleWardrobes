@@ -15,7 +15,19 @@
     <!-- TalkBack, on the button that opens the menu of ages -->
     <string name="growth_chart_range_description">Ages shown: %1$s</string>
 
-    <!-- The WHO\'s lines. At the end of a line, "P50" is the 50th percentile -->
+    <!-- The tabs above the chart, beside "Height" and "Weight" -->
+    <string name="growth_tab_head">Head</string>
+    <string name="growth_tab_foot">Foot</string>
+
+    <!-- In place of the percentile -->
+    <string name="growth_chart_as_entered_head">As entered. The app has no WHO curves for the head.</string>
+    <string name="growth_chart_as_entered_foot">As entered. The app has no WHO curves for the feet.</string>
+
+    <!-- Below the chart; no colours in the text, they differ between phones -->
+    <string name="growth_chart_shaded_boys">Line with dots: the values you entered. Shaded: WHO growth curves for boys, 3rd to 97th percentile, darker between the 15th and the 85th. Dashed: the 50th.</string>
+    <string name="growth_chart_shaded_girls">Line with dots: the values you entered. Shaded: WHO growth curves for girls, 3rd to 97th percentile, darker between the 15th and the 85th. Dashed: the 50th.</string>
+
+    <!-- The WHO\'s lines, in the PDF report and for both. At the end of a line, "P50" is the 50th percentile -->
     <string name="growth_chart_line">P%1$d</string>
     <string name="growth_chart_lines_boys">Lines: WHO growth curves for boys, 3rd, 15th, 50th, 85th and 97th percentile.</string>
     <string name="growth_chart_lines_girls">Lines: WHO growth curves for girls, 3rd, 15th, 50th, 85th and 97th percentile.</string>
@@ -28,13 +40,13 @@
         <item quantity="one">Chart: %1$s, %2$s, with %3$d value. All values are in the list below.</item>
         <item quantity="other">Chart: %1$s, %2$s, with %3$d values. All values are in the list below.</item>
     </plurals>
-    <!-- TalkBack actions of the chart: which value is shown below it -->
+    <!-- The arrows beside the value, and TalkBack actions of the chart: which value is shown -->
     <string name="growth_chart_earlier">Show earlier value</string>
     <string name="growth_chart_later">Show later value</string>
 
-    <!-- The value that was tapped -->
-    <string name="growth_chart_open">Open measurement</string>
-    <string name="growth_chart_open_profile">Open profile</string>
+    <!-- TalkBack, on the value that was tapped: "Double-tap to …" -->
+    <string name="growth_chart_open">open this measurement</string>
+    <string name="growth_chart_open_profile">open the profile of your child</string>
     <string name="growth_chart_no_curve">The WHO has no curve for this age.</string>
 
     <!-- The percentile of a value, after the word "Estimate:". A language without such endings uses

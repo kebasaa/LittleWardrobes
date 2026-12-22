@@ -12,6 +12,7 @@ import io.github.kebasaa.littlewardrobes.ui.common.removalFrom
 import io.github.kebasaa.littlewardrobes.ui.common.returnWithRemoval
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.MilestoneFormScreen
 import io.github.kebasaa.littlewardrobes.ui.milestones.record.OwnMilestoneScreen
+import io.github.kebasaa.littlewardrobes.ui.milestones.reference.LatestMilestone
 import io.github.kebasaa.littlewardrobes.ui.milestones.reference.MilestoneComparison
 import io.github.kebasaa.littlewardrobes.ui.milestones.reference.TypicalNow
 import io.github.kebasaa.littlewardrobes.ui.navigation.MilestonesRoute
@@ -48,9 +49,11 @@ fun NavGraphBuilder.milestonesGraph(navController: NavController) {
         MilestonesScreen(
             onOpen = open,
             removal = removalFrom(entry, RemovalKind.MILESTONE),
-            upcoming = { state ->
+            typicalAges = { state, domain, onOpenEntry ->
+                LatestMilestone(state, domain, onOpen = onOpenEntry)
                 TypicalNow(
                     state = state,
+                    domain = domain,
                     onOpen = { key -> open(MilestoneFormRoute(state.child.id, MilestoneRecordEntity.builtInKey(key))) },
                 )
             },
