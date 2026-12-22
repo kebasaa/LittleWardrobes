@@ -99,7 +99,7 @@ For this app:
 So the answers are:
 
 - "Does your app collect or share any of the required user data types?": **No.**
-- "Is all of the user data collected by your app encrypted in transit?": not asked once the answer above is No; if it is, **Yes** (sync is TLS 1.3).
+- "Is all of the user data collected by your app encrypted in transit?": not asked once the answer above is No; if it is, **Yes** (sync is TLS 1.3, or 1.2 on Android 8 and 9).
 - "Do you provide a way for users to request that their data is deleted?": **No account and nothing collected.** If the form insists, the answer is that all data is on the device and is deleted with "Remove child" or by uninstalling.
 - The store then shows "No data collected" and "No data shared with third parties".
 
@@ -123,7 +123,9 @@ The manifest (`app/src/main/AndroidManifest.xml`) has only permissions that need
 | `CAMERA` | Scanning the pairing QR code; Android also asks for it before the system camera takes a photo or video for the app | none (it is asked at run time, with an explanation in the app) |
 | `POST_NOTIFICATIONS` | Reminders the user turns on, and the notice after a daily sync | none |
 
-The app uses the Android photo picker and the Storage Access Framework, so it needs no `READ_MEDIA_IMAGES`/`READ_MEDIA_VIDEO` and no photo and video permissions declaration. It has no location permission, no foreground service, no exact alarms, no accessibility service and no `QUERY_ALL_PACKAGES`.
+The app uses the Android photo picker and the Storage Access Framework, so it needs no `READ_MEDIA_IMAGES`/`READ_MEDIA_VIDEO` and no photo and video permissions declaration. It has no location permission, no foreground service of its own, no exact alarms, no accessibility service and no `QUERY_ALL_PACKAGES`.
+
+The WorkManager library adds `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK` and `FOREGROUND_SERVICE` to the merged manifest, for the reminders and the daily sync. The app never starts a foreground service, so it declares no type of one. If the Console asks about foreground services all the same, look at the merged manifest of the uploaded bundle first (App bundle explorer > Permissions).
 
 ## Android developer verification
 

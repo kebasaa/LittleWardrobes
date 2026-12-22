@@ -9,14 +9,15 @@ Little Wardrobes is an Android app for parents. It keeps track of the clothes an
 ## What it does
 
 - **A wardrobe for each child.** Clothes are organised by size and season, with a count of what you have and what you want: "4/6" means two to go. Pick from an illustrated catalogue of children's clothing, or add, rename and annotate items and categories yourself. Sizes work in EU/Swiss lengths or by age.
+- **Shoes.** Shoes in EU sizes with their UK and US equivalents, and the length of the feet to go with them.
 - **Everyday essentials.** The same simple lists for bath time, sleep, play, feeding, outings and care.
 - **Sizes that keep up.** Record height and weight, and the app estimates when your child will move up a size and what you are still missing for it.
 - **Hand-me-downs made easy.** Copy or move a whole size, a season, a category or single items from one child to another, and get a suggestion when a younger sibling is ready for them.
 - **The pregnancy.** Keep ultrasound images and the information from the check-ups together, week by week, and get the baby's wardrobe ready before the birth. Afterwards the pregnancy becomes the first chapter of your child's timeline.
-- **Growth charts.** Height and weight plotted against the WHO child growth standards (up to 5 years) and the WHO growth reference (up to 19 years), with percentile curves and a photo for each measurement if you like. Before the birth, the values of the ultrasounds are drawn over the WHO fetal growth charts.
+- **Growth charts.** Height and weight plotted against the WHO child growth standards (up to 5 years) and the WHO growth reference (up to 19 years), with percentile curves and a photo for each measurement if you like. For a child born early, the app can use the corrected age. Save the charts and values as a PDF, for example for a visit to the doctor. Before the birth, the values of the ultrasounds are drawn over the WHO fetal growth charts.
 - **Milestones.** First smile, first steps, first words and many more, across motor, speech and language, social and cognitive development. For six motor milestones (sitting without support, standing with and without help, crawling, walking with help and alone) the app shows the WHO's window of normal variation. For the others published references give no range, so the app says at most that most children do it by about a certain age, or by when half of the children did. These are never deadlines.
 - **One childhood timeline.** The pregnancy, measurements, milestones, size changes, special events, photos and videos in one chronological story. Add a photo of each child at regular intervals (with an optional reminder) and flip through them to watch them grow.
-- **Shared between parents, at home.** Pair your phones once by scanning a QR code. From then on they sync directly with each other over your home Wi-Fi when you tap "Sync now" (or once a day, if you choose), encrypted, including photos and videos. Changes made at the same time are merged, and nothing is lost silently.
+- **Shared between parents, at home.** Pair your phones once by scanning a QR code. From then on they sync directly with each other over your home Wi-Fi when you tap "Sync now" (or once a day, if you choose), encrypted, including photos and videos. Changes made at the same time are merged, and nothing is lost silently. Grandparents or friends can get "viewing only": they see everything and change nothing.
 - **Your data stays yours.** Export everything, for one child or the whole family, as a documented ZIP: CSV and JSON files, a SQLite database and your original photos and videos. Import it again on a new phone, or to get back a child's profile that you deleted by mistake: the import adds what is missing and keeps what you changed since.
 
 ## Privacy by design
@@ -45,7 +46,7 @@ Built with: Kotlin, Jetpack Compose, Room (SQLite), Android 8.0 or newer.
 
 The app is built only by GitHub Actions, never on a local PC, and only when a release is published or a build is started by hand. No release is out yet; the first will be version 0.9, and 1.0 follows once it has been tested.
 
-- **Releases.** Every published [release](../../releases) has the APK attached under **Assets** (`LittleWardrobes-<version>-release.apk`). This is the one to use.
+- **Releases.** Every published [release](../../releases) has the APK attached under **Assets** (`LittleWardrobes-<version>-release.apk`). This is the one to use. The App Bundle next to it (`.aab`) is for Google Play only and cannot be installed directly.
 - **Test builds.** A build started by hand (**Actions** → **Android app** → **Run workflow**) offers a debug APK (`LittleWardrobes-<version>-debug.apk`) on the run's page under **Artifacts**. You need to be signed in to GitHub to download it. The debug app is called the same but is a separate app (`io.github.kebasaa.littlewardrobes.debug`): it installs next to the release, with its own data.
 
 To install an APK, open it on the phone and allow your browser or file manager to install apps when Android asks. A newer release installs over an older one and keeps all your data, as long as both were signed with the same key. Android 8.0 or newer is needed.
