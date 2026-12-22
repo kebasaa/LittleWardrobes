@@ -72,9 +72,10 @@ class InventoryScreenTest {
 
     private fun tab(@StringRes season: Int): SemanticsMatcher = hasText(text(season)) and isSelectable()
 
+    /** Waits: a list changes a moment after the message about it has appeared. */
     private fun assertNotShown(matcher: SemanticsMatcher) {
         compose.waitForIdle()
-        assertEquals(0, compose.onAllNodes(matcher).fetchSemanticsNodes().size)
+        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
     }
 
     private fun addAnna(): ChildEntity = app.addChild("Anna").also { app.recordSize(it.id, "eu68") }

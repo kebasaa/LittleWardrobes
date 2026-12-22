@@ -39,7 +39,6 @@ import io.github.kebasaa.littlewardrobes.ui.milestones.addOwnMilestone
 import io.github.kebasaa.littlewardrobes.ui.timeline.addTimelineEvent
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -72,9 +71,10 @@ class TimelineScreenTest {
     private fun chip(filter: TimelineFilter): SemanticsMatcher =
         hasText(text(filter.label)) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)
 
+    /** Waits: a list changes a moment after the message about it has appeared. */
     private fun assertNotShown(matcher: SemanticsMatcher) {
         compose.waitForIdle()
-        assertEquals(0, compose.onAllNodes(matcher).fetchSemanticsNodes().size)
+        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
     }
 
     /** Waits for the list to have changed after a tap. */

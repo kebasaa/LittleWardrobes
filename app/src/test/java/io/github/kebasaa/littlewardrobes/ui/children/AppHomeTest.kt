@@ -55,9 +55,10 @@ class AppHomeTest {
     private fun avatarOf(label: String): SemanticsMatcher =
         hasContentDescription(text(R.string.child_switcher_description, label))
 
+    /** Waits: a list changes a moment after the message about it has appeared. */
     private fun assertNotShown(matcher: SemanticsMatcher) {
         compose.waitForIdle()
-        assertEquals(0, compose.onAllNodes(matcher).fetchSemanticsNodes().size)
+        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
     }
 
     private fun start(test: (ActivityScenario<MainActivity>) -> Unit) {

@@ -63,9 +63,10 @@ class EssentialsViewTest {
         compose.launchApp().use(test)
     }
 
+    /** Waits: a list changes a moment after the message about it has appeared. */
     private fun assertNotShown(matcher: SemanticsMatcher) {
         compose.waitForIdle()
-        assertEquals(0, compose.onAllNodes(matcher).fetchSemanticsNodes().size)
+        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
     }
 
     private fun tap(@StringRes label: Int, vararg args: Any) {

@@ -30,7 +30,6 @@ import io.github.kebasaa.littlewardrobes.ui.pregnancy.addPregnancy
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.addPregnancyEntry
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.birth.recordBirth
 import java.time.LocalDate
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,9 +63,10 @@ class PregnancyInTimelineTest {
 
     private fun button(@StringRes id: Int): SemanticsMatcher = hasText(text(id)) and hasClickAction()
 
+    /** Waits: a list changes a moment after the message about it has appeared. */
     private fun assertNotShown(matcher: SemanticsMatcher) {
         compose.waitForIdle()
-        assertEquals(0, compose.onAllNodes(matcher).fetchSemanticsNodes().size)
+        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
     }
 
     private fun waitUntilGone(matcher: SemanticsMatcher) {

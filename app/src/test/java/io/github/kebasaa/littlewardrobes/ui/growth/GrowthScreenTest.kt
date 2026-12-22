@@ -62,9 +62,10 @@ class GrowthScreenTest {
         app.container.measurements.measurements(childId).first().map { it.details }
     }
 
+    /** Waits: a list changes a moment after the message about it has appeared. */
     private fun assertNotShown(matcher: SemanticsMatcher) {
         compose.waitForIdle()
-        assertEquals(0, compose.onAllNodes(matcher).fetchSemanticsNodes().size)
+        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
     }
 
     /** Starts the app with its only child and opens the Growth tab. */

@@ -82,9 +82,10 @@ class BabyWardrobeTest {
     private fun needed(count: Int): String =
         app.resources.getQuantityString(R.plurals.pregnancy_wardrobe_needed, count, count)
 
+    /** Waits: a list changes a moment after the message about it has appeared. */
     private fun assertNotShown(matcher: SemanticsMatcher) {
         compose.waitForIdle()
-        assertEquals(0, compose.onAllNodes(matcher).fetchSemanticsNodes().size)
+        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
     }
 
     private fun start(test: () -> Unit) {
@@ -206,6 +207,8 @@ class BabyWardrobeTest {
             compose.waitFor(hasText("0/2")).performClick()
             compose.waitFor(button(R.string.customise_remove)).performClick()
             compose.waitFor(hasText(text(R.string.customise_removed, TOWELS)))
+            // Else the line below could be the one from before.
+            assertNotShown(hasText("0/2"))
             assertEquals(1, lines(baby(id), InventoryKind.ESSENTIAL).size)
             compose.onNode(hasText(text(R.string.customise_undo))).performClick()
             compose.waitFor(hasText("0/2")).assertIsDisplayed()
