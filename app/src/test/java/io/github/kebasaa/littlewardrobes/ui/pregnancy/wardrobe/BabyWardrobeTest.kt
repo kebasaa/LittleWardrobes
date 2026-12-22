@@ -138,16 +138,17 @@ class BabyWardrobeTest {
             compose.onNode(hasText("50") and isSelectable()).assertExists()
 
             openAddItems()
-            compose.waitFor(hasText(text(R.string.add_items_place_clothing, "Baby", "56", "Year-round")))
+            compose.waitFor(hasText(text(R.string.add_items_size, "56")) and hasClickAction())
+            compose.waitFor(hasText(text(R.string.inventory_season_year_round)) and hasClickAction())
             compose.scrollTo(item(SLEEPSUIT)).performClick()
             compose.waitFor(item(SLEEPSUIT) and isOn())
             goBack()
-            compose.waitFor(hasText("0/6")).assertIsDisplayed()
+            compose.waitFor(hasText("0 of 6")).assertIsDisplayed()
             goBack()
 
             compose.waitFor(hasText(needed(6)) and hasClickAction()).performClick()
             compose.waitFor(hasContentDescription(text(R.string.inventory_have_more, SLEEPSUIT, 0))).performClick()
-            compose.waitFor(hasText("1/6"))
+            compose.waitFor(hasText("1 of 6"))
             compose.waitFor(hasText("Baby")).assertIsDisplayed()
             goBack()
             compose.waitFor(hasText(needed(5)) and hasClickAction()).assertIsDisplayed()
@@ -187,7 +188,7 @@ class BabyWardrobeTest {
             compose.waitFor(button(R.string.pregnancy_wardrobe_prepare)).performClick()
             compose.waitFor(button(R.string.inventory_essentials)).performClick()
             openAddItems()
-            compose.waitFor(hasText(text(R.string.add_items_place_essentials, "Baby")))
+            compose.waitFor(button(R.string.inventory_essentials) and isSelected())
             compose.scrollTo(item(TOWELS)).performClick()
             compose.waitFor(item(TOWELS) and isOn())
 
@@ -204,14 +205,14 @@ class BabyWardrobeTest {
             goBack()
 
             compose.waitFor(hasText("Moon lamp")).assertIsDisplayed()
-            compose.waitFor(hasText("0/2")).performClick()
+            compose.waitFor(hasText("0 of 2")).performClick()
             compose.waitFor(button(R.string.customise_remove)).performClick()
             compose.waitFor(hasText(text(R.string.customise_removed, TOWELS)))
             // Else the line below could be the one from before.
             assertNotShown(hasText("0/2"))
             assertEquals(1, lines(baby(id), InventoryKind.ESSENTIAL).size)
             compose.onNode(hasText(text(R.string.customise_undo))).performClick()
-            compose.waitFor(hasText("0/2")).assertIsDisplayed()
+            compose.waitFor(hasText("0 of 2")).assertIsDisplayed()
             assertEquals(2, lines(baby(id), InventoryKind.ESSENTIAL).size)
         }
     }
@@ -227,8 +228,8 @@ class BabyWardrobeTest {
             compose.onNode(hasContentDescription("Mia: " + needed(4))).assertIsDisplayed()
 
             compose.onNode(button(R.string.pregnancy_wardrobe_of, "Mia")).performClick()
-            compose.waitFor(hasText("4/6")).assertIsDisplayed()
-            compose.waitFor(hasText(plural(R.plurals.inventory_needed_button, 4))).assertIsDisplayed()
+            compose.waitFor(hasText("4 of 6")).assertIsDisplayed()
+            compose.scrollTo(hasText(plural(R.plurals.inventory_needed_button, 4))).assertIsDisplayed()
             goBack()
 
             compose.waitFor(button(R.string.pregnancy_wardrobe_prepare_for, "Baby 1")).performClick()
@@ -245,7 +246,7 @@ class BabyWardrobeTest {
         start {
             compose.waitFor(wardrobeRow).performClick()
             compose.waitFor(button(R.string.shoes_kind)).performClick()
-            compose.waitFor(hasText("1/3")).assertIsDisplayed()
+            compose.waitFor(hasText("1 of 3")).assertIsDisplayed()
             assertNotShown(hasText(text(R.string.shoes_size_none)))
             assertNotShown(button(R.string.shoes_size_new))
         }
@@ -257,7 +258,6 @@ class BabyWardrobeTest {
         start {
             compose.waitFor(button(R.string.pregnancy_wardrobe_prepare_for, "Mia")).performClick()
             compose.waitFor(hasText(text(R.string.inventory_empty_title)))
-            assertNotShown(hasText(text(R.string.inventory_season_spring)))
             compose.onNode(hasContentDescription(text(R.string.pregnancy_wardrobe_options))).performClick()
 
             compose.waitFor(button(R.string.pregnancy_gender_unknown)).assertIsSelected()
@@ -268,7 +268,11 @@ class BabyWardrobeTest {
             compose.onNode(button(R.string.child_form_four_seasons)).performScrollTo().performClick()
             compose.waitFor(button(R.string.child_form_four_seasons) and isOn())
             goBack()
-            compose.waitFor(hasText(text(R.string.inventory_season_spring)) and isSelectable()).assertExists()
+            compose.waitFor(hasText(text(R.string.inventory_empty_title)))
+            // The seasons to choose from when something is added.
+            openAddItems()
+            compose.waitFor(button(R.string.inventory_season_year_round)).performClick()
+            compose.waitFor(button(R.string.inventory_season_spring)).assertExists()
 
             val mia = child(baby(id, 2))
             assertEquals(listOf(Gender.GIRL, SizeSystem.AGE, true), listOf(mia.gender, mia.sizeSystem, mia.fourSeasons))
@@ -304,7 +308,7 @@ class BabyWardrobeTest {
             compose.onNode(button(R.string.pregnancy_reopen)).performClick()
             compose.waitFor(hasText(needed(4)) and hasClickAction()).assertIsDisplayed()
             compose.onNode(wardrobeRow).performClick()
-            compose.waitFor(hasText("4/6")).assertIsDisplayed()
+            compose.waitFor(hasText("4 of 6")).assertIsDisplayed()
         }
     }
 
@@ -317,12 +321,12 @@ class BabyWardrobeTest {
         start {
             compose.waitFor(hasText("Baby") and hasClickAction()).performClick()
             compose.waitFor(wardrobeRow).performClick()
-            compose.waitFor(hasText("4/6"))
+            compose.waitFor(hasText("4 of 6"))
 
             runBlocking { app.container.pregnancies.close(id) }
             // Of Anna: the tab of the pregnancy, whose page was below the wardrobe, is not selected.
             compose.waitFor(hasText(text(R.string.nav_wardrobe)) and isSelectable() and isSelected())
-            assertNotShown(hasText("4/6"))
+            assertNotShown(hasText("4 of 6"))
             assertEquals(2, lines(baby(id), InventoryKind.CLOTHING).size)
         }
     }
@@ -405,7 +409,7 @@ class BabyWardrobeTest {
             compose.waitFor(hasText(needed(4)) and hasClickAction()).assertIsDisplayed()
             compose.onNode(wardrobeRow).performClick()
 
-            compose.waitFor(hasText("4/6")).assertIsDisplayed()
+            compose.waitFor(hasText("4 of 6")).assertIsDisplayed()
             compose.onNode(hasText(text(R.string.pregnancy_wardrobe_of, "Mia"))).assertIsDisplayed()
             assertEquals(BabyWardrobeRoute(baby(id, 2)), opened.value)
         }

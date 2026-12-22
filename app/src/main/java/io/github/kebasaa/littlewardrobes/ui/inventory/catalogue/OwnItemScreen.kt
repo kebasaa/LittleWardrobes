@@ -149,7 +149,7 @@ internal fun OwnItemScreen(
                     if (name.isBlank() || category == null) {
                         showErrors = true
                     } else {
-                        viewModel.saveOwnItem(itemId, name, category, illustration)
+                        viewModel.saveOwnItem(itemId, name, category, illustration, place)
                     }
                 },
                 modifier = Modifier

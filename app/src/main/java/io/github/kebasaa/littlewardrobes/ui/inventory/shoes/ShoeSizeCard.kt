@@ -138,7 +138,7 @@ internal fun ShoeSizeCard(
 }
 
 @Composable
-private fun ShoeSizeLines(status: ShoeSizeStatus?) {
+internal fun ShoeSizeLines(status: ShoeSizeStatus?) {
     val colors = MaterialTheme.colorScheme
     if (status == null) {
         Text(text = stringResource(R.string.shoes_size_none), style = MaterialTheme.typography.titleMedium)

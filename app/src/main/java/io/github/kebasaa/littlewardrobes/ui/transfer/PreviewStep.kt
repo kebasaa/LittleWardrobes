@@ -281,7 +281,7 @@ private fun ChangeRow(change: LineChange, source: InventoryLineDetails?, receive
         if (change.before == null) {
             val have = change.after.have
             val want = change.after.want
-            val description = stringResource(R.string.inventory_have_want_description, have, want)
+            val description = stringResource(R.string.inventory_have_want, have, want)
             Text(
                 text = stringResource(R.string.inventory_have_want, have, want),
                 style = MaterialTheme.typography.bodyLarge,

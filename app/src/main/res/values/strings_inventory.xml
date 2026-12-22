@@ -2,7 +2,7 @@
 <!-- The wardrobe: clothing inventory and its shared rows (WP-2.3). Names of items, categories and
      age-based sizes are in strings_catalogue.xml. -->
 <resources>
-    <string name="inventory_clothing">Clothing</string>
+    <string name="inventory_clothing">Clothes</string>
     <string name="inventory_essentials">Essentials</string>
 
     <!-- Sizes: %1$s is in the child's size system, %2$s in the other one, e.g. 68 and 3–6 months -->
@@ -16,37 +16,52 @@
     <string name="inventory_season_spring">Spring</string>
     <string name="inventory_season_autumn">Autumn</string>
 
-    <!-- A line: have/want, e.g. "4/6" -->
-    <string name="inventory_have_want">%1$d/%2$d</string>
-    <!-- After "Complete" or "2 still needed" on a line, e.g. "· Neutral" -->
-    <string name="inventory_status_more">· %1$s</string>
+    <!-- Above the lines of a season, and after the size: "Size 80 · For winter" -->
+    <string name="inventory_for_year_round">All year round</string>
+    <string name="inventory_for_summer">For summer</string>
+    <string name="inventory_for_winter">For winter</string>
+    <string name="inventory_for_spring">For spring</string>
+    <string name="inventory_for_autumn">For autumn</string>
+    <!-- Where an item is, in its sheet: %1$s is the size ("80", "EU 24"), %2$s one of the above -->
+    <string name="inventory_place">Size %1$s · %2$s</string>
+
+    <!-- How many the parents have of what they want, e.g. "4 of 6". The first number is shown larger. -->
+    <string name="inventory_have_want">%1$d of %2$d</string>
     <plurals name="inventory_still_needed">
         <item quantity="one">%1$d still needed</item>
         <item quantity="other">%1$d still needed</item>
     </plurals>
     <string name="inventory_complete">Complete</string>
-    <string name="inventory_want">How many you want</string>
+    <string name="inventory_have">You have</string>
+    <string name="inventory_want">You want</string>
     <!-- An item or category that this version of the app does not know, from another phone -->
     <string name="inventory_unknown_name">Item from a newer version</string>
 
-    <!-- The same for TalkBack; %1$s is the item, the numbers are what there is now -->
-    <string name="inventory_have_want_description">%1$d of %2$d</string>
+    <!-- For TalkBack; %1$s is the item, the number is what there is now -->
     <string name="inventory_note_description">has a note</string>
     <string name="inventory_have_less">One less: %1$s, you have %2$d</string>
     <string name="inventory_have_more">One more: %1$s, you have %2$d</string>
     <string name="inventory_want_less">Want one less: %1$s, you want %2$d</string>
     <string name="inventory_want_more">Want one more: %1$s, you want %2$d</string>
-    <string name="inventory_line_open">change how many you want</string>
-    <string name="inventory_line_close">close</string>
+    <string name="inventory_line_open">open</string>
 
-    <!-- A size and season without clothes; %1$s is the size, %2$s the season -->
+    <!-- A size without clothes; %1$s is the size -->
     <string name="inventory_empty_title">Nothing here yet</string>
-    <string name="inventory_empty_text">The clothes you keep track of in size %1$s (%2$s) appear here, with how many you have and how many you want.</string>
+    <string name="inventory_empty_text">The clothes you keep track of in size %1$s appear here, with how many you have and how many you want.</string>
 
-    <!-- The "still needed" view; the button that opens it shows the number of pieces -->
+    <!-- Beside the tabs and the name of a season: how many pieces are still to get. Beside the tabs it is a button
+         that leaves only those in the list; then "Show all" is in its place. -->
+    <plurals name="inventory_to_get">
+        <item quantity="one">%1$d to get</item>
+        <item quantity="other">%1$d to get</item>
+    </plurals>
+    <string name="inventory_show_all">Show all</string>
+    <string name="inventory_all_there">All there</string>
+
+    <!-- The "still needed" view, and the row that opens it with the number of pieces in all sizes -->
     <plurals name="inventory_needed_button">
-        <item quantity="one">%1$d needed</item>
-        <item quantity="other">%1$d needed</item>
+        <item quantity="one">Everything still needed: %1$d piece</item>
+        <item quantity="other">Everything still needed: %1$d pieces</item>
     </plurals>
     <string name="inventory_needed_title">Still needed</string>
     <string name="inventory_needed_none_title">Nothing is missing</string>
@@ -57,7 +72,7 @@
     <string name="inventory_transfer_season">Copy or move this season…</string>
     <string name="inventory_transfer">Copy or move…</string>
     <!-- Buttons with three dots, read out by TalkBack -->
-    <string name="inventory_season_actions">Actions for this season</string>
+    <string name="inventory_season_actions">Actions for this season: %1$s</string>
     <!-- TalkBack: "Double-tap and hold to …" on a size -->
     <string name="inventory_size_actions">show the actions for this size</string>
 </resources>

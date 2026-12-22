@@ -2,6 +2,7 @@ package io.github.kebasaa.littlewardrobes.ui.inventory.catalogue
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,6 +23,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,20 +56,23 @@ import io.github.kebasaa.littlewardrobes.ui.common.CategoryHeader
 import io.github.kebasaa.littlewardrobes.ui.common.MenuAction
 import io.github.kebasaa.littlewardrobes.ui.common.SearchField
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
+import io.github.kebasaa.littlewardrobes.ui.common.TextTabs
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.ItemIllustration
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.SHOWN_KINDS
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.inventorySizeLabel
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.labelRes
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.rememberCatalogueNames
-import io.github.kebasaa.littlewardrobes.ui.inventory.components.inventorySizeLabel
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.CustomiseHost
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.CustomiseViewModel
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.Subject
 import kotlinx.coroutines.launch
 
 /**
- * The catalogue to choose from (INV-03, INV-04): one tap adds an item to [place] or takes it away
- * again, and the ticks show what is there already. It starts with what is typical for the size or,
- * for essentials, for the child's age.
+ * The catalogue to choose from (INV-03, INV-04): one tap adds an item or takes it away again, and the ticks show what
+ * is there already. It starts with what is typical for the size or, for essentials, for the child's age. The parents
+ * can choose another size, season or kind at the top.
  *
+ * @param place where the items go at first.
  * @param onOwnItem opens the form for an own item, with the name that was searched for.
  * @param onEditItem opens the form to change the own item with this ID.
  */
@@ -74,8 +80,8 @@ import kotlinx.coroutines.launch
 fun AddItemsScreen(
     childId: String,
     place: InventoryPlace,
-    onOwnItem: (name: String) -> Unit,
-    onEditItem: (itemId: String) -> Unit,
+    onOwnItem: (name: String, place: InventoryPlace) -> Unit,
+    onEditItem: (itemId: String, place: InventoryPlace) -> Unit,
     onBack: () -> Unit,
     viewModel: AddItemsViewModel = viewModel(factory = AddItemsViewModel.factory(childId, place)),
 ) {
@@ -87,6 +93,7 @@ fun AddItemsScreen(
 
     SecondaryScreenScaffold(title = stringResource(R.string.inventory_add_items), onBack = onBack) { padding ->
         val current = state ?: return@SecondaryScreenScaffold
+        val shownPlace = current.place
         val catalogueNames = rememberCatalogueNames()
         val names = remember(catalogueNames) { ChoiceNames(catalogueNames) }
         val isSearching = query.isNotBlank()
@@ -106,6 +113,11 @@ fun AddItemsScreen(
                 .imePadding(),
         ) { customise ->
             Column {
+                TextTabs(
+                    options = SHOWN_KINDS,
+                    selected = shownPlace.kind,
+                    onSelect = { kind -> if (kind != shownPlace.kind) viewModel.showKind(kind) },
+                ) { stringResource(it.labelRes) }
                 SearchField(
                     query = query,
                     onChange = {
@@ -122,16 +134,17 @@ fun AddItemsScreen(
                 ) {
                     item(key = "top") {
                         ListTop(
-                            place = placeText(current, place),
+                            state = current,
+                            onPlace = viewModel::show,
                             showAll = showAll,
                             onShowAllChange = { showAll = it },
-                            onOwnItem = { onOwnItem("") },
+                            onOwnItem = { onOwnItem("", shownPlace) },
                             isSearching = isSearching,
                         )
                     }
                     if (isSearching && shown.isEmpty()) {
                         item(key = "nothing") {
-                            NothingFound(query.trim(), onOwnItem = { onOwnItem(query.trim()) })
+                            NothingFound(query.trim(), onOwnItem = { onOwnItem(query.trim(), shownPlace) })
                         }
                     }
                     shown.forEach { category ->
@@ -145,7 +158,7 @@ fun AddItemsScreen(
                                             customise.askName(category.subject)
                                         },
                                         subject = category.subject,
-                                        kind = place.kind,
+                                        kind = shownPlace.kind,
                                         customise = customise,
                                     )
                                 } else {
@@ -159,13 +172,17 @@ fun AddItemsScreen(
                                 name = names.nameOf(item),
                                 detail = detailOf(item, names, query),
                                 onSelect = { isSelected ->
-                                    if (isSelected) viewModel.add(item) else customise.removeFrom(item.subject, place)
+                                    if (isSelected) {
+                                        viewModel.add(item, shownPlace)
+                                    } else {
+                                        customise.removeFrom(item.subject, shownPlace)
+                                    }
                                 },
                                 actions = if (item.builtIn == null) {
                                     ownActions(
-                                        edit = MenuAction(R.string.customise_edit) { onEditItem(item.id) },
+                                        edit = MenuAction(R.string.customise_edit) { onEditItem(item.id, shownPlace) },
                                         subject = item.subject,
-                                        kind = place.kind,
+                                        kind = shownPlace.kind,
                                         customise = customise,
                                     )
                                 } else {
@@ -181,10 +198,14 @@ fun AddItemsScreen(
 }
 
 
-/** Where the items go, and what else there is. A search covers everything, without "Show all". */
+/**
+ * Whose wardrobe it is, since the top bar of this screen does not say it, the size and season where the items go, and
+ * what else there is. A search covers everything, without "Show all".
+ */
 @Composable
 private fun ListTop(
-    place: String,
+    state: AddItemsState,
+    onPlace: (InventoryPlace) -> Unit,
     showAll: Boolean,
     onShowAllChange: (Boolean) -> Unit,
     onOwnItem: () -> Unit,
@@ -192,12 +213,26 @@ private fun ListTop(
 ) {
     Column(Modifier.padding(horizontal = 16.dp)) {
         Text(
-            text = place,
+            text = childLabel(LocalResources.current, state.child, state.childNumber, rememberToday()),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(vertical = 4.dp),
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val place = state.place
+            val system = state.child.sizeSystem
+            if (state.sizes.isNotEmpty()) {
+                ChoiceChip(
+                    options = state.sizes,
+                    selected = state.size,
+                    onSelect = { onPlace(place.copy(sizeKey = it.key)) },
+                ) { stringResource(R.string.add_items_size, inventorySizeLabel(it, system).primary) }
+                ChoiceChip(
+                    options = state.seasons,
+                    selected = place.season,
+                    onSelect = { onPlace(place.copy(season = it)) },
+                ) { stringResource(it.labelRes) }
+            }
             if (!isSearching) {
                 FilterChip(
                     selected = showAll,
@@ -215,28 +250,39 @@ private fun ListTop(
     }
 }
 
+/** A chip with the chosen one of [options]; a tap shows them all. */
+@Composable
+private fun <T : Any> ChoiceChip(
+    options: List<T>,
+    selected: T?,
+    onSelect: (T) -> Unit,
+    label: @Composable (T) -> String,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        AssistChip(
+            onClick = { open = true },
+            label = { Text(selected?.let { label(it) }.orEmpty()) },
+            trailingIcon = { ChipIcon(R.drawable.ic_keyboard_arrow_down) },
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(label(option)) },
+                    trailingIcon = if (option == selected) ({ ChipIcon(R.drawable.ic_check) }) else null,
+                    onClick = {
+                        open = false
+                        onSelect(option)
+                    },
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun ChipIcon(@DrawableRes icon: Int) {
     Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
-}
-
-/**
- * "Anna · size 68 · Winter" or "Anna · size EU 24 · Winter", since the top bar of this screen does not show the
- * child.
- */
-@Composable
-private fun placeText(state: AddItemsState, place: InventoryPlace): String {
-    val child = childLabel(LocalResources.current, state.child, state.childNumber, rememberToday())
-    return if (state.size == null || place.season == null) {
-        stringResource(R.string.add_items_place_essentials, child)
-    } else {
-        stringResource(
-            R.string.add_items_place_clothing,
-            child,
-            inventorySizeLabel(state.size, state.child.sizeSystem).primary,
-            stringResource(place.season.labelRes),
-        )
-    }
 }
 
 /** The standard name of a renamed item, or the other name by which the search found it. */

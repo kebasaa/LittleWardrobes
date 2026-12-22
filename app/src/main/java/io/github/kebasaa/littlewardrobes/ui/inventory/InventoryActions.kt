@@ -9,10 +9,11 @@ import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.ui.common.MenuAction
 import io.github.kebasaa.littlewardrobes.ui.inventory.catalogue.OwnItemRoute
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.LineActions
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.NeutralMarking
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.backToGenderText
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.category
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.item
-import io.github.kebasaa.littlewardrobes.ui.inventory.customise.neutralOrText
 
 // What the menus of the inventory offer. While a list is empty, its menu is not shown at all.
 
@@ -24,9 +25,12 @@ internal fun InventoryLinks.sizeActions(childId: String, sizeKey: String): List<
         },
     )
 
-/** The menu beside the season tabs. */
+/** The menu beside the name of a season. */
 internal fun InventoryLinks.seasonActions(childId: String, sizeKey: String, season: Season): List<MenuAction> =
     listOfNotNull(
+        onAddItems?.let { open ->
+            MenuAction(R.string.inventory_add_items) { open(AddItemsRoute(childId, sizeKey, season.name)) }
+        },
         onTransfer?.let { open ->
             MenuAction(R.string.inventory_transfer_season) {
                 open(TransferRoute(childId, sizeKey, season.name))
@@ -35,20 +39,20 @@ internal fun InventoryLinks.seasonActions(childId: String, sizeKey: String, seas
     )
 
 /**
- * The menu of a category. [line] is any line in it: clothing gives its size and season too.
+ * The menu of a category in one size and season, or of one of essentials.
  *
- * @param inCategory the lines that get the neutral mark from here, or lose it: see [neutralAction].
- * @param gender of the child.
+ * @param inCategory all its lines there.
+ * @param gender of the child, for the neutral mark of clothes: see [neutralAction]. Null for what has none.
  */
 internal fun InventoryLinks.categoryActions(
-    line: InventoryLineDetails,
-    inCategory: List<InventoryLineDetails> = emptyList(),
-    gender: Gender = Gender.NEUTRAL,
-): List<MenuAction> =
-    listOfNotNull(
+    inCategory: List<InventoryLineDetails>,
+    gender: Gender? = null,
+): List<MenuAction> {
+    val line = inCategory.first()
+    return listOfNotNull(
         customise?.let { MenuAction(R.string.customise_rename) { it.askName(line.category) } },
         customise?.let { MenuAction(noteLabel(line.categoryNote)) { it.askCategoryNote(line) } },
-        neutralAction(inCategory, gender),
+        gender?.let { neutralAction(inCategory, it) },
         onTransfer?.let { open ->
             MenuAction(R.string.inventory_transfer) {
                 open(
@@ -63,27 +67,25 @@ internal fun InventoryLinks.categoryActions(
         },
         customise?.let { MenuAction(R.string.customise_remove) { it.remove(line.category, line.line.place) } },
     )
+}
 
 /**
- * Shown below an open line.
+ * For the sheet of a line.
  *
  * @param gender of the child, which decides about the neutral mark: see [neutralAction].
  */
-internal fun InventoryLinks.lineActions(
-    line: InventoryLineDetails,
-    gender: Gender = Gender.NEUTRAL,
-): List<MenuAction> =
-    listOfNotNull(
-        editAction(line) ?: customise?.let { MenuAction(R.string.customise_rename) { it.askName(line.item) } },
-        customise?.let { MenuAction(noteLabel(line.line.note)) { it.askLineNote(line) } },
+internal fun InventoryLinks.lineActions(line: InventoryLineDetails, gender: Gender = Gender.NEUTRAL): LineActions =
+    LineActions(
+        edit = editAction(line) ?: customise?.let { MenuAction(R.string.customise_rename) { it.askName(line.item) } },
+        note = customise?.let { MenuAction(noteLabel(line.line.note)) { it.askLineNote(line) } },
         // Only clothing is handed down by gender (XFER-08).
-        if (line.categoryKind == InventoryKind.CLOTHING) neutralAction(line, gender) else null,
-        onTransfer?.let { open ->
+        neutral = if (line.categoryKind == InventoryKind.CLOTHING) neutralMarking(line, gender) else null,
+        transfer = onTransfer?.let { open ->
             MenuAction(R.string.inventory_transfer) {
                 open(TransferRoute(fromChildId = line.line.childId, lineId = line.line.id))
             }
         },
-        customise?.let { MenuAction(R.string.customise_remove) { it.remove(line.item, line.line.place) } },
+        remove = customise?.let { MenuAction(R.string.customise_remove) { it.remove(line.item, line.line.place) } },
     )
 
 /** An own item has a form for its name, category and picture; one of the catalogue only gets a name. */
@@ -96,12 +98,21 @@ private fun InventoryLinks.editAction(line: InventoryLineDetails): MenuAction? {
     }
 }
 
-/** As below, for one line. With several pieces the parents are asked how many of them are neutral. */
-private fun InventoryLinks.neutralAction(line: InventoryLineDetails, gender: Gender): MenuAction? {
+/**
+ * As [neutralAction], for one line. With several pieces the parents say how many of them are neutral. All clothes of
+ * a neutral child count as neutral: there a mark that came along with a copy or move can only be taken away.
+ */
+private fun InventoryLinks.neutralMarking(line: InventoryLineDetails, gender: Gender): NeutralMarking? {
     val customise = customise ?: return null
-    if (gender == Gender.NEUTRAL || line.line.haveCount < 2) return neutralAction(listOf(line), gender)
-    val label = if (line.line.isNeutral) neutralOrText(gender) else R.string.suggestion_neutral_mark
-    return MenuAction(label) { customise.askNeutral(line, gender) }
+    if (gender == Gender.NEUTRAL && !line.line.isNeutral) return null
+    return NeutralMarking(
+        onMark = { customise.markNeutral(line.line.id, it) },
+        onPieces = if (gender == Gender.NEUTRAL || line.line.haveCount < 2) {
+            null
+        } else {
+            { customise.markNeutralPieces(line.line.id, it) }
+        },
+    )
 }
 
 /**

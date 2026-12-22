@@ -21,6 +21,7 @@ import io.github.kebasaa.littlewardrobes.ui.children.waitFor
 import io.github.kebasaa.littlewardrobes.ui.growth.addPhoto
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollToAndClick
 import io.github.kebasaa.littlewardrobes.ui.inventory.addClothes
+import io.github.kebasaa.littlewardrobes.ui.inventory.closeSheet
 import io.github.kebasaa.littlewardrobes.ui.inventory.recordSize
 import io.github.kebasaa.littlewardrobes.ui.milestones.addMilestone
 import io.github.kebasaa.littlewardrobes.ui.timeline.addTimelineEvent
@@ -50,12 +51,16 @@ class ViewingOnlyTest {
 
     private fun text(@StringRes id: Int, vararg args: Any): String = app.getString(id, *args)
 
-    private val addItems: SemanticsMatcher get() = hasText(text(R.string.inventory_add_items)) and hasClickAction()
+    /** The "+" in the bottom bar. */
+    private val add: SemanticsMatcher get() = hasContentDescription(text(R.string.add_description, "Anna"))
 
     private val haveMore: SemanticsMatcher
         get() = hasContentDescription(text(R.string.inventory_have_more, sleepsuit, 4))
 
-    private val seasonMenu: SemanticsMatcher get() = hasContentDescription(text(R.string.inventory_season_actions))
+    private val seasonMenu: SemanticsMatcher
+        get() = hasContentDescription(
+            text(R.string.inventory_season_actions, text(R.string.inventory_season_year_round)),
+        )
 
     /** A child wearing size 68, with 4 of 6 sleepsuits in it. */
     private fun addAnna() {
@@ -86,8 +91,8 @@ class ViewingOnlyTest {
     fun aFullPhoneCanChangeTheWardrobe() {
         addAnna()
         compose.launchApp().use {
-            compose.waitFor(hasText("4/6"))
-            compose.waitFor(addItems)
+            compose.waitFor(hasText("4 of 6"))
+            compose.waitFor(add)
             compose.waitFor(haveMore)
             compose.waitFor(seasonMenu)
         }
@@ -129,12 +134,22 @@ class ViewingOnlyTest {
         addAnna()
         makeViewer()
         compose.launchApp().use {
-            compose.waitFor(hasText("4/6"))
-            waitUntilGone(addItems)
+            compose.waitFor(hasText("4 of 6"))
+            waitUntilGone(add)
             waitUntilGone(haveMore)
             waitUntilGone(seasonMenu)
+            // An item still opens, without anything to change it.
+            compose.waitFor(hasText("4 of 6")).performClick()
+            compose.waitFor(hasText(text(R.string.inventory_want)))
+            listOf(
+                haveMore,
+                hasContentDescription(text(R.string.inventory_want_more, sleepsuit, 6)),
+                hasText(text(R.string.customise_note_add)),
+                hasText(text(R.string.customise_remove)),
+            ).forEach { assertEquals(0, compose.onAllNodes(it).fetchSemanticsNodes().size) }
+            compose.closeSheet()
             // Still there: the values, and the way to Backup & export, Settings and the household.
-            compose.waitFor(hasText("4/6"))
+            compose.waitFor(hasText("4 of 6"))
             compose.waitFor(hasContentDescription(text(R.string.more_options)))
         }
     }

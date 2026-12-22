@@ -15,9 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,8 +52,10 @@ import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
 import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.InventoryLineHandler
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.WithItemSheet
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.headingRes
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.inventoryLines
-import io.github.kebasaa.littlewardrobes.ui.inventory.components.labelRes
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.inventorySizeLabel
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.sizeHeading
 import io.github.kebasaa.littlewardrobes.ui.inventory.customise.CustomiseHost
 import kotlinx.coroutines.Deferred
@@ -183,7 +183,6 @@ fun StillNeededScreen(
     viewModel: StillNeededViewModel = viewModel(factory = StillNeededViewModel.factory(childId)),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
     SecondaryScreenScaffold(title = stringResource(R.string.inventory_needed_title), onBack = onBack) { padding ->
         val current = state ?: return@SecondaryScreenScaffold
         // Also around an empty list: removing its last line can still be undone.
@@ -202,36 +201,54 @@ fun StillNeededScreen(
                 if (canChange) links.customisedBy(customise) else links.viewingOnly()
             }
             val handler = InventoryLineHandler(
-                expandedId = expandedId,
-                onToggle = { id -> expandedId = if (expandedId == id) null else id },
                 onChangeHave = viewModel::changeHave,
                 onChangeWant = viewModel::changeWant,
                 actions = { line -> ownLinks.lineActions(line, current.child.gender) },
             )
-            LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.fillMaxSize()) {
-                item(key = "child") {
-                    // The top bar of this screen does not show whose wardrobe it is.
-                    Text(
-                        text = childLabel(LocalResources.current, current.child, current.childNumber, rememberToday()),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                }
-                (current.clothing + current.shoes).forEach { group ->
-                    item(key = "${group.size.key}-${group.season}", contentType = "group") {
-                        GroupHeader(
-                            title = sizeHeading(group.size, current.child.sizeSystem),
-                            detail = stringResource(group.season.labelRes),
+            val groups = current.clothing + current.shoes
+            WithItemSheet(
+                lines = groups.flatMap { it.lines } + current.essentials,
+                handler = handler,
+                place = { line ->
+                    groups.firstOrNull { line in it.lines }?.let { group ->
+                        stringResource(
+                            R.string.inventory_place,
+                            inventorySizeLabel(group.size, current.child.sizeSystem).primary,
+                            stringResource(group.season.headingRes),
                         )
                     }
-                    inventoryLines(group.lines, handler)
-                }
-                if (current.essentials.isNotEmpty()) {
-                    item(key = "essentials", contentType = "group") {
-                        GroupHeader(title = stringResource(R.string.inventory_essentials))
+                },
+            ) { onOpen ->
+                LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.fillMaxSize()) {
+                    item(key = "child") {
+                        // The top bar of this screen does not show whose wardrobe it is.
+                        Text(
+                            text = childLabel(
+                                LocalResources.current,
+                                current.child,
+                                current.childNumber,
+                                rememberToday(),
+                            ),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
                     }
-                    inventoryLines(current.essentials, handler)
+                    groups.forEach { group ->
+                        item(key = "${group.size.key}-${group.season}", contentType = "group") {
+                            GroupHeader(
+                                title = sizeHeading(group.size, current.child.sizeSystem),
+                                detail = stringResource(group.season.headingRes),
+                            )
+                        }
+                        inventoryLines(group.lines, handler, onOpen)
+                    }
+                    if (current.essentials.isNotEmpty()) {
+                        item(key = "essentials", contentType = "group") {
+                            GroupHeader(title = stringResource(R.string.inventory_essentials))
+                        }
+                        inventoryLines(current.essentials, handler, onOpen)
+                    }
                 }
             }
         }
@@ -250,8 +267,8 @@ private fun GroupHeader(title: String, detail: String? = null) {
         if (detail != null) {
             Text(
                 text = detail,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

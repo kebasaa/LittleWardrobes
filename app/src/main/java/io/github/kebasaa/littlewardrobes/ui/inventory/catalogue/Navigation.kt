@@ -38,9 +38,11 @@ internal fun NavGraphBuilder.catalogueGraph(navController: NavController) {
             AddItemsScreen(
                 childId = route.childId,
                 place = placeOf(route.sizeKey, route.season),
-                onOwnItem = { name -> openForm(OwnItemRoute(route.childId, route.sizeKey, route.season, name)) },
-                onEditItem = { itemId ->
-                    openForm(OwnItemRoute(route.childId, route.sizeKey, route.season, itemId = itemId))
+                onOwnItem = { name, place ->
+                    openForm(OwnItemRoute(route.childId, place.sizeKey, place.season?.name, name))
+                },
+                onEditItem = { itemId, place ->
+                    openForm(OwnItemRoute(route.childId, place.sizeKey, place.season?.name, itemId = itemId))
                 },
                 onBack = { navController.navigateUp() },
             )

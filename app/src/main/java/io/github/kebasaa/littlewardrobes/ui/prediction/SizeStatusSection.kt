@@ -1,21 +1,15 @@
 package io.github.kebasaa.littlewardrobes.ui.prediction
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,51 +18,57 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.SizeSystem
 import io.github.kebasaa.littlewardrobes.data.repo.SizeStatus
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlot
+import io.github.kebasaa.littlewardrobes.ui.common.AppSheet
 import io.github.kebasaa.littlewardrobes.ui.common.EstimateText
 import io.github.kebasaa.littlewardrobes.ui.common.LocalCanChange
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.SizeNote
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.sizeHeading
 import io.github.kebasaa.littlewardrobes.ui.inventory.components.sizeLabel
 
 /**
- * What the wardrobe says about the size of the child, above the sizes: the card, the question about an
- * outgrown size if there is one, and the dialog to set the size. Takes no room if there is nothing to say.
- * A phone with viewing only shows only the card, without the way to set the size.
+ * What the wardrobe says about the size of the child, below the sizes: the size that is shown, which one is in use
+ * now and when the next one is needed. A tap shows what that comes from, and the way to set the size. Then the
+ * question about an outgrown size, if there is one. A phone with viewing only cannot set the size and is not asked.
  *
+ * @param size the one that is shown.
  * @param sizes all sizes, to choose from.
- * @param onStillNeeded shows everything that is still needed.
  * @param onSizeChanged the parents set another size, or removed the one they had set.
  */
 @Composable
 internal fun SizeStatusSection(
     state: SizeStatusState,
+    size: SizeSlot,
     sizes: List<SizeSlot>,
     system: SizeSystem,
     viewModel: SizeStatusViewModel,
-    onStillNeeded: () -> Unit,
     onSizeChanged: () -> Unit,
 ) {
-    val status = state.status ?: return
+    val status = state.status
+    if (status == null) {
+        // An expected baby: nothing is known about its size yet.
+        SizeNote(sizeHeading(size, system))
+        return
+    }
+    var explaining by rememberSaveable { mutableStateOf(false) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     val canChange = LocalCanChange.current
     Column {
-        SizeStatusCard(
-            state = state,
-            status = status,
-            system = system,
-            onSet = { choosing = true }.takeIf { canChange },
-            onStillNeeded = onStillNeeded,
-        )
+        SizeNote(
+            heading = sizeHeading(size, system),
+            onOpen = { explaining = true },
+            openLabel = stringResource(R.string.prediction_explain),
+        ) {
+            SizeLines(state, status, system)
+        }
         state.question?.takeIf { canChange }?.let { question ->
             OutgrownCard(
                 question = question,
@@ -79,14 +79,23 @@ internal fun SizeStatusSection(
             )
         }
     }
+    if (explaining) {
+        SizeStatusSheet(
+            state = state,
+            status = status,
+            system = system,
+            onSet = { choosing = true }.takeIf { canChange },
+            onClose = { explaining = false },
+        )
+    }
     if (choosing && canChange) {
         SetSizeDialog(
             status = status,
             sizes = sizes,
             system = system,
-            onSet = { size ->
+            onSet = { chosen ->
                 choosing = false
-                viewModel.setSize(size, onSizeChanged)
+                viewModel.setSize(chosen, onSizeChanged)
             },
             onUseEstimate = {
                 choosing = false
@@ -97,60 +106,42 @@ internal fun SizeStatusSection(
     }
 }
 
-/** "Estimate: size 86 now · 92 likely needed from about March", and below what that comes from. */
+/** "Estimate: size 86 now · 92 likely needed from about March", what that comes from, and the way to set the size. */
 @Composable
-private fun SizeStatusCard(
+private fun SizeStatusSheet(
     state: SizeStatusState,
     status: SizeStatus,
     system: SizeSystem,
     onSet: (() -> Unit)?,
-    onStillNeeded: () -> Unit,
+    onClose: () -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = colors.surfaceContainer,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-    ) {
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .padding(start = 16.dp, top = 8.dp, bottom = 8.dp)
-                        .semantics(mergeDescendants = true) {},
-                ) {
-                    SizeLines(state, status, system)
-                    val basis = basisText(LocalResources.current, status.prediction)
-                    if (basis != null) {
-                        Text(
-                            text = basis,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant,
-                        )
-                    }
-                    if (status.byCorrectedAge) {
-                        Text(
-                            text = stringResource(R.string.corrected_age_sizes),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant,
-                        )
-                    }
-                }
-                if (onSet != null) {
-                    IconButton(onClick = onSet, modifier = Modifier.padding(horizontal = 4.dp)) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_edit),
-                            contentDescription = stringResource(R.string.prediction_set),
-                            tint = colors.onSurfaceVariant,
-                        )
-                    }
-                }
+    AppSheet(title = stringResource(R.string.prediction_set_title), onClose = onClose) { closeAnd ->
+        Column(
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.semantics(mergeDescendants = true) {},
+        ) {
+            val soft = MaterialTheme.colorScheme.onSurfaceVariant
+            SizeLines(state, status, system)
+            basisText(LocalResources.current, status.prediction)?.let { basis ->
+                Text(text = basis, style = MaterialTheme.typography.bodyMedium, color = soft)
             }
-            val needed = neededText(state, status, system)
-            if (needed != null) NeededRow(needed, onClick = onStillNeeded)
+            if (status.byCorrectedAge) {
+                Text(
+                    text = stringResource(R.string.corrected_age_sizes),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = soft,
+                )
+            }
+        }
+        if (onSet != null) {
+            Button(
+                onClick = { closeAnd(onSet) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.prediction_set))
+            }
         }
     }
 }
@@ -161,7 +152,8 @@ private fun SizeLines(state: SizeStatusState, status: SizeStatus, system: SizeSy
     if (status.isSetByParents) {
         Text(
             text = stringResource(R.string.prediction_now_set_by_you, current),
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         // Only this is an estimate.
         val next = nextText(state, status, system, standsAlone = true)
@@ -169,10 +161,7 @@ private fun SizeLines(state: SizeStatusState, status: SizeStatus, system: SizeSy
     } else {
         val now = stringResource(R.string.prediction_now, current)
         val next = nextText(state, status, system, standsAlone = false)
-        EstimateText(
-            estimate = if (next == null) now else stringResource(R.string.prediction_now_and_next, now, next),
-            style = MaterialTheme.typography.bodyLarge,
-        )
+        EstimateText(if (next == null) now else stringResource(R.string.prediction_now_and_next, now, next))
     }
 }
 
@@ -192,9 +181,13 @@ private fun nextText(
     return nextSizeText(LocalResources.current, size, upcoming, prediction.soonUntil, state.today)
 }
 
-/** The clothing still needed in the two sizes that matter now (PRED-04). Essentials are not counted. */
+/**
+ * The clothing still needed in the two sizes that matter now (PRED-04), beside the way to everything that is still
+ * needed. Null if there is none, and before the birth. Essentials are not counted.
+ */
 @Composable
-private fun neededText(state: SizeStatusState, status: SizeStatus, system: SizeSystem): String? {
+internal fun clothingNeededText(state: SizeStatusState, system: SizeSystem): String? {
+    val status = state.status ?: return null
     val now = sizeLabel(status.current, system).primary
     val next = status.next?.let { sizeLabel(it, system).primary }
     return when {
@@ -204,28 +197,6 @@ private fun neededText(state: SizeStatusState, status: SizeStatus, system: SizeS
         state.neededNext > 0 && next != null ->
             stringResource(R.string.prediction_needed_one_size, state.neededNext, next)
         else -> null
-    }
-}
-
-@Composable
-private fun NeededRow(text: String, onClick: () -> Unit) {
-    val color = MaterialTheme.colorScheme.primary
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = color,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(8.dp))
-        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = color)
     }
 }
 

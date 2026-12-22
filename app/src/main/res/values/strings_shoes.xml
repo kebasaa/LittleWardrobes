@@ -31,6 +31,9 @@
     <string name="shoes_size_set_since">Set by you, since %1$s</string>
     <string name="shoes_size_note">Sizes differ between makers: try shoes on, with room for the toes.</string>
     <string name="shoes_size_new">New shoe size</string>
+    <!-- In the wardrobe, below the sizes: %1$s is "EU 24", %2$s a date -->
+    <string name="shoes_worn_since">Size %1$s worn since %2$s</string>
+    <string name="shoes_sizes_all">All shoe sizes</string>
     <string name="shoes_sizes_open">show all shoe sizes</string>
 
     <!-- The history of the shoe sizes set by the parents -->
@@ -48,6 +51,6 @@
     <string name="shoes_size_removed">Shoe size removed</string>
     <string name="shoes_open">open</string>
 
-    <!-- The Shoes view of the wardrobe. %1$s is "EU 24", %2$s the season -->
-    <string name="shoes_empty_text">The shoes you keep track of in size %1$s (%2$s) appear here, with how many pairs you have and how many you want.</string>
+    <!-- The Shoes view of the wardrobe. %1$s is "EU 24" -->
+    <string name="shoes_empty_text">The shoes you keep track of in size %1$s appear here, with how many pairs you have and how many you want.</string>
 </resources>

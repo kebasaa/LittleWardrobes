@@ -2,7 +2,7 @@
 <!-- The size in use now and the next one, in the wardrobe (WP-6.2). Sizes are in the child's size system,
      e.g. 86 or 12–18 months. Estimates are shown with common_estimate around them: "Estimate: …". -->
 <resources>
-    <!-- The status card. An estimate: "Estimate: size 86 now · 92 likely needed from about March" -->
+    <!-- Below the sizes. An estimate: "Estimate: size 86 now · 92 likely needed from about March" -->
     <string name="prediction_now">size %1$s now</string>
     <string name="prediction_now_and_next">%1$s · %2$s</string>
     <!-- Set by the parents, and not an estimate. The next size is in a line of its own below. -->
@@ -32,6 +32,9 @@
     <string name="prediction_mark_now_description">in use now (estimate)</string>
     <string name="prediction_mark_now_set_description">in use now, set by you</string>
     <string name="prediction_mark_next_description">next size (estimate)</string>
+
+    <!-- TalkBack: "Double-tap to …" on what is said about the size -->
+    <string name="prediction_explain">show what this comes from</string>
 
     <!-- Setting the current size in place of the estimate -->
     <string name="prediction_set">Set the current size yourself</string>

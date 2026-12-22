@@ -29,7 +29,16 @@ class PluralsTest {
     @Test
     fun theWardrobeCountsPieces() {
         assertEquals("1 still needed", resources.getQuantityString(R.plurals.inventory_still_needed, 1, 1))
-        assertEquals("4 needed", resources.getQuantityString(R.plurals.inventory_needed_button, 4, 4))
+        assertEquals("1 to get", resources.getQuantityString(R.plurals.inventory_to_get, 1, 1))
+        assertEquals("4 to get", resources.getQuantityString(R.plurals.inventory_to_get, 4, 4))
+        assertEquals(
+            "Everything still needed: 1 piece",
+            resources.getQuantityString(R.plurals.inventory_needed_button, 1, 1),
+        )
+        assertEquals(
+            "Everything still needed: 4 pieces",
+            resources.getQuantityString(R.plurals.inventory_needed_button, 4, 4),
+        )
         assertEquals("2 of 3 selected", ofTotal(R.plurals.transfer_selected_of, 2, 3))
     }
 }

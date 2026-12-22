@@ -187,7 +187,7 @@ class BirthScreenTest {
 
             // Her wardrobe stays on the page of the pregnancy.
             compose.waitFor(hasText(text(R.string.pregnancy_wardrobe_of, "Mia")) and hasClickAction()).performClick()
-            compose.waitFor(hasText("4/6")).assertIsDisplayed()
+            compose.waitFor(hasText("4 of 6")).assertIsDisplayed()
             goBack()
             val needed = app.resources.getQuantityString(R.plurals.pregnancy_wardrobe_needed, 2, 2)
             compose.waitFor(hasText(needed) and hasClickAction()).performClick()

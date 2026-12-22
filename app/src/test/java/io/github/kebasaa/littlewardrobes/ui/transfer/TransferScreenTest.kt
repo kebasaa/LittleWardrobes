@@ -114,7 +114,7 @@ class TransferScreenTest {
             compose.onNode(hasText(copyToBen)).assertIsDisplayed()
             compose.onNode(hasText(text(R.string.transfer_merged_title, "Ben"))).assertIsDisplayed()
             compose.scrollTo(hasText("1/2 + 4/6 → 5/6")).assertIsDisplayed()
-            compose.scrollTo(hasText("2/3")).assertIsDisplayed()
+            compose.scrollTo(hasText("2 of 3")).assertIsDisplayed()
             // Nothing has happened so far.
             assertEquals(listOf("1/2"), clothing(ben))
 
@@ -249,7 +249,8 @@ class TransferScreenTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             compose.waitFor(hasText("Anna") and hasClickAction()).performClick()
             compose.waitForWardrobe()
-            compose.waitFor(hasContentDescription(text(R.string.inventory_season_actions))).performClick()
+            val season = text(R.string.inventory_season_year_round)
+            compose.waitFor(hasContentDescription(text(R.string.inventory_season_actions, season))).performClick()
             compose.waitFor(hasText(text(R.string.inventory_transfer_season))).performClick()
 
             compose.waitFor(hasText(count(R.plurals.transfer_selected, 2)))

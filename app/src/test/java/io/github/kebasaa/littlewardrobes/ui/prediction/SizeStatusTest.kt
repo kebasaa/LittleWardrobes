@@ -1,6 +1,8 @@
 package io.github.kebasaa.littlewardrobes.ui.prediction
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -27,6 +29,7 @@ import io.github.kebasaa.littlewardrobes.ui.children.waitForWardrobe
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollToAndClick
 import io.github.kebasaa.littlewardrobes.ui.inventory.addClothes
+import io.github.kebasaa.littlewardrobes.ui.inventory.closeSheet
 import io.github.kebasaa.littlewardrobes.ui.inventory.recordSize
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.addPregnancy
 import java.time.LocalDate
@@ -45,7 +48,7 @@ import org.robolectric.annotation.Config
 private const val SLEEPSUIT = "clothing.sleepsuit_footed"
 private const val BODYSUIT = "clothing.bodysuit_short"
 
-/** The status card, the size "set by you" and the question about an outgrown size, in the app. */
+/** What the wardrobe says about the size, the size "set by you" and the question about an outgrown one, in the app. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
 class SizeStatusTest {
@@ -61,7 +64,12 @@ class SizeStatusTest {
 
     private fun button(@StringRes id: Int): SemanticsMatcher = hasText(text(id)) and hasClickAction()
 
-    private val setButton = hasContentDescription(text(R.string.prediction_set))
+    /** What is said about the size, below the sizes; a tap opens the sheet where it is set. */
+    private val note = SemanticsMatcher("shows what the size comes from") {
+        it.config.getOrNull(SemanticsActions.OnClick)?.label == text(R.string.prediction_explain)
+    }
+
+    private val setButton = button(R.string.prediction_set)
 
     /** A size in the row of the wardrobe or of the dialog, with what TalkBack says about it. */
     private fun tile(size: String, @StringRes mark: Int? = null): SemanticsMatcher {
@@ -94,33 +102,37 @@ class SizeStatusTest {
         app.container.sizeStatus.answered(childId).first()
     }
 
-    // The card and the marks
+    // The note and the marks
 
     @Test
-    fun theCardSaysWhichSizeIsInUseAndWhichComesNext() {
+    fun theNoteSaysWhichSizeIsInUseAndWhichComesNext() {
         val anna = addAnna()
         app.addClothes(anna, SLEEPSUIT, have = 4, want = 6, sizeKey = "eu74")
         app.addClothes(anna, SLEEPSUIT, have = 0, want = 3, sizeKey = "eu80")
         start {
             compose.waitFor(hasText("Estimate: size 74 now · 80 likely needed", substring = true)).assertIsDisplayed()
-            compose.onNode(hasText("From the clothing size recorded on", substring = true)).assertIsDisplayed()
             compose.onNode(tile("74", R.string.prediction_mark_now_description)).assertIsSelected()
             compose.onNode(tile("80", R.string.prediction_mark_next_description)).assertIsDisplayed()
 
-            compose.onNode(hasText("Clothing still needed: 2 in size 74, 3 in size 80")).performClick()
+            compose.onNode(note).performClick()
+            compose.waitFor(hasText("From the clothing size recorded on", substring = true)).assertIsDisplayed()
+            compose.waitFor(setButton).assertIsDisplayed()
+            compose.closeSheet()
+
+            compose.scrollTo(hasText("Clothing still needed: 2 in size 74, 3 in size 80")).performClick()
             compose.waitFor(hasText(text(R.string.inventory_needed_title))).assertIsDisplayed()
         }
     }
 
     @Test
-    fun anExpectedBabyHasNeitherCardNorMarks() {
+    fun anExpectedBabyHasNeitherEstimateNorMarks() {
         app.addPregnancy()
         start {
             compose.waitFor(button(R.string.pregnancy_wardrobe_prepare)).performClick()
             compose.waitFor(tile("56")).assertIsSelected()
             listOf(
-                setButton,
-                shows(R.string.prediction_from_age),
+                note,
+                shows(R.string.prediction_now, "56"),
                 hasContentDescription(text(R.string.prediction_mark_now_description), substring = true),
                 hasContentDescription(text(R.string.prediction_mark_next_description), substring = true),
             ).forEach(::assertNotShown)
@@ -153,7 +165,7 @@ class SizeStatusTest {
         }
         // A no is remembered.
         start {
-            compose.waitFor(setButton)
+            compose.waitFor(note)
             assertNotShown(hasText(text(R.string.prediction_move_title)))
             assertEquals(before, lines(anna))
         }
@@ -204,8 +216,14 @@ class SizeStatusTest {
 
     // The size "set by you"
 
+    /** The dialog in which the parents set the size. */
+    private fun openDialog() {
+        compose.waitFor(note).performClick()
+        compose.waitFor(setButton).performClick()
+    }
+
     private fun chooseInDialog(size: String) {
-        compose.onNode(setButton).performClick()
+        openDialog()
         val inDialog = tile(size) and hasAnyAncestor(isDialog())
         compose.waitFor(inDialog).performClick()
         compose.waitFor(button(R.string.prediction_set_save)).performClick()
@@ -223,7 +241,7 @@ class SizeStatusTest {
             compose.waitFor(tile("80", R.string.prediction_mark_now_set_description)).assertIsSelected()
             compose.onNode(hasText("Estimate: size 86 likely needed", substring = true)).assertIsDisplayed()
 
-            compose.onNode(setButton).performClick()
+            openDialog()
             compose.waitFor(button(R.string.prediction_set_remove)).performScrollTo().performClick()
             compose.waitFor(shows(R.string.prediction_now, "74")).assertIsDisplayed()
             assertNotShown(hasText(text(R.string.prediction_now_set_by_you, "80")))
@@ -264,7 +282,7 @@ class SizeStatusTest {
         start {
             val minimum = with(Density(app)) { 48.dp.toPx() }
             listOf(
-                setButton,
+                note,
                 hasText("Clothing still needed: 2 in size 74"),
                 button(R.string.prediction_no),
                 button(R.string.prediction_move_yes),

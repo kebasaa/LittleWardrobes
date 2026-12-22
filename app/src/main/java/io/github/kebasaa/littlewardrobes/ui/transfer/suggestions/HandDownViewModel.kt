@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
+import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
 import io.github.kebasaa.littlewardrobes.data.repo.ChildRepository
 import io.github.kebasaa.littlewardrobes.data.repo.HandDownOffer
 import io.github.kebasaa.littlewardrobes.data.repo.HandDownRepository
@@ -22,6 +23,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -30,6 +33,10 @@ internal data class HandDownState(
     val offer: HandDownOffer?,
     /** Tell children without a name apart, for the labels. */
     val numbers: Map<String, Int>,
+    /** The colours of the children (`Profile.colorNumber`). */
+    val colorNumbers: Map<String, Int> = emptyMap(),
+    /** Of the older child in [offer]. */
+    val picture: MediaAssetEntity? = null,
 )
 
 /**
@@ -57,10 +64,14 @@ internal class HandDownViewModel(
     val state: StateFlow<HandDownState?> = combine(
         day.filterNotNull().flatMapLatest { handDowns.offers(childId, it) },
         children.numbers,
+        children.colorNumbers,
         shown,
-    ) { offers, numbers, shown ->
+    ) { offers, numbers, colorNumbers, shown ->
         // Gone as well if the clothes are, for example after a move on the other parent's phone.
-        HandDownState(offers.firstOrNull { it.handDown == shown }, numbers)
+        HandDownState(offers.firstOrNull { it.handDown == shown }, numbers, colorNumbers)
+    }.flatMapLatest { state ->
+        val offer = state.offer ?: return@flatMapLatest flowOf(state)
+        children.picture(offer.from.id).map { state.copy(picture = it) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = null)
 
     /** The wardrobe is shown, for the first time or again. */

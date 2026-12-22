@@ -19,7 +19,7 @@
     <string name="suggestion_yes">Yes, show them</string>
 
     <!-- A mark on a line of clothing that the parents set: the clothes can then be suggested for any younger
-         sibling. Shown after "Complete" or "2 still needed". -->
+         sibling. Shown below the name of the item. -->
     <string name="suggestion_neutral">Neutral</string>
     <!-- The same if only some of the pieces are, e.g. 2 of 4 -->
     <plurals name="suggestion_neutral_some">
@@ -28,20 +28,16 @@
     </plurals>
     <!-- While copying or moving to a child of another gender: the other pieces stay out of it -->
     <string name="suggestion_neutral_only">Only the neutral ones: %1$d of %2$d</string>
-    <!-- Below an open line, and in the menu of a category for its clothes in one size and season -->
+    <!-- In the menu of a category for its clothes in one size and season -->
     <string name="suggestion_neutral_mark">Mark as neutral</string>
-    <!-- In the same place once they all have the mark, for a girl's or a boy's wardrobe: takes it away. Also in the
-         question below. -->
+    <!-- In the same place once they all have the mark, for a girl's or a boy's wardrobe: takes it away. -->
     <string name="suggestion_neutral_to_girl">Change to girls\' clothes</string>
     <string name="suggestion_neutral_to_boy">Change to boys\' clothes</string>
     <!-- In the same place in the wardrobe of a child whose gender is neutral, for clothes that came with the mark
          from a sibling: there all clothes count as neutral, so the mark only goes away -->
     <string name="suggestion_neutral_remove">Remove the neutral mark</string>
-    <!-- In the same place for a line with several pieces that has the mark. Opens the question below. -->
-    <string name="suggestion_neutral_or_girl">Neutral or girls\' clothes…</string>
-    <string name="suggestion_neutral_or_boy">Neutral or boys\' clothes…</string>
-    <!-- Asked for 2 pieces or more, with minus, a number and plus -->
-    <string name="suggestion_neutral_question">How many of these %1$d are neutral?</string>
+    <!-- In the sheet of an item, with a switch or, for several pieces, with minus, a number and plus -->
+    <string name="suggestion_neutral_for_siblings">Neutral, for any sibling</string>
     <plurals name="suggestion_neutral_less">
         <item quantity="one">One less, now %1$d neutral</item>
         <item quantity="other">One less, now %1$d neutral</item>
@@ -50,7 +46,7 @@
         <item quantity="one">One more, now %1$d neutral</item>
         <item quantity="other">One more, now %1$d neutral</item>
     </plurals>
-    <!-- Afterwards, with "Undo" (customise_undo). The only place that says what the mark does. -->
+    <!-- Afterwards, with "Undo" (customise_undo) -->
     <string name="suggestion_neutral_marked">Marked as neutral. These clothes are also suggested for a brother or sister.</string>
     <string name="suggestion_neutral_now_girl">Changed to girls\' clothes</string>
     <string name="suggestion_neutral_now_boy">Changed to boys\' clothes</string>

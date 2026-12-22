@@ -9,12 +9,14 @@ import io.github.kebasaa.littlewardrobes.data.db.InventorySection
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
 import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.SeasonLines
+import io.github.kebasaa.littlewardrobes.ui.inventory.components.linesBySeason
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Which size, seasons and numbers the clothing view shows. */
+/** Which size and numbers the clothing view shows. */
 @RunWith(RobolectricTestRunner::class)
 class ClothingOverviewTest {
     private val slots = SizeSlots.load(ApplicationProvider.getApplicationContext<Context>().assets)
@@ -23,36 +25,12 @@ class ClothingOverviewTest {
         child: ChildEntity = ChildEntity("child"),
         sections: List<InventorySection> = emptyList(),
         sizeKey: String = "eu68",
-        chosenSeason: Season = Season.YEAR_ROUND,
-    ): ClothingOverview = clothingOverview(
-        slots = slots,
-        child = child,
-        sections = sections,
-        sizeKey = sizeKey,
-        chosenSeason = chosenSeason,
-    )
+    ): ClothingOverview = clothingOverview(slots = slots, child = child, sections = sections, sizeKey = sizeKey)
 
     @Test
-    fun springAndAutumnAreShownWithFourSeasonsOrIfTheyHoldLines() {
-        val three = listOf(Season.YEAR_ROUND, Season.SUMMER, Season.WINTER)
-        assertEquals(three, overview().seasons.map { it.season })
-        assertEquals(
-            Season.entries.toList(),
-            overview(child = ChildEntity("child", fourSeasons = true)).seasons.map { it.season },
-        )
-        val spring = listOf(InventorySection("eu68", Season.SPRING, lineCount = 1, missingCount = 0))
-        assertEquals(three + Season.SPRING, overview(sections = spring).seasons.map { it.season })
-        assertEquals(three, overview(sections = spring, sizeKey = "eu74").seasons.map { it.season })
-    }
-
-    @Test
-    fun aSeasonThatThisSizeDoesNotHaveGivesWayToYearRound() {
-        val spring = listOf(InventorySection("eu68", Season.SPRING, lineCount = 1, missingCount = 0))
-        assertEquals(Season.SPRING, overview(sections = spring, chosenSeason = Season.SPRING).season)
-        assertEquals(
-            Season.YEAR_ROUND,
-            overview(sections = spring, chosenSeason = Season.SPRING, sizeKey = "eu74").season,
-        )
+    fun itSaysWhetherTheChildHasFourSeasons() {
+        assertEquals(false, overview().fourSeasons)
+        assertEquals(true, overview(child = ChildEntity("child", fourSeasons = true)).fourSeasons)
     }
 
     @Test
@@ -70,7 +48,27 @@ class ClothingOverviewTest {
             mapOf("eu68" to 3, "eu74" to 4),
             result.sizes.filter { it.missingCount > 0 }.associate { it.slot.key to it.missingCount },
         )
-        assertEquals(listOf(0, 1, 2), result.seasons.map { it.missingCount })
+    }
+
+    /** SEA-02: a season with lines is always shown, also spring for a child without the four-season view. */
+    @Test
+    fun everySeasonWithLinesIsShownAndWhatIsWornNowIsFirst() {
+        val lines = listOf(
+            line("a", "eu68", Season.YEAR_ROUND),
+            line("b", "eu68", Season.SUMMER),
+            line("c", "eu68", Season.SPRING),
+            line("d", "eu68", Season.WINTER),
+            line("e", "eu68", Season.WINTER),
+        )
+        val seasons = linesBySeason(lines, running = Season.WINTER)
+        assertEquals(
+            listOf(Season.WINTER, Season.YEAR_ROUND, Season.SPRING, Season.SUMMER),
+            seasons.map { it.season },
+        )
+        assertEquals(listOf("d", "e"), seasons.first().lines.map { it.line.id })
+        // Two wanted more in each of its two lines.
+        assertEquals(4, seasons.first().missingCount)
+        assertEquals(emptyList<SeasonLines>(), linesBySeason(emptyList(), running = Season.WINTER))
     }
 
     private fun line(id: String, sizeKey: String?, season: Season?) = InventoryLineDetails(

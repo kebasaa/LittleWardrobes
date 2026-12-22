@@ -85,6 +85,7 @@ internal fun BabyWardrobeScreen(
                 modifier = Modifier
                     .padding(padding)
                     .consumeWindowInsets(padding),
+                hasAddButton = true,
             )
         }
     }

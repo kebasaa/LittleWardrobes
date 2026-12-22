@@ -16,11 +16,6 @@ internal fun backToGenderText(gender: Gender): Int = when (gender) {
     Gender.NEUTRAL -> R.string.suggestion_neutral_remove
 }
 
-/** On the button of a marked line with several pieces, which opens the question how many are neutral. */
-@StringRes
-internal fun neutralOrText(gender: Gender): Int =
-    if (gender == Gender.GIRL) R.string.suggestion_neutral_or_girl else R.string.suggestion_neutral_or_boy
-
 /** After the mark was taken away. */
 @StringRes
 internal fun isOfGenderText(gender: Gender): Int = when (gender) {

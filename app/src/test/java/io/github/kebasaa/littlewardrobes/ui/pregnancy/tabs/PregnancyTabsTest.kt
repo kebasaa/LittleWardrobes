@@ -145,11 +145,11 @@ class PregnancyTabsTest {
         app.addClothes(FixedIds.expectedBaby(id, 2), sleepsuit, have = 4, want = 6, sizeKey = "eu56")
         compose.launchApp().use {
             compose.onNode(tab(R.string.nav_wardrobe)).performClick()
-            compose.waitFor(hasText("1/3")).assertIsDisplayed()
+            compose.waitFor(hasText("1 of 3")).assertIsDisplayed()
 
             compose.onNode(hasText("Mia") and isSelectable()).performClick()
-            compose.waitFor(hasText("4/6")).assertIsDisplayed()
-            assertNotShown(hasText("1/3"))
+            compose.waitFor(hasText("4 of 6")).assertIsDisplayed()
+            assertNotShown(hasText("1 of 3"))
         }
     }
 

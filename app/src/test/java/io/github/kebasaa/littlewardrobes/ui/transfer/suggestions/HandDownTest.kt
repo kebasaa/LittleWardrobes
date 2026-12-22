@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
@@ -54,7 +55,7 @@ class HandDownTest {
     private val title = hasText(text(R.string.suggestion_title, "68"))
 
     /** Only there once the wardrobe has been read, and the suggestion with it. */
-    private val wardrobe = hasContentDescription(text(R.string.inventory_season_actions))
+    private val wardrobe = hasText(text(R.string.shoes_kind)) and isSelectable()
 
     /** Waits: a list changes a moment after the message about it has appeared. */
     private fun assertNotShown(matcher: SemanticsMatcher) {
@@ -124,7 +125,7 @@ class HandDownTest {
                 .performClick()
             compose.waitFor(hasText(text(R.string.transfer_done))).performClick()
 
-            compose.waitFor(hasText("4/6")).assertIsDisplayed()
+            compose.waitFor(hasText("4 of 6")).assertIsDisplayed()
             compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodes(title).fetchSemanticsNodes().isEmpty() }
             scenario.reopen()
             compose.waitFor(wardrobe)

@@ -70,7 +70,10 @@ class InventoryScreenTest {
     private fun described(@StringRes id: Int, vararg args: Any): SemanticsMatcher =
         hasContentDescription(text(id, *args))
 
-    private fun tab(@StringRes season: Int): SemanticsMatcher = hasText(text(season)) and isSelectable()
+    private fun tab(@StringRes kind: Int): SemanticsMatcher = hasText(text(kind)) and isSelectable()
+
+    /** What TalkBack says about a row with everything that is wanted; the others see that it is green. */
+    private val complete = hasContentDescription(", " + text(R.string.inventory_complete), substring = true)
 
     /** Waits: a list changes a moment after the message about it has appeared. */
     private fun assertNotShown(matcher: SemanticsMatcher) {
@@ -88,31 +91,34 @@ class InventoryScreenTest {
     fun oneTapChangesTheCount() {
         app.addClothes(addAnna().id, SLEEPSUIT, have = 4, want = 6)
         start {
-            compose.waitFor(hasText("4/6")).assertIsDisplayed()
+            compose.waitFor(hasText("4 of 6")).assertIsDisplayed()
             compose.onNode(hasContentDescription("$sleepsuit, 4 of 6, 2 still needed")).assertIsDisplayed()
 
             compose.onNode(described(R.string.inventory_have_more, sleepsuit, 4)).performClick()
-            compose.waitFor(hasText("5/6")).assertIsDisplayed()
+            compose.waitFor(hasText("5 of 6")).assertIsDisplayed()
 
             compose.onNode(described(R.string.inventory_have_more, sleepsuit, 5)).performClick()
-            compose.waitFor(hasText("6/6"))
-            compose.onNode(hasText(text(R.string.inventory_complete))).assertIsDisplayed()
+            compose.waitFor(hasText("6 of 6"))
+            compose.waitFor(complete).assertIsDisplayed()
 
             compose.onNode(described(R.string.inventory_have_less, sleepsuit, 6)).performClick()
-            compose.waitFor(hasText("5/6"))
+            compose.waitFor(hasText("5 of 6"))
         }
     }
 
     @Test
-    fun aTapOnTheLineOpensTheWantedNumberAndTheNote() {
+    fun aTapOnTheLineOpensASheetWithTheWantedNumberAndTheNote() {
         app.addClothes(addAnna().id, SLEEPSUIT, have = 4, want = 6, note = "with grips")
         start {
             assertNotShown(hasText("with grips"))
-            compose.waitFor(hasText("4/6")).performClick()
+            compose.waitFor(hasText("4 of 6")).performClick()
             compose.waitFor(hasText("with grips")).assertIsDisplayed()
+            val place = text(R.string.inventory_place, "68", text(R.string.inventory_for_year_round))
+            compose.waitFor(hasText(place)).assertIsDisplayed()
 
             compose.onNode(described(R.string.inventory_want_more, sleepsuit, 6)).performClick()
-            compose.waitFor(hasText("4/7")).performClick()
+            compose.waitFor(hasText("4 of 7"))
+            compose.closeSheet()
             assertNotShown(hasText("with grips"))
         }
     }
@@ -121,34 +127,64 @@ class InventoryScreenTest {
     fun nothingCanBeTakenAwayFromZero() {
         app.addClothes(addAnna().id, SLEEPSUIT, have = 0, want = 0, customName = "Night suit")
         start {
-            compose.waitFor(hasText("0/0")).assertIsDisplayed()
+            compose.waitFor(hasText("0 of 0")).assertIsDisplayed()
             compose.onNode(described(R.string.inventory_have_less, "Night suit", 0)).assertIsNotEnabled()
             // With no number wanted there is nothing to get.
-            compose.onNode(hasText(text(R.string.inventory_complete))).assertIsDisplayed()
+            compose.waitFor(complete).assertIsDisplayed()
             assertNotShown(hasText(plural(R.plurals.inventory_needed_button, 0)))
+            assertNotShown(hasText(plural(R.plurals.inventory_to_get, 0)))
         }
     }
 
     @Test
-    fun sizesAndSeasonsAreOneTapAway() {
+    fun allSeasonsAreOnOnePageAndAnotherSizeIsOneTapAway() {
         val anna = addAnna().id
         app.addClothes(anna, SLEEPSUIT, have = 1, want = 1)
-        app.addClothes(anna, SLEEPSUIT, have = 2, want = 2, season = Season.SUMMER)
+        app.addClothes(anna, SLEEPSUIT, have = 2, want = 4, season = Season.SUMMER)
         app.addClothes(anna, BODYSUIT, have = 3, want = 5, sizeKey = "eu74", season = Season.SUMMER)
         start {
-            compose.waitFor(hasText("1/1"))
+            compose.waitFor(hasText("1 of 1"))
             compose.onNode(hasText("68") and isSelectable()).assertIsSelected()
-            assertNotShown(tab(R.string.inventory_season_spring))
+            compose.waitFor(hasText("2 of 4")).assertIsDisplayed()
+            compose.onNode(hasText(text(R.string.inventory_for_year_round))).assertIsDisplayed()
+            compose.onNode(hasText(text(R.string.inventory_for_summer))).assertIsDisplayed()
+            // A season without clothes has no heading.
+            assertNotShown(hasText(text(R.string.inventory_for_winter)))
 
-            compose.onNode(tab(R.string.inventory_season_summer)).performClick()
-            compose.waitFor(hasText("2/2"))
-            assertNotShown(hasText("1/1"))
-
-            // The season stays.
             val next = hasContentDescription("Size 74, 6–9 months, 2 still needed", substring = true)
             compose.onNode(next).performClick()
-            compose.waitFor(hasText("3/5"))
-            compose.onNode(tab(R.string.inventory_season_summer)).assertIsSelected()
+            compose.waitFor(hasText("3 of 5"))
+            assertNotShown(hasText("1 of 1"))
+            assertNotShown(hasText(text(R.string.inventory_for_year_round)))
+        }
+    }
+
+    /** "2 to get" leaves only what is missing in this size, also once it is there; "Show all" brings the rest back. */
+    @Test
+    fun onlyWhatIsMissingIsShownOnRequest() {
+        val anna = addAnna().id
+        app.addClothes(anna, SLEEPSUIT, have = 4, want = 5)
+        app.addClothes(anna, BODYSUIT, have = 3, want = 3)
+        app.addClothes(anna, BODYSUIT, have = 0, want = 1, season = Season.WINTER)
+        app.addClothes(anna, BODYSUIT, have = 0, want = 7, sizeKey = "eu74")
+        start {
+            compose.waitFor(hasText("3 of 3")).assertIsDisplayed()
+            compose.waitFor(hasText(plural(R.plurals.inventory_to_get, 2)) and hasClickAction()).performClick()
+            compose.waitFor(hasText(text(R.string.inventory_show_all)) and hasClickAction())
+            assertNotShown(hasText("3 of 3"))
+            compose.onNode(hasText("0 of 1")).assertIsDisplayed()
+
+            compose.onNode(described(R.string.inventory_have_more, sleepsuit, 4)).performClick()
+            compose.waitFor(hasText("5 of 5")).assertIsDisplayed()
+
+            compose.onNode(hasText(text(R.string.inventory_show_all)) and hasClickAction()).performClick()
+            compose.waitFor(hasText("3 of 3")).assertIsDisplayed()
+            compose.waitFor(hasText(plural(R.plurals.inventory_to_get, 1)) and hasClickAction()).performClick()
+
+            // From there to all sizes.
+            compose.scrollTo(hasText(plural(R.plurals.inventory_needed_button, 8))).performClick()
+            compose.waitFor(hasText(text(R.string.inventory_needed_title))).assertIsDisplayed()
+            compose.waitFor(hasText("0 of 7")).assertIsDisplayed()
         }
     }
 
@@ -157,12 +193,13 @@ class InventoryScreenTest {
         val anna = addAnna().id
         runBlocking {
             app.container.writer.update(app.container.tables.children, anna) {
-                it.copy(sizeSystem = SizeSystem.AGE, fourSeasons = true)
+                it.copy(sizeSystem = SizeSystem.AGE)
             }
         }
         start {
             compose.waitFor(hasContentDescription("Size 3–6 months, 68", substring = true)).assertIsSelected()
-            compose.onNode(tab(R.string.inventory_season_autumn)).assertExists()
+            // Both systems, below the sizes (SIZE-03).
+            compose.onNode(hasText(text(R.string.inventory_size_heading, "3–6 months", "68"))).assertIsDisplayed()
         }
     }
 
@@ -173,18 +210,18 @@ class InventoryScreenTest {
         app.addClothes(anna, BODYSUIT, have = 2, want = 2)
         app.addClothes(anna, BODYSUIT, have = 0, want = 3, sizeKey = "eu74", season = Season.WINTER)
         start {
-            compose.waitFor(hasText(plural(R.plurals.inventory_needed_button, 4))).performClick()
+            compose.scrollTo(hasText(plural(R.plurals.inventory_needed_button, 4))).performClick()
 
             compose.waitFor(hasText(text(R.string.inventory_needed_title))).assertIsDisplayed()
-            compose.onNode(hasText("5/6")).assertIsDisplayed()
-            compose.onNode(hasText("0/3")).assertIsDisplayed()
-            assertNotShown(hasText("2/2"))
+            compose.onNode(hasText("5 of 6")).assertIsDisplayed()
+            compose.onNode(hasText("0 of 3")).assertIsDisplayed()
+            assertNotShown(hasText("2 of 2"))
 
             compose.onNode(described(R.string.inventory_have_more, sleepsuit, 5)).performClick()
-            compose.waitFor(hasText("6/6")).assertIsDisplayed()
+            compose.waitFor(hasText("6 of 6")).assertIsDisplayed()
 
             compose.onNode(described(R.string.navigate_back)).performClick()
-            compose.waitFor(hasText(plural(R.plurals.inventory_needed_button, 3))).assertIsDisplayed()
+            compose.scrollTo(hasText(plural(R.plurals.inventory_needed_button, 3))).assertIsDisplayed()
         }
     }
 
@@ -206,10 +243,10 @@ class InventoryScreenTest {
     fun essentialsAreBehindTheSwitch() {
         addAnna()
         start {
-            compose.waitFor(hasText(text(R.string.inventory_essentials)) and hasClickAction()).performClick()
+            compose.waitFor(tab(R.string.inventory_essentials)).performClick()
             compose.waitFor(hasText(text(R.string.essentials_empty_text))).assertIsDisplayed()
 
-            compose.onNode(hasText(text(R.string.inventory_clothing)) and hasClickAction()).performClick()
+            compose.onNode(tab(R.string.inventory_clothing)).performClick()
             compose.waitFor(hasText(text(R.string.inventory_empty_title)))
         }
     }
@@ -223,11 +260,11 @@ class InventoryScreenTest {
         start {
             compose.waitFor(hasText("Anna") and hasClickAction()).performClick()
             compose.waitForWardrobe()
-            compose.waitFor(hasText("4/6"))
+            compose.waitFor(hasText("4 of 6"))
 
             runBlocking { app.container.profiles.select(ProfileKey(ProfileKind.CHILD, ben.id)) }
-            compose.waitFor(hasText("1/2")).assertIsDisplayed()
-            assertNotShown(hasText("4/6"))
+            compose.waitFor(hasText("1 of 2")).assertIsDisplayed()
+            assertNotShown(hasText("4 of 6"))
         }
     }
 
@@ -250,14 +287,21 @@ class InventoryScreenTest {
         )
         start { scenario ->
             scenario.onActivity { activity ->
-                activity.setContent { LittleWardrobesTheme { InventoryScreen(baby.id, links) } }
+                // Without the bottom bar and its "+", the page has a button to add items.
+                activity.setContent {
+                    LittleWardrobesTheme { InventoryScreen(baby.id, links, hasAddButton = true) }
+                }
             }
-            compose.waitFor(hasText("0/5")).performClick()
+            compose.waitFor(hasText("0 of 5"))
             compose.onNode(hasText("56") and isSelectable()).assertIsSelected()
-
             compose.onNode(hasText(text(R.string.inventory_add_items))).performClick()
+
+            compose.onNode(hasText("0 of 5")).performClick()
             compose.waitFor(hasText(text(R.string.inventory_transfer))).performClick()
-            compose.onNode(described(R.string.inventory_season_actions)).performClick()
+            compose.waitUntil(timeoutMillis = 10_000) { transferred.size == 1 }
+
+            val menu = described(R.string.inventory_season_actions, text(R.string.inventory_season_year_round))
+            compose.onNode(menu).performClick()
             compose.waitFor(hasText(text(R.string.inventory_transfer_season))).performClick()
             compose.onNode(hasText("56") and isSelectable()).performTouchInput { longClick() }
             compose.waitFor(hasText(text(R.string.inventory_transfer_size))).performClick()
@@ -285,9 +329,9 @@ class InventoryScreenTest {
             val minimum = with(Density(app)) { 48.dp.toPx() }
             assertTrue("${bounds.width} x ${bounds.height}", minOf(bounds.width, bounds.height) >= minimum - 1)
 
-            // Not a tap, since the season tabs can cover the line after scrolling.
+            // Not a tap, since the tabs can cover the line after scrolling.
             more.performSemanticsAction(SemanticsActions.OnClick)
-            compose.waitFor(hasText("5/6"))
+            compose.waitFor(hasText("5 of 6"))
         }
     }
 
@@ -305,18 +349,21 @@ class InventoryScreenTest {
         app.addClothes(anna, "shoes.wellies", have = 1, want = 2, sizeKey = "shoe_eu24", season = Season.WINTER)
         start {
             // Shoes count for what is still needed, also in the clothing view.
-            compose.waitFor(hasText(plural(R.plurals.inventory_needed_button, 2))).assertIsDisplayed()
-            compose.waitFor(hasText(text(R.string.shoes_kind)) and hasClickAction()).performClick()
+            compose.scrollTo(hasText(plural(R.plurals.inventory_needed_button, 2))).assertIsDisplayed()
+            compose.waitFor(tab(R.string.shoes_kind)).performClick()
 
-            compose.waitFor(hasText("0/1")).assertIsDisplayed()
+            compose.waitFor(hasText("0 of 1")).assertIsDisplayed()
+            compose.waitFor(hasText("1 of 2")).assertIsDisplayed()
             // 148 mm and 12 mm to grow: EU 24, an estimate.
-            compose.waitFor(hasText(text(R.string.common_estimate, "EU 24 · UK 7 · US 7.5C"))).assertIsDisplayed()
+            val now = text(R.string.common_estimate, text(R.string.prediction_now, "EU 24"))
             val size = text(R.string.shoes_size_description, "EU 24", "UK 7 · US 7.5C")
             compose.onNode(hasContentDescription(size, substring = true) and isSelected()).assertIsDisplayed()
 
-            compose.onNode(tab(R.string.inventory_season_winter)).performClick()
-            compose.waitFor(hasText("1/2")).assertIsDisplayed()
-            assertNotShown(hasText("0/1"))
+            // What it comes from, and the way to the other sizes and to a new one.
+            compose.waitFor(hasText(now)).performClick()
+            compose.waitFor(hasText(text(R.string.common_estimate, "EU 24 · UK 7 · US 7.5C"))).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.shoes_sizes_all)) and hasClickAction())
+            compose.waitFor(hasText(text(R.string.shoes_size_new)) and hasClickAction())
         }
     }
 }

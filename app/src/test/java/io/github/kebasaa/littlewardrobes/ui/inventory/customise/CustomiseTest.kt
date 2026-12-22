@@ -10,7 +10,10 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -27,7 +30,9 @@ import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
 import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
+import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
 import io.github.kebasaa.littlewardrobes.ui.inventory.addClothes
+import io.github.kebasaa.littlewardrobes.ui.inventory.closeSheet
 import io.github.kebasaa.littlewardrobes.ui.inventory.recordSize
 import io.github.kebasaa.littlewardrobes.ui.transfer.suggestions.addSibling
 import kotlinx.coroutines.flow.first
@@ -83,7 +88,7 @@ class CustomiseTest {
     fun anItemIsRenamedAndGetsItsStandardNameBack() {
         app.addClothes(addAnna(), SLEEPSUIT_KEY, have = 4, want = 6)
         start {
-            compose.waitFor(hasText("4/6")).performClick()
+            compose.waitFor(hasText("4 of 6")).performClick()
             tap(R.string.customise_rename)
             assertNotShown(hasText(text(R.string.customise_reset_name_to, SLEEPSUIT)))
             compose.waitFor(hasSetTextAction()).performTextReplacement("Night suit")
@@ -91,11 +96,19 @@ class CustomiseTest {
             compose.waitFor(hasText("Night suit")).assertIsDisplayed()
             assertNotShown(hasText(SLEEPSUIT))
 
+            compose.waitFor(hasText("4 of 6")).performClick()
             tap(R.string.customise_rename)
             tap(R.string.customise_reset_name_to, SLEEPSUIT)
             compose.waitFor(hasText(SLEEPSUIT)).assertIsDisplayed()
             assertNotShown(hasText("Night suit"))
         }
+    }
+
+    /** In the sheet of an item with one piece, or without any. */
+    private val neutralSwitch = hasText(text(R.string.suggestion_neutral_for_siblings)) and isToggleable()
+
+    private fun waitUntilGone(matcher: SemanticsMatcher) {
+        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
     }
 
     /** What TalkBack reads for a line with the neutral mark. */
@@ -106,24 +119,29 @@ class CustomiseTest {
     fun clothesAreMarkedAsNeutralWithUndoAndTheMarkIsRemovedAgain() {
         app.addClothes(addAnna(), SLEEPSUIT_KEY, have = 1, want = 6)
         start {
-            compose.waitFor(hasText("1/6")).performClick()
-            assertNotShown(marked)
+            // In the sheet a switch, which is taken back with a second tap.
+            compose.waitFor(hasText("1 of 6")).performClick()
+            compose.waitFor(neutralSwitch and isOff()).performClick()
+            compose.waitFor(marked)
+            compose.waitFor(neutralSwitch and isOn()).performClick()
+            waitUntilGone(marked)
+            compose.closeSheet()
+
+            openCategoryMenu("One-pieces")
             tap(R.string.suggestion_neutral_mark)
             compose.waitFor(hasText(text(R.string.suggestion_neutral_marked))).assertIsDisplayed()
             compose.waitFor(marked).assertIsDisplayed()
-            assertNotShown(hasText(text(R.string.suggestion_neutral_mark)))
-
             tap(R.string.customise_undo)
-            compose.waitFor(hasText(text(R.string.suggestion_neutral_mark)))
-            assertNotShown(marked)
+            waitUntilGone(marked)
 
-            // The same button then makes them girls' clothes again, as Anna's are.
+            // The same place in the menu then makes them girls' clothes again, as Anna's are.
+            openCategoryMenu("One-pieces")
             tap(R.string.suggestion_neutral_mark)
+            compose.waitFor(marked)
+            openCategoryMenu("One-pieces")
             tap(R.string.suggestion_neutral_to_girl)
             compose.waitFor(hasText(text(R.string.suggestion_neutral_now_girl))).assertIsDisplayed()
-            compose.waitFor(hasText(text(R.string.suggestion_neutral_mark)))
-            assertNotShown(marked)
-
+            waitUntilGone(marked)
             tap(R.string.customise_undo)
             compose.waitFor(marked).assertIsDisplayed()
         }
@@ -140,7 +158,7 @@ class CustomiseTest {
             openCategoryMenu("One-pieces")
             tap(R.string.suggestion_neutral_to_boy)
             compose.waitFor(hasText(text(R.string.suggestion_neutral_now_boy))).assertIsDisplayed()
-            compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodes(marked).fetchSemanticsNodes().isEmpty() }
+            waitUntilGone(marked)
             val lines = runBlocking { app.container.inventory.lines(ben, InventoryKind.CLOTHING).first() }
             assertEquals(listOf(false, false), lines.map { it.line.isNeutral })
         }
@@ -151,30 +169,23 @@ class CustomiseTest {
     fun onlySomePiecesAreMarkedAsNeutral() {
         app.addClothes(addAnna(), SLEEPSUIT_KEY, have = 4, want = 6)
         val twoMarked = hasContentDescription(", " + plural(R.plurals.suggestion_neutral_some, 2), substring = true)
+        fun more(now: Int) = compose.waitFor(hasContentDescription(plural(R.plurals.suggestion_neutral_more, now)))
+        fun less(now: Int) = compose.waitFor(hasContentDescription(plural(R.plurals.suggestion_neutral_less, now)))
         start {
-            compose.waitFor(hasText("4/6")).performClick()
-            tap(R.string.suggestion_neutral_mark)
-            // All of them, until the parents say otherwise.
-            compose.waitFor(hasText(text(R.string.suggestion_neutral_question, 4))).assertIsDisplayed()
-            compose.onNode(hasContentDescription(plural(R.plurals.suggestion_neutral_more, 4))).assertIsNotEnabled()
-            compose.onNode(hasContentDescription(plural(R.plurals.suggestion_neutral_less, 4))).performClick()
-            compose.waitFor(hasContentDescription(plural(R.plurals.suggestion_neutral_less, 3))).performClick()
-            tap(R.string.customise_save)
-            compose.waitFor(hasText(text(R.string.suggestion_neutral_marked))).assertIsDisplayed()
-            compose.waitFor(twoMarked).assertIsDisplayed()
+            compose.waitFor(hasText("4 of 6")).performClick()
+            less(now = 0).assertIsNotEnabled()
+            more(now = 0).performClick()
+            more(now = 1).performClick()
+            compose.waitFor(twoMarked)
 
-            tap(R.string.suggestion_neutral_or_girl)
-            compose.waitFor(hasContentDescription(plural(R.plurals.suggestion_neutral_more, 2))).performClick()
-            compose.waitFor(hasContentDescription(plural(R.plurals.suggestion_neutral_more, 3))).performClick()
-            tap(R.string.customise_save)
-            compose.waitFor(marked).assertIsDisplayed()
+            more(now = 2).performClick()
+            more(now = 3).performClick()
+            compose.waitFor(marked)
             assertNotShown(twoMarked)
+            more(now = 4).assertIsNotEnabled()
 
-            tap(R.string.suggestion_neutral_or_girl)
-            tap(R.string.suggestion_neutral_to_girl)
-            compose.waitFor(hasText(text(R.string.suggestion_neutral_now_girl))).assertIsDisplayed()
-            compose.waitFor(hasText(text(R.string.suggestion_neutral_mark)))
-            assertNotShown(marked)
+            (4 downTo 1).forEach { less(now = it).performClick() }
+            waitUntilGone(marked)
         }
     }
 
@@ -209,12 +220,10 @@ class CustomiseTest {
         val ben = app.addSibling("Ben", ageMonths = 5, sizeKey = "eu68", gender = Gender.NEUTRAL)
         app.addClothes(ben, SLEEPSUIT_KEY, have = 4, want = 6)
         start {
-            compose.waitFor(hasText("4/6")).performClick()
+            compose.waitFor(hasText("4 of 6")).performClick()
             compose.waitFor(hasText(text(R.string.customise_note_add))).assertIsDisplayed()
-            assertNotShown(hasText(text(R.string.suggestion_neutral_mark)))
-        }
-        // With no line open, the menu is the only place with these buttons.
-        start {
+            assertNotShown(hasText(text(R.string.suggestion_neutral_for_siblings)))
+            compose.closeSheet()
             openCategoryMenu("One-pieces")
             compose.waitFor(hasText(text(R.string.customise_remove)) and hasClickAction())
             assertNotShown(hasText(text(R.string.suggestion_neutral_mark)))
@@ -235,14 +244,16 @@ class CustomiseTest {
                 .toSet()
         }
         start {
-            compose.waitFor(hasText("4/6")).performClick()
-            assertNotShown(hasText(text(R.string.suggestion_neutral_mark)))
-            tap(R.string.suggestion_neutral_remove)
-            compose.waitFor(hasText(text(R.string.suggestion_neutral_removed))).assertIsDisplayed()
+            compose.waitFor(hasText("4 of 6")).performClick()
+            compose.waitFor(neutralSwitch and isOn()).performClick()
             compose.waitUntil(timeoutMillis = 10_000) { neutral() == setOf("1/2") }
+            // It cannot be set again there.
+            waitUntilGone(neutralSwitch)
+            compose.closeSheet()
 
             openCategoryMenu("One-pieces")
             tap(R.string.suggestion_neutral_remove)
+            compose.waitFor(hasText(text(R.string.suggestion_neutral_removed))).assertIsDisplayed()
             compose.waitUntil(timeoutMillis = 10_000) { neutral().isEmpty() }
         }
     }
@@ -275,7 +286,7 @@ class CustomiseTest {
         val anna = addAnna()
         addCape(anna)
         start {
-            compose.waitFor(hasText("0/0")).performClick()
+            compose.waitFor(hasText("0 of 0")).performClick()
             assertNotShown(hasText(text(R.string.customise_rename)))
             tap(R.string.customise_edit)
 
@@ -294,7 +305,9 @@ class CustomiseTest {
             val item = runBlocking { app.container.catalogue.items(anna).first().single() }
             assertEquals("ill_t_shirt", item.illustrationKey)
 
-            // The same form from "Add items".
+            // The same form from "Add items", here from the menu of the season.
+            val season = text(R.string.inventory_season_year_round)
+            compose.waitFor(hasContentDescription(text(R.string.inventory_season_actions, season))).performClick()
             tap(R.string.inventory_add_items)
             val menu = hasContentDescription(text(R.string.add_items_actions, "Cloak"))
             compose.waitFor(hasSetTextAction())
@@ -307,15 +320,19 @@ class CustomiseTest {
     }
 
     @Test
-    fun notesAreShownOnTheLineAndTheCategory() {
+    fun notesAreShownInTheSheetAndOnTheCategory() {
         app.addClothes(addAnna(), SLEEPSUIT_KEY, have = 4, want = 6)
         start {
-            compose.waitFor(hasText("4/6")).performClick()
+            compose.waitFor(hasText("4 of 6")).performClick()
             tap(R.string.customise_note_add)
             compose.waitFor(hasSetTextAction()).performTextReplacement("with grips")
             tap(R.string.customise_save)
+            // The row only has a sign for it.
+            val hasNote = hasContentDescription(text(R.string.inventory_note_description), substring = true)
+            compose.waitFor(hasNote).performClick()
             compose.waitFor(hasText("with grips")).assertIsDisplayed()
             compose.onNode(hasText(text(R.string.customise_note_edit))).assertIsDisplayed()
+            compose.closeSheet()
 
             openCategoryMenu("One-pieces")
             tap(R.string.customise_note_add)
@@ -330,15 +347,15 @@ class CustomiseTest {
         val anna = addAnna()
         app.addClothes(anna, SLEEPSUIT_KEY, have = 4, want = 6, note = "with grips")
         start {
-            compose.waitFor(hasText("4/6")).performClick()
+            compose.waitFor(hasText("4 of 6")).performClick()
             tap(R.string.customise_remove)
             compose.waitFor(hasText(text(R.string.customise_removed, SLEEPSUIT))).assertIsDisplayed()
-            assertNotShown(hasText("4/6"))
+            assertNotShown(hasText("4 of 6"))
             assertEquals(emptyList<String?>(), sizes(anna))
 
             tap(R.string.customise_undo)
-            compose.waitFor(hasText("4/6")).assertIsDisplayed()
-            compose.onNode(hasText("with grips")).assertIsDisplayed()
+            compose.waitFor(hasText("4 of 6")).assertIsDisplayed().performClick()
+            compose.waitFor(hasText("with grips")).assertIsDisplayed()
         }
     }
 
@@ -349,25 +366,25 @@ class CustomiseTest {
         app.addClothes(anna, SLEEPSUIT_KEY, have = 1, want = 1, sizeKey = "eu74")
         app.addClothes(anna, "clothing.pramsuit", have = 0, want = 2)
         start {
-            compose.waitFor(hasText("4/6")).performClick()
+            compose.waitFor(hasText("4 of 6")).performClick()
             tap(R.string.customise_remove)
             tap(R.string.customise_remove_here)
             compose.waitFor(hasText(text(R.string.customise_undo)))
-            assertNotShown(hasText("4/6"))
+            assertNotShown(hasText("4 of 6"))
             assertEquals(listOf("eu68", "eu74"), sizes(anna).sortedBy { it })
 
             openCategoryMenu("One-pieces")
             tap(R.string.customise_remove)
             tap(R.string.customise_remove_everywhere)
             compose.waitFor(hasText(text(R.string.customise_removed, "One-pieces")))
-            assertNotShown(hasText("0/2"))
+            assertNotShown(hasText("0 of 2"))
             assertEquals(emptyList<String?>(), sizes(anna))
 
             // Only the last removal is undone.
             tap(R.string.customise_undo)
-            compose.waitFor(hasText("0/2"))
+            compose.waitFor(hasText("0 of 2"))
             assertEquals(listOf("eu68", "eu74"), sizes(anna).sortedBy { it })
-            assertNotShown(hasText("4/6"))
+            assertNotShown(hasText("4 of 6"))
         }
     }
 
@@ -375,14 +392,14 @@ class CustomiseTest {
     fun theLastLineOfStillNeededCanBeBroughtBack() {
         app.addClothes(addAnna(), SLEEPSUIT_KEY, have = 4, want = 6)
         start {
-            compose.waitFor(hasText(plural(R.plurals.inventory_needed_button, 2))).performClick()
+            compose.scrollTo(hasText(plural(R.plurals.inventory_needed_button, 2))).performClick()
             compose.waitFor(hasText(text(R.string.inventory_needed_title)))
             compose.waitForIdle()
-            compose.waitFor(hasText("4/6")).performClick()
+            compose.waitFor(hasText("4 of 6")).performClick()
             tap(R.string.customise_remove)
             compose.waitFor(hasText(text(R.string.inventory_needed_none_title))).assertIsDisplayed()
             tap(R.string.customise_undo)
-            compose.waitFor(hasText("4/6")).assertIsDisplayed()
+            compose.waitFor(hasText("4 of 6")).assertIsDisplayed()
         }
     }
 }

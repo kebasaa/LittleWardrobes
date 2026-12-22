@@ -14,7 +14,6 @@ import io.github.kebasaa.littlewardrobes.data.db.InventoryLineDetails
 import io.github.kebasaa.littlewardrobes.data.repo.CatalogueRepository
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryPlace
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryRemoval
-import io.github.kebasaa.littlewardrobes.data.repo.neutralMark
 import io.github.kebasaa.littlewardrobes.domain.transfer.NeutralMark
 import io.github.kebasaa.littlewardrobes.ui.common.launchChange
 
@@ -49,16 +48,6 @@ sealed interface CustomiseDialog {
         val note: String?,
         /** A category of clothing has one note for all its sizes. */
         val isForAllSizes: Boolean,
-    ) : CustomiseDialog
-
-    /** How many of the pieces are neutral? [neutral] is 0 if they are not marked yet. */
-    data class Neutral(
-        override val subject: Subject,
-        val lineId: String,
-        val have: Int,
-        val neutral: Int,
-        /** Of the child, and so of the pieces that are not neutral. */
-        val gender: Gender,
     ) : CustomiseDialog
 
     /** Only here or everywhere? Asked if [subject] is in other sizes or seasons too. */
@@ -136,26 +125,26 @@ class CustomiseViewModel(private val catalogue: CatalogueRepository) : ViewModel
         }
     }
 
-    /** @param gender of the child, here and below. */
-    fun askNeutral(line: InventoryLineDetails, gender: Gender) {
-        val have = line.line.haveCount
-        val neutral = line.line.neutralMark.piecesOf(have)
-        dialog = CustomiseDialog.Neutral(line.item, line.line.id, have, neutral, gender)
+    /** In the sheet of a line, where a second tap takes it back: marks its clothes as neutral, or removes the mark. */
+    fun markNeutral(lineId: String, isNeutral: Boolean) {
+        launchChange { catalogue.setNeutral(listOf(lineId), isNeutral) }
     }
 
-    /** Marks the clothes of these lines as neutral, or removes the mark (XFER-08). */
+    /** As [markNeutral], for so many of the pieces; 0 removes the mark. */
+    fun markNeutralPieces(lineId: String, pieces: Int) {
+        launchChange { catalogue.setNeutralPieces(lineId, pieces) }
+    }
+
+    /**
+     * Marks the clothes of these lines as neutral, or removes the mark (XFER-08), with a message to undo it.
+     *
+     * @param gender of the child.
+     */
     fun setNeutral(lineIds: List<String>, isNeutral: Boolean, gender: Gender) {
-        launchChange { onMarked(catalogue.setNeutral(lineIds, isNeutral), isNeutral, gender) }
-    }
-
-    /** @param pieces how many of them are neutral; 0 removes the mark. */
-    fun saveNeutral(about: CustomiseDialog.Neutral, pieces: Int) {
-        closeDialog()
-        launchChange { onMarked(catalogue.setNeutralPieces(about.lineId, pieces), pieces > 0, about.gender) }
-    }
-
-    private fun onMarked(before: Map<String, NeutralMark>, isNeutral: Boolean, gender: Gender) {
-        if (before.isNotEmpty()) marked = Marked(before, isNeutral, gender)
+        launchChange {
+            val before = catalogue.setNeutral(lineIds, isNeutral)
+            if (before.isNotEmpty()) marked = Marked(before, isNeutral, gender)
+        }
     }
 
     fun undo(what: Marked) {

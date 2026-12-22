@@ -26,6 +26,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.ItemCategory
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
 import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
+import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
 import io.github.kebasaa.littlewardrobes.ui.inventory.AddItemsRoute
 import io.github.kebasaa.littlewardrobes.ui.inventory.InventoryLinks
 import io.github.kebasaa.littlewardrobes.ui.inventory.InventoryScreen
@@ -92,16 +93,16 @@ class EssentialsViewTest {
             tapDescribed(R.string.navigate_back)
 
             // Back in the essentials, with the suggested number wanted.
-            compose.waitFor(hasText("0/2")).assertIsDisplayed()
+            compose.waitFor(hasText("0 of 2")).assertIsDisplayed()
             compose.onNode(hasText("Bath time")).assertIsDisplayed()
             tapDescribed(R.string.inventory_have_more, HOODED_TOWEL, 0)
-            compose.waitFor(hasText("1/2")).performClick()
+            compose.waitFor(hasText("1 of 2")).performClick()
 
             tap(R.string.customise_rename)
             compose.waitFor(hasSetTextAction()).performTextReplacement("Bear towels")
             tap(R.string.customise_save)
             compose.waitFor(hasText("Bear towels")).assertIsDisplayed()
-            compose.onNode(hasText("1/2")).assertIsDisplayed()
+            compose.onNode(hasText("1 of 2")).assertIsDisplayed()
             assertNotShown(hasText(HOODED_TOWEL))
         }
     }
@@ -129,7 +130,7 @@ class EssentialsViewTest {
             compose.waitFor(hasText(text(R.string.essentials_empty_text))).assertIsDisplayed()
 
             tap(R.string.customise_undo)
-            compose.waitFor(hasText("1/3")).assertIsDisplayed()
+            compose.waitFor(hasText("1 of 3")).assertIsDisplayed()
             compose.onNode(hasText("only soft ones")).assertIsDisplayed()
         }
     }
@@ -163,31 +164,31 @@ class EssentialsViewTest {
         app.addEssential(anna, "essential.washcloth", have = 8, want = 8)
         start {
             // The same in both views.
-            compose.waitFor(hasText(plural(R.plurals.inventory_needed_button, 3))).assertIsDisplayed()
+            compose.scrollTo(hasText(plural(R.plurals.inventory_needed_button, 3))).assertIsDisplayed()
             tap(R.string.inventory_essentials)
-            compose.waitFor(hasText("8/8"))
-            compose.waitFor(hasText(plural(R.plurals.inventory_needed_button, 3)) and hasClickAction()).performClick()
+            compose.waitFor(hasText("8 of 8"))
+            compose.scrollTo(hasText(plural(R.plurals.inventory_needed_button, 3)) and hasClickAction()).performClick()
 
             compose.waitFor(hasText(text(R.string.inventory_needed_title)))
             compose.waitForIdle()
-            compose.waitFor(hasText("5/6")).assertIsDisplayed()
+            compose.waitFor(hasText("5 of 6")).assertIsDisplayed()
             compose.onNode(hasText(text(R.string.inventory_essentials))).assertIsDisplayed()
-            compose.onNode(hasText("1/3")).assertIsDisplayed()
-            assertNotShown(hasText("8/8"))
-            assertNotShown(hasText("0/100"))
+            compose.onNode(hasText("1 of 3")).assertIsDisplayed()
+            assertNotShown(hasText("8 of 8"))
+            assertNotShown(hasText("0 of 100"))
 
             // A completed line stays until the screen is left.
             tapDescribed(R.string.inventory_have_more, TOWEL, 1)
             tapDescribed(R.string.inventory_have_more, TOWEL, 2)
-            compose.waitFor(hasText("3/3")).assertIsDisplayed()
+            compose.waitFor(hasText("3 of 3")).assertIsDisplayed()
 
             tapDescribed(R.string.navigate_back)
-            compose.waitFor(hasText(plural(R.plurals.inventory_needed_button, 1))).assertIsDisplayed()
-            compose.waitFor(hasText(plural(R.plurals.inventory_needed_button, 1)) and hasClickAction()).performClick()
+            compose.scrollTo(hasText(plural(R.plurals.inventory_needed_button, 1))).assertIsDisplayed()
+            compose.scrollTo(hasText(plural(R.plurals.inventory_needed_button, 1)) and hasClickAction()).performClick()
             compose.waitFor(hasText(text(R.string.inventory_needed_title)))
             compose.waitForIdle()
-            compose.waitFor(hasText("5/6")).assertIsDisplayed()
-            assertNotShown(hasText("3/3"))
+            compose.waitFor(hasText("5 of 6")).assertIsDisplayed()
+            assertNotShown(hasText("3 of 3"))
             assertNotShown(hasText(text(R.string.inventory_essentials)))
         }
     }
@@ -205,20 +206,20 @@ class EssentialsViewTest {
         val links = InventoryLinks(onStillNeeded = {}, onAddItems = { added += it })
         start { scenario ->
             scenario.onActivity { activity ->
-                activity.setContent { LittleWardrobesTheme { InventoryScreen(baby.id, links) } }
+                activity.setContent { LittleWardrobesTheme { InventoryScreen(baby.id, links, hasAddButton = true) } }
             }
             tap(R.string.inventory_essentials)
             compose.waitFor(hasText(text(R.string.essentials_empty_text)))
             tap(R.string.inventory_add_items)
 
             app.addEssential(baby.id, "essential.cot", have = 0, want = 1)
-            compose.waitFor(hasText("0/1")).assertIsDisplayed()
+            compose.waitFor(hasText("0 of 1")).assertIsDisplayed()
             tap(R.string.inventory_add_items)
             compose.waitForIdle()
             assertEquals(List(2) { AddItemsRoute("baby") }, added)
 
             tapDescribed(R.string.inventory_have_more, "Cot", 0)
-            compose.waitFor(hasText("1/1")).assertIsDisplayed()
+            compose.waitFor(hasText("1 of 1")).assertIsDisplayed()
         }
     }
 }

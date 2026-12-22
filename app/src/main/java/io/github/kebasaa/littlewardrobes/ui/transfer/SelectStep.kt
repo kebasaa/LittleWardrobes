@@ -314,7 +314,7 @@ private fun LineRow(
     val have = line.line.haveCount
     val want = line.line.wantCount
     val name = itemName(line)
-    val counts = stringResource(R.string.inventory_have_want_description, have, want)
+    val counts = stringResource(R.string.inventory_have_want, have, want)
     val mark = line.line.neutralMark
     val neutral = if (neutralOnly && mark.isMarked && !mark.coversAll(have)) {
         neutralOnlyText(mark.piecesOf(have), have)

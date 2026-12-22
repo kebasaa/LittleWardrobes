@@ -2,6 +2,7 @@ package io.github.kebasaa.littlewardrobes.ui.inventory.catalogue
 
 import androidx.activity.compose.setContent
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -14,11 +15,14 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.isOn
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -31,6 +35,7 @@ import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.repo.InventoryPlace
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
 import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryKind
+import io.github.kebasaa.littlewardrobes.reference.inventory.Season
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
 import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
@@ -79,10 +84,15 @@ class AddItemsScreenTest {
         compose.launchApp().use(test)
     }
 
+    /** With the "+" in the bottom bar, which leads to the size in use now. */
     private fun openAddItems() {
-        compose.waitFor(hasText(text(R.string.inventory_add_items)) and hasClickAction()).performClick()
+        compose.waitFor(hasContentDescription(text(R.string.add_description, "Anna"))).performClick()
+        val clothes = hasText(text(R.string.inventory_clothing)) and hasClickAction() and !isSelectable()
+        compose.waitFor(clothes).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitFor(hasSetTextAction())
     }
+
+    private fun chip(label: String): SemanticsMatcher = hasText(label) and hasClickAction()
 
     private fun goBack() {
         compose.waitForIdle()
@@ -94,8 +104,8 @@ class AddItemsScreenTest {
         addAnna()
         start {
             openAddItems()
-            val place = text(R.string.add_items_place_clothing, "Anna", "68", "Year-round")
-            compose.onNode(hasText(place)).assertIsDisplayed()
+            compose.waitFor(chip(text(R.string.add_items_size, "68"))).assertIsDisplayed()
+            compose.onNode(chip(text(R.string.inventory_season_year_round))).assertIsDisplayed()
 
             scrollTo(BODYSUIT).assertIsOff().performClick()
             compose.waitFor(item(BODYSUIT) and isOn())
@@ -105,8 +115,42 @@ class AddItemsScreenTest {
 
             goBack()
             // Size 68 has a suggested number of short-sleeved bodysuits, but none of sleepsuits.
-            compose.waitFor(hasText("0/7")).assertIsDisplayed()
-            compose.onNode(hasText("0/0")).assertIsDisplayed()
+            compose.waitFor(hasText("0 of 7")).assertIsDisplayed()
+            compose.onNode(hasText("0 of 0")).assertIsDisplayed()
+        }
+    }
+
+    /** The "+" is one place for everything, so that size, season and kind are chosen here. */
+    @Test
+    fun whereTheItemsGoIsChosenHere() {
+        val anna = addAnna()
+        start {
+            openAddItems()
+            compose.waitFor(chip(text(R.string.inventory_season_year_round))).performClick()
+            compose.waitFor(chip(text(R.string.inventory_season_winter))).performClick()
+            compose.waitFor(chip(text(R.string.add_items_size, "68"))).performClick()
+            // The menu does not have room for every size at once.
+            compose.waitFor(chip(text(R.string.add_items_size, "74"))).performScrollTo().performClick()
+            compose.waitFor(chip(text(R.string.add_items_size, "74")))
+            compose.waitFor(chip(text(R.string.inventory_season_winter)))
+            compose.waitForIdle()
+
+            scrollTo(SLEEPSUIT).performClick()
+            compose.waitFor(item(SLEEPSUIT) and isOn())
+            val line = runBlocking {
+                app.container.inventory.lines(anna, InventoryKind.CLOTHING).first().single().line
+            }
+            assertEquals("eu74" to Season.WINTER, line.sizeKey to line.season)
+
+            compose.onNode(hasText(text(R.string.inventory_essentials)) and isSelectable()).performClick()
+            compose.waitUntil(timeoutMillis = 10_000) {
+                compose.onAllNodes(item(SLEEPSUIT)).fetchSemanticsNodes().isEmpty()
+            }
+            scrollTo("Hooded towels").assertIsOff()
+            assertEquals(
+                0,
+                compose.onAllNodes(chip(text(R.string.add_items_size, "74"))).fetchSemanticsNodes().size,
+            )
         }
     }
 
@@ -114,7 +158,7 @@ class AddItemsScreenTest {
     fun whatIsThereIsTickedAndCanBeTakenAwayWithUndo() {
         app.addClothes(addAnna(), "clothing.sleepsuit_footed", have = 4, want = 6)
         start {
-            compose.waitFor(hasText("4/6"))
+            compose.waitFor(hasText("4 of 6"))
             openAddItems()
             scrollTo(SLEEPSUIT).assertIsOn().performClick()
             compose.waitFor(item(SLEEPSUIT) and isOff())
@@ -123,7 +167,7 @@ class AddItemsScreenTest {
             compose.onNode(hasText(text(R.string.customise_undo))).performClick()
             compose.waitFor(item(SLEEPSUIT) and isOn())
             goBack()
-            compose.waitFor(hasText("4/6")).assertIsDisplayed()
+            compose.waitFor(hasText("4 of 6")).assertIsDisplayed()
         }
     }
 
@@ -194,7 +238,13 @@ class AddItemsScreenTest {
                 }
             }
             compose.waitFor(hasSetTextAction())
-            compose.onNode(hasText(text(R.string.add_items_place_essentials, "Baby"))).assertIsDisplayed()
+            // Without a size and a season to choose.
+            val essentials = hasText(text(R.string.inventory_essentials)) and isSelectable()
+            compose.waitFor(essentials and isSelected()).assertIsDisplayed()
+            assertEquals(
+                0,
+                compose.onAllNodes(hasText(text(R.string.inventory_season_year_round))).fetchSemanticsNodes().size,
+            )
             assertThrows(AssertionError::class.java) { scrollTo("Step stool") }
 
             scrollTo("Hooded towels").performClick()
