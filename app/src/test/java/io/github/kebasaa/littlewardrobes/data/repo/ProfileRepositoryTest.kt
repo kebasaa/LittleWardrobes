@@ -13,6 +13,7 @@ import io.github.kebasaa.littlewardrobes.data.db.PregnancyStatus
 import io.github.kebasaa.littlewardrobes.data.media.MediaFiles
 import io.github.kebasaa.littlewardrobes.data.media.MediaStore
 import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
+import io.github.kebasaa.littlewardrobes.domain.ids.uuidV7
 import java.io.File
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
@@ -170,6 +171,30 @@ class ProfileRepositoryTest {
         children.archive(a)
         assertEquals(listOf(2), profiles.children.first().map { it.number })
         assertEquals(listOf(1), profiles.archivedChildren.first().map { it.number })
+    }
+
+    /** Neither sorting the list nor archiving a child changes the colour of another one. */
+    @Test
+    fun aProfileKeepsItsColour() = runBlocking {
+        val ids = listOf(1_000L, 2_000L, 3_000L).map { uuidV7(nowMillis = it) }
+        ids.forEach {
+            phone.writer.add(phone.tables.children, ChildEntity(it, birthDate = details.birthDate))
+        }
+        suspend fun colors() = profiles.children.first().associate { it.child.id to it.colorNumber }
+        assertEquals(mapOf(ids[0] to 0, ids[1] to 1, ids[2] to 2), colors())
+
+        children.reorder(ids.reversed())
+        assertEquals(mapOf(ids[0] to 0, ids[1] to 1, ids[2] to 2), colors())
+        children.archive(ids[0])
+        assertEquals(mapOf(ids[1] to 1, ids[2] to 2), colors())
+        phone.writer.remove(phone.tables.children, ids[1])
+        assertEquals(mapOf(ids[2] to 2), colors())
+
+        // The colour of a pregnancy in the list is that of its baby.
+        val pregnancy = pregnancies.create(PregnancyDetails()).id
+        val shown = profiles.state.first().profiles.single { it.key.id == pregnancy }
+        assertEquals(children.colorNumbers.first()[FixedIds.expectedBaby(pregnancy, 1)], shown.colorNumber)
+        assertEquals(3, shown.colorNumber)
     }
 
     /** The "still needed" list of a baby that is not born yet. */

@@ -4,9 +4,6 @@
     android:height="48dp"
     android:viewportWidth="48"
     android:viewportHeight="48">
-  <path
-      android:fillColor="#F7EFE3"
-      android:pathData="M11,0L37,0Q48,0,48,11L48,37Q48,48,37,48L11,48Q0,48,0,37L0,11Q0,0,11,0Z"/>
   <group
       android:translateX="1.6"
       android:translateY="-6"

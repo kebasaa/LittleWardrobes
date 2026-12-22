@@ -2,7 +2,9 @@
 
 One vector drawable per row below (`res/drawable/<name>.xml`), in the style of `work_plan.md` B10:
 48 × 48 viewport, front view, flat fills from the `Brand*` palette, one warm-brown outline weight,
-rounded shapes, no text, no gradients, on a cream rounded tile. Accuracy comes before decoration.
+rounded shapes, no text, no gradients. Nothing is drawn behind it: the cream rounded tile that every drawing had
+went with the new look (WP-12.1), and on a dark page the app draws the outline in a lighter brown
+(`ItemIllustration.kt`). Accuracy comes before decoration.
 
 The `features` come from `catalogue.csv`; a test checks that every item key is listed here. Tick an
 item once its drawing shows **every** feature named for it and has been compared with the pairs below.

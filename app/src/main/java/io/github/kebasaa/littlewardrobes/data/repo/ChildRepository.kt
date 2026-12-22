@@ -85,6 +85,10 @@ class ChildRepository(
         childNumbers(all, pregnancies.associate { it.id to countedBabies(babies[it.id].orEmpty(), it).size })
     }.distinctUntilChanged()
 
+    /** The colour of each child and pregnancy, by ID ([profileColorNumbers]). */
+    val colorNumbers: Flow<Map<String, Int>> =
+        database.childDao().observeOrigins().map { profileColorNumbers(it) }.distinctUntilChanged()
+
     /** A photo chosen in the form but not saved yet. */
     fun photo(assetId: String): Flow<MediaAssetEntity?> = database.mediaAssetDao().observeById(assetId)
 

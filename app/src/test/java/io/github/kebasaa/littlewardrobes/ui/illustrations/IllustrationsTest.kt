@@ -12,7 +12,6 @@ import io.github.kebasaa.littlewardrobes.reference.inventory.InventoryCatalogueL
 import io.github.kebasaa.littlewardrobes.reference.inventory.NEUTRAL_ILLUSTRATION
 import io.github.kebasaa.littlewardrobes.reference.sizes.SizeSlots
 import io.github.kebasaa.littlewardrobes.ui.theme.BrandBrown
-import io.github.kebasaa.littlewardrobes.ui.theme.BrandCream
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -63,10 +62,10 @@ class IllustrationsTest {
         }
     }
 
-    /** Drawn by Android at 48 dp: the cream tile is there, and the drawing on it has its brown outline. */
+    /** Drawn by Android at 48 dp: with its brown outline, and with nothing behind it, so that the row shows through. */
     @Test
     @Config(qualifiers = "xhdpi")
-    fun allAreDrawnOnTheirTileWithAnOutline() {
+    fun allAreDrawnWithAnOutlineAndNoTile() {
         val size = (48 * context.resources.displayMetrics.density).toInt()
         named.forEach { name ->
             val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
@@ -74,7 +73,8 @@ class IllustrationsTest {
             drawable.setBounds(0, 0, size, size)
             drawable.draw(Canvas(bitmap))
 
-            assertTrue("$name has no cream tile", isClose(BrandCream, bitmap.getPixel(size / 2, 1)))
+            val corners = listOf(1 to 1, size - 2 to 1, 1 to size - 2, size - 2 to size - 2)
+            assertTrue("$name has a tile", corners.all { (x, y) -> bitmap.getPixel(x, y) ushr 24 == 0 })
             val pixels = IntArray(size * size)
             bitmap.getPixels(pixels, 0, size, 0, 0, size, size)
             assertTrue("$name has no outline", pixels.any { isClose(BrandBrown, it) })

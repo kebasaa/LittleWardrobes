@@ -22,6 +22,9 @@ sealed interface Profile {
     val picture: MediaAssetEntity?
 
     val gender: Gender
+
+    /** Which of the colours it has on every screen ([profileColorNumbers]). */
+    val colorNumber: Int
 }
 
 data class ChildProfile(
@@ -29,6 +32,7 @@ data class ChildProfile(
     override val picture: MediaAssetEntity?,
     /** Tells children without a name apart, null if that is not needed ([childNumbers]). */
     val number: Int? = null,
+    override val colorNumber: Int = 0,
 ) : Profile {
     override val key: ProfileKey get() = ProfileKey(ProfileKind.CHILD, child.id)
 
@@ -67,6 +71,7 @@ data class PregnancyProfile(
      * birth, those that were set aside.
      */
     val unborn: List<ExpectedBaby> = emptyList(),
+    override val colorNumber: Int = 0,
 ) : Profile {
     override val key: ProfileKey get() = ProfileKey(ProfileKind.PREGNANCY, pregnancy.id)
 
@@ -111,7 +116,7 @@ class ProfileRepository(
      * read, never a half-empty list.
      */
     val state: Flow<ProfilesState> =
-        combine(children, pregnancies.ongoing, store.key) { children, ongoing, chosen ->
+        combine(children, ongoing(pregnancies), store.key) { children, ongoing, chosen ->
             resolveCurrent(children + ongoing, chosen)
         }.distinctUntilChanged()
 
@@ -126,9 +131,14 @@ class ProfileRepository(
 
     suspend fun select(key: ProfileKey) = store.set(key)
 
+    private fun ongoing(pregnancies: PregnancyRepository): Flow<List<PregnancyProfile>> =
+        combine(pregnancies.ongoing, repository.colorNumbers) { profiles, colors ->
+            profiles.map { it.copy(colorNumber = colors[it.pregnancy.id] ?: 0) }
+        }.distinctUntilChanged()
+
     private fun profilesOf(list: Flow<List<ChildEntity>>): Flow<List<ChildProfile>> =
-        combine(withPictures(list), repository.numbers) { profiles, numbers ->
-            profiles.map { it.copy(number = numbers[it.child.id]) }
+        combine(withPictures(list), repository.numbers, repository.colorNumbers) { profiles, numbers, colors ->
+            profiles.map { it.copy(number = numbers[it.child.id], colorNumber = colors[it.child.id] ?: 0) }
         }.distinctUntilChanged()
 
     @OptIn(ExperimentalCoroutinesApi::class)

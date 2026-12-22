@@ -1,6 +1,7 @@
 package io.github.kebasaa.littlewardrobes.ui.common
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -19,6 +20,7 @@ import io.github.kebasaa.littlewardrobes.R
 import io.github.kebasaa.littlewardrobes.data.db.Gender
 import io.github.kebasaa.littlewardrobes.data.db.MediaAssetEntity
 import io.github.kebasaa.littlewardrobes.ui.children.ChildPhoto
+import io.github.kebasaa.littlewardrobes.ui.theme.look
 
 /**
  * The round picture of a child or a pregnancy, used everywhere one is shown (CHD-08). [picture] is
@@ -50,6 +52,17 @@ fun ChildAvatar(
         )
         if (picture != null) ChildPhoto(picture, Modifier.matchParentSize())
     }
+}
+
+/** [ChildAvatar] on the colour of a child, with a light ring around it: the icon can have the same colour. */
+@Composable
+internal fun PictureOnColour(picture: MediaAssetEntity?, gender: Gender?, modifier: Modifier = Modifier, size: Dp) {
+    ChildAvatar(
+        picture = picture,
+        gender = gender,
+        size = size,
+        modifier = modifier.border(3.dp, MaterialTheme.look.picture, CircleShape),
+    )
 }
 
 internal data class AvatarColors(val background: Color, val icon: Color)

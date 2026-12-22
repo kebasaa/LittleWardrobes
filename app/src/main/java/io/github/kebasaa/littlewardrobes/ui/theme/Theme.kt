@@ -11,12 +11,14 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 /**
  * The app's Material 3 theme: the logo's palette in light or dark (work_plan.md B2 "Branding"),
- * or Android's dynamic colours on Android 12+ when the user turns them on (off by default).
+ * or Android's dynamic colours on Android 12+ when the user turns them on (off by default). What Material 3 has no
+ * role for, such as the colours of the children, is in [LookColors].
  */
 @Composable
 fun LittleWardrobesTheme(
@@ -25,11 +27,14 @@ fun LittleWardrobesTheme(
     content: @Composable () -> Unit,
 ) {
     val darkTheme = themeMode.isDark(systemPrefersDark())
-    MaterialTheme(
-        colorScheme = colorSchemeFor(darkTheme, dynamicColor, LocalContext.current),
-        shapes = LittleWardrobesShapes,
-        content = content,
-    )
+    CompositionLocalProvider(LocalLook provides if (darkTheme) DarkLook else LightLook) {
+        MaterialTheme(
+            colorScheme = colorSchemeFor(darkTheme, dynamicColor, LocalContext.current),
+            shapes = LittleWardrobesShapes,
+            typography = LittleWardrobesTypography,
+            content = content,
+        )
+    }
 }
 
 /**
@@ -54,9 +59,11 @@ fun colorSchemeFor(darkTheme: Boolean, dynamicColor: Boolean, context: Context):
     else -> LightColors
 }
 
-/** Slightly rounder than Material's defaults, for the logo's soft, friendly look. */
+/** Rounder than Material's defaults, for the logo's soft, friendly look. */
 private val LittleWardrobesShapes = Shapes(
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(20.dp),
     large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )

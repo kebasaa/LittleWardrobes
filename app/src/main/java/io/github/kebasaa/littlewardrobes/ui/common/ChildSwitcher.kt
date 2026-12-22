@@ -20,7 +20,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -33,13 +32,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.kebasaa.littlewardrobes.R
@@ -47,10 +50,11 @@ import io.github.kebasaa.littlewardrobes.data.repo.Profile
 import io.github.kebasaa.littlewardrobes.data.repo.ProfileKey
 import io.github.kebasaa.littlewardrobes.ui.children.profileDetail
 import io.github.kebasaa.littlewardrobes.ui.children.profileLabel
+import io.github.kebasaa.littlewardrobes.ui.theme.profileColors
 import kotlinx.coroutines.launch
 
 /**
- * The avatar of the current profile in the top bar; a tap opens a sheet to switch to another one
+ * The current profile in the header: picture, name and age. A tap opens a sheet to switch to another one
  * (NAV-03). [profiles] are children and ongoing pregnancies (B11).
  *
  * @param onAddPregnancy null: the sheet does not offer it.
@@ -70,8 +74,41 @@ fun ChildSwitcher(
     } else {
         stringResource(R.string.child_switcher_description, profileLabel(current))
     }
-    IconButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = description }) {
-        ChildAvatar(current?.picture, current?.gender, size = 36.dp)
+    val detail = current?.let { profileDetail(it) }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(role = Role.Button, onClick = { open = true })
+            .semantics {
+                contentDescription = description
+                if (detail != null) stateDescription = detail
+            }
+            .padding(4.dp),
+    ) {
+        PictureOnColour(current?.picture, current?.gender, size = 52.dp)
+        Spacer(Modifier.width(12.dp))
+        // Read out with the button, not once more on its own.
+        Column(Modifier.clearAndSetSemantics {}) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = current?.let { profileLabel(it) }.orEmpty(),
+                    style = MaterialTheme.typography.headlineMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Icon(painterResource(R.drawable.ic_keyboard_arrow_down), contentDescription = null)
+            }
+            if (detail != null) {
+                Text(
+                    text = detail,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.profileColors.detail,
+                )
+            }
+        }
     }
     if (open) {
         SwitcherSheet(
@@ -107,7 +144,11 @@ private fun SwitcherSheet(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState) {
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.background,
+    ) {
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
@@ -115,7 +156,7 @@ private fun SwitcherSheet(
         ) {
             Text(
                 text = stringResource(R.string.switch_child),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier
                     .padding(horizontal = 24.dp, vertical = 8.dp)
                     .semantics { heading() },
@@ -168,7 +209,7 @@ fun ProfileRow(
         ChildAvatar(profile.picture, profile.gender, size = avatarSize)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text(profileLabel(profile), style = MaterialTheme.typography.bodyLarge)
+            Text(profileLabel(profile), style = MaterialTheme.typography.titleMedium)
             profileDetail(profile)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }
         trailing()
@@ -185,7 +226,13 @@ private fun ActionRow(@DrawableRes icon: Int, @StringRes label: Int, onClick: ()
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 8.dp),
     ) {
-        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.padding(horizontal = 12.dp).size(24.dp))
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            modifier = Modifier
+                .padding(horizontal = 12.dp)
+                .size(24.dp),
+        )
         Spacer(Modifier.width(16.dp))
         Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
     }

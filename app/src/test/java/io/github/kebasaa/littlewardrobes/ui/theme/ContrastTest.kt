@@ -18,12 +18,40 @@ import org.robolectric.RobolectricTestRunner
 class ContrastTest {
 
     @Test
-    fun lightSchemeMeetsWcagAa() = check("light", LightColors)
+    fun lightSchemeMeetsWcagAa() = check("light", LightColors, LightLook)
 
     @Test
-    fun darkSchemeMeetsWcagAa() = check("dark", DarkColors)
+    fun darkSchemeMeetsWcagAa() = check("dark", DarkColors, DarkLook)
 
-    private fun check(name: String, s: ColorScheme) {
+    /**
+     * The colours of the children bring their own text colours, so this also holds with Android's dynamic colours,
+     * where only the page around them changes.
+     */
+    @Test
+    fun theColoursOfTheChildrenMeetWcagAa() {
+        listOf("light" to LightLook, "dark" to DarkLook).forEach { (name, look) ->
+            look.profiles.forEachIndexed { index, colors ->
+                assertContrast(name, "name on colour $index", colors.content to colors.container, 4.5)
+                assertContrast(name, "detail on colour $index", colors.detail to colors.container, 4.5)
+                assertContrast(name, "size tag on colour $index", colors.content to colors.tag, 4.5)
+            }
+            assertEquals(look.profiles.size, look.profiles.map { it.container }.distinct().size)
+            assertContrast(name, "selected size", look.onSelectedTag to look.selectedTag, 4.5)
+            assertContrast(name, "complete row", look.onDone to look.done, 4.5)
+            assertContrast(name, "button of a complete row", look.onDone to look.doneControl, 4.5)
+        }
+    }
+
+    /** More children than colours: they start again. */
+    @Test
+    fun everyChildHasAColour() {
+        val colors = LightLook.profiles
+        assertEquals(colors.first(), LightLook.profile(colors.size))
+        assertEquals(colors[1], LightLook.profile(colors.size + 1))
+        assertEquals(LightLook.profiles.size, DarkLook.profiles.size)
+    }
+
+    private fun check(name: String, s: ColorScheme, look: LookColors) {
         val text = listOf(
             "onPrimary on primary" to (s.onPrimary to s.primary),
             "onPrimaryContainer on primaryContainer" to (s.onPrimaryContainer to s.primaryContainer),
@@ -46,6 +74,13 @@ class ContrastTest {
         )
         text.forEach { (label, pair) -> assertContrast(name, label, pair, 4.5) }
         assertContrast(name, "outline on surface", s.outline to s.surface, 3.0)
+        assertContrast(name, "name in a complete row", s.onSurface to look.done, 4.5)
+        assertContrast(name, "detail in a complete row", s.onSurfaceVariant to look.done, 4.5)
+        assertContrast(name, "round button", s.onSurface to s.outlineVariant, 4.5)
+        assertContrast(name, "values on the curves", s.primary to look.curveInner, 3.0)
+        assertContrast(name, "middle curve", s.secondary to look.curveInner, 3.0)
+        assertContrast(name, "typical range on its bar", look.typicalRange to s.outlineVariant, 3.0)
+        assertContrast(name, "drawings on the page", look.drawingOutline to s.surface, 3.0)
         val avatars = (Gender.entries + null).associateWith { s.avatarColors(it) }
         avatars.forEach { (gender, colors) ->
             assertContrast(name, "baby icon ($gender)", colors.icon to colors.background, 3.0)

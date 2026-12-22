@@ -4,6 +4,9 @@ import androidx.room.Dao
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
+/** Where the profile of a child comes from: its ID, and the pregnancy it began or was linked with. */
+data class ChildOrigin(val id: String, val pregnancyId: String? = null, val babyIndex: Int? = null)
+
 /** Children and expected babies, always in separate lists (work_plan.md B11). */
 @Dao
 interface ChildDao : SyncedDao<ChildEntity> {
@@ -79,6 +82,13 @@ interface ChildDao : SyncedDao<ChildEntity> {
         """,
     )
     fun observeSetAsideAfterBirth(): Flow<List<ChildEntity>>
+
+    /**
+     * Every child and expected baby there is or was, also archived and removed ones: the order in which they were
+     * added gives each its colour ([ChildOrigin]).
+     */
+    @Query("SELECT id, pregnancyId, babyIndex FROM Child")
+    fun observeOrigins(): Flow<List<ChildOrigin>>
 
     /** The expected babies of one pregnancy, whatever its status. */
     @Query(
