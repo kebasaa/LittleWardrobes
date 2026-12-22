@@ -162,9 +162,11 @@ class ImporterTest {
     @Test
     fun anExportOfAnOlderVersionWorks() = runTest {
         old.fillHousehold()
-        val older = unzip(old.export()).withDatabase { goBackToVersion1(it) }.packed { it.copy(schemaVersion = 1) }
-        target.take(older)
         // Version 1 had no shoe sizes yet.
+        val older = unzip(old.export()).withDatabase { goBackToVersion1(it) }.packed { manifest ->
+            manifest.copy(schemaVersion = 1, tables = manifest.tables.filter { it.name != Tables.SHOE_SIZE_RECORD })
+        }
+        target.take(older)
         assertEquals(old.rows().filter { it.table != Tables.SHOE_SIZE_RECORD }.toSet(), phone.rows())
     }
 

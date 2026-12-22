@@ -47,7 +47,7 @@ class CorrectedAgeTest {
         assertEquals(GestationalAge(37, 0), gestationAtBirth(birth, birth.plusDays(21)))
         assertFalse(isBornEarly(birth, birth.plusDays(21)))
         assertFalse(isBornEarly(birth, null))
-        assertEquals(TERM_FROM_DAYS, PREGNANCY_DAYS - 21)
+        assertEquals(TERM_FROM_DAYS, PREGNANCY_DAYS.toInt() - 21)
     }
 
     @Test
@@ -66,7 +66,7 @@ class CorrectedAgeTest {
         val date = birth.plusDays(200)
         val actual = ChronoUnit.DAYS.between(birth, date).toInt()
         val gestationDays = 30 * 7
-        assertEquals(actual - (PREGNANCY_DAYS - gestationDays), early.ageDaysOn(date))
+        assertEquals(actual - (PREGNANCY_DAYS.toInt() - gestationDays), early.ageDaysOn(date))
         assertEquals(130, early.ageDaysOn(date))
         assertEquals(70, early.daysEarly)
         assertEquals(Age.Months(4), early.ageFor(date))

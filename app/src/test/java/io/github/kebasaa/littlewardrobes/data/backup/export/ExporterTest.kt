@@ -21,6 +21,7 @@ import io.github.kebasaa.littlewardrobes.data.db.MilestoneDomain
 import io.github.kebasaa.littlewardrobes.data.db.MilestoneRecordEntity
 import io.github.kebasaa.littlewardrobes.data.db.PhotoReminderEntity
 import io.github.kebasaa.littlewardrobes.data.db.PregnancyEntryKind
+import io.github.kebasaa.littlewardrobes.data.db.ShoeSizeRecordEntity
 import io.github.kebasaa.littlewardrobes.data.db.SizeOverrideEntity
 import io.github.kebasaa.littlewardrobes.data.db.SyncConflictEntity
 import io.github.kebasaa.littlewardrobes.data.db.SyncPeerEntity
@@ -167,6 +168,10 @@ class ExporterTest {
         )
         writer.remove(tables.measurements, "removed-$childId")
         writer.add(tables.clothingSizeRecords, ClothingSizeRecordEntity("size-$childId", childId, day, "eu68"))
+        writer.add(
+            tables.shoeSizeRecords,
+            ShoeSizeRecordEntity("shoes-$childId", childId, day, "shoe_eu20", note = text),
+        )
         writer.add(tables.sizeOverrides, SizeOverrideEntity("override-$childId", childId, "eu68", day, note = text))
         writer.add(
             tables.milestoneDefinitions,
@@ -522,6 +527,7 @@ class ExporterTest {
         assertEquals(setOf("item-$ANNA"), export.ids(Tables.INVENTORY_ITEM))
         assertEquals(setOf("line-$ANNA"), export.ids(Tables.INVENTORY_LINE))
         assertEquals(setOf("size-$ANNA"), export.ids(Tables.CLOTHING_SIZE_RECORD))
+        assertEquals(setOf("shoes-$ANNA"), export.ids(Tables.SHOE_SIZE_RECORD))
         assertEquals(setOf("override-$ANNA"), export.ids(Tables.SIZE_OVERRIDE))
         assertEquals(setOf("milestone-$ANNA"), export.ids(Tables.MILESTONE_RECORD))
         assertEquals(setOf("definition-$ANNA"), export.ids(Tables.MILESTONE_DEFINITION))

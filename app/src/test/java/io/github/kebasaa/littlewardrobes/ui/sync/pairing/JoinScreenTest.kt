@@ -70,7 +70,7 @@ class JoinScreenTest {
             scenario.onActivity {
                 it.setContent {
                     CompositionLocalProvider(LocalQrScanner provides scanner) {
-                        LittleWardrobesTheme { JoinScreen(onBack = {}) }
+                        LittleWardrobesTheme { JoinScreen(onBack = {}, onExport = {}) }
                     }
                 }
             }

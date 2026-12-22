@@ -40,6 +40,7 @@ class InviteScreenTest {
             compose.waitFor(hasContentDescription(text(R.string.more_options))).performClick()
             compose.waitFor(button(R.string.menu_household)).performClick()
             compose.waitFor(button(R.string.sync_invite_button)).performScrollTo().performClick()
+            compose.waitFor(button(R.string.sync_role_full)).performClick()
             test()
         }
     }
