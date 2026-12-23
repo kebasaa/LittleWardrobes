@@ -30,7 +30,7 @@ If you let Google create the app signing key instead, the app from Play has a di
 ## Your steps
 
 1. **Developer account.** Create a Google Play developer account at <https://play.google.com/console/signup> (one-time fee, USD 25). Choose a personal account. Google verifies your identity and, for a personal account, may ask to verify a phone number and address. The developer name and email are public on the store page.
-2. **Create the app.** Name "Little Wardrobes", default language English (United States), app, free. Free apps can never be made paid later.
+2. **Create the app.** Name "Little Wardrobes", default language English (United States), app, free. Free apps can never be made paid later. Decided by the user on 2026-12-23: the app is free, with voluntary donations that unlock nothing. The donation link goes on the GitHub page, not into the app, unless Google's Payments policy is first checked for donations to an app's developer.
 3. **Play App Signing.** Set it up as above, before the first upload.
 4. **Fill in "App content".** Answers below.
 5. **Store listing.** From `fastlane/metadata/android/en-US/`:
