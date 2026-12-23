@@ -18,8 +18,8 @@ import io.github.kebasaa.littlewardrobes.ui.pregnancy.babyLabel
  *   value and says nothing about one (PREG-12).
  */
 internal enum class PregnancyValue(
-    @StringRes val label: Int,
-    @StringRes val unit: Int,
+    @param:StringRes val label: Int,
+    @param:StringRes val unit: Int,
     val isWhole: Boolean,
     private val max: Int,
 ) {

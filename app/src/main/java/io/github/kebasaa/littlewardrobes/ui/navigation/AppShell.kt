@@ -124,7 +124,7 @@ fun AppShell(
                     ),
             )
         }
-        if (isAdding && canAdd && current != null && topLevel != null) {
+        if (isAdding && canAdd && topLevel != null) {
             AddSheet(
                 profile = current,
                 tab = topLevel,

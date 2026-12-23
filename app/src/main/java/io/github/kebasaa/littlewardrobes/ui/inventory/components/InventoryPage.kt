@@ -152,7 +152,7 @@ internal fun InventoryPage(
                 if (lines.isEmpty()) item(key = "empty") { empty() }
                 if (toGet == null) stillNeededRow(frame, neededDetail)
             }
-            if (hasAddButton && onAddItems != null) {
+            if (hasAddButton) {
                 AddItemsButton(
                     onClick = onAddItems,
                     modifier = Modifier

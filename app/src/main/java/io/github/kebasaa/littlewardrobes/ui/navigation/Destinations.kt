@@ -38,8 +38,8 @@ import kotlinx.serialization.Serializable
 enum class TopLevelDestination(
     val route: Any,
     val pregnancyRoute: Any,
-    @StringRes val labelRes: Int,
-    @DrawableRes val iconRes: Int,
+    @param:StringRes val labelRes: Int,
+    @param:DrawableRes val iconRes: Int,
 ) {
     WARDROBE(WardrobeRoute, PregnancyWardrobeRoute, R.string.nav_wardrobe, R.drawable.ic_nav_wardrobe),
     TIMELINE(TimelineRoute, PregnancyRoute, R.string.nav_timeline, R.drawable.ic_nav_timeline),
@@ -53,7 +53,7 @@ enum class TopLevelDestination(
 }
 
 /** The screens in the top bar's overflow menu, in menu order. */
-enum class OverflowDestination(val route: Any, @StringRes val labelRes: Int) {
+enum class OverflowDestination(val route: Any, @param:StringRes val labelRes: Int) {
     HOUSEHOLD(HouseholdRoute, R.string.menu_household),
     BACKUP(BackupRoute, R.string.menu_backup),
     SETTINGS(SettingsRoute, R.string.menu_settings),

@@ -155,7 +155,7 @@ internal fun ZoomableMedia(item: GalleryItem, description: String) {
         val limitY = area.height * (zoom - 1f) / 2f
         offset = Offset(newOffset.x.coerceIn(-limitX, limitX), newOffset.y.coerceIn(-limitY, limitY))
     }
-    val gestures = rememberTransformableState { zoomChange, panChange, _ ->
+    val gestures = rememberTransformableState { _, zoomChange, panChange, _ ->
         zoomTo(zoom * zoomChange, offset + panChange)
     }
 
