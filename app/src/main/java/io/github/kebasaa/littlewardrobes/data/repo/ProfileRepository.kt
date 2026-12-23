@@ -8,6 +8,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -114,11 +115,16 @@ class ProfileRepository(
     /**
      * The children, then the ongoing pregnancies. Emits for the first time when everything has been
      * read, never a half-empty list.
+     *
+     * The same later: the children and the pregnancies arrive one after the other, and when a birth is undone, there
+     * would be neither for a moment. The app would then go to the welcome screen. So a list counts only once it has
+     * exactly the profiles that the database has.
      */
     val state: Flow<ProfilesState> =
-        combine(children, ongoing(pregnancies), store.key) { children, ongoing, chosen ->
-            resolveCurrent(children + ongoing, chosen)
-        }.distinctUntilChanged()
+        combine(children, ongoing(pregnancies), store.key, repository.profileIds) { children, ongoing, chosen, ids ->
+            val profiles: List<Profile> = children + ongoing
+            if (profiles.map { it.key.id }.toSet() == ids) resolveCurrent(profiles, chosen) else null
+        }.filterNotNull().distinctUntilChanged()
 
     /**
      * The child whose wardrobe, growth, milestones and timeline are shown, always up to date; null

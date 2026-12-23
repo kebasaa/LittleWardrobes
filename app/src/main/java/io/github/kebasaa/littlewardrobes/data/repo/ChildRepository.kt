@@ -51,6 +51,10 @@ class ChildRepository(
 
     val archivedChildren: Flow<List<ChildEntity>> = database.childDao().observeArchivedChildren()
 
+    /** The IDs of the [children] and of the ongoing pregnancies, from one look at the database. */
+    val profileIds: Flow<Set<String>> =
+        database.childDao().observeProfileIds().map { it.toSet() }.distinctUntilChanged()
+
     /** Null if there is no such child, or no longer. */
     fun child(id: String): Flow<ChildEntity?> = database.childDao().observeById(id)
 

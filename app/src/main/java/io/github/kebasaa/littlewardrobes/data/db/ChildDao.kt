@@ -36,6 +36,20 @@ interface ChildDao : SyncedDao<ChildEntity> {
     )
     fun observeArchivedChildren(): Flow<List<ChildEntity>>
 
+    /**
+     * The IDs of all profiles: those of [observeChildren] and of the ongoing pregnancies. Read together, so that a
+     * birth, or undoing it, is never seen half done.
+     */
+    @Query(
+        """
+        SELECT id FROM Child
+        WHERE birthDate IS NOT NULL AND archivedAt IS NULL AND deletedAt IS NULL
+        UNION ALL
+        SELECT id FROM Pregnancy WHERE status = 'ONGOING' AND deletedAt IS NULL
+        """,
+    )
+    fun observeProfileIds(): Flow<List<String>>
+
     /** The expected babies of all ongoing pregnancies, e.g. to receive a copy of clothes. */
     @Query(
         """

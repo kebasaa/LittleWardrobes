@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.cash.turbine.test
 import io.github.kebasaa.littlewardrobes.data.db.AppDatabaseRule
 import io.github.kebasaa.littlewardrobes.data.db.ChildEntity
 import io.github.kebasaa.littlewardrobes.data.db.Gender
@@ -16,11 +17,14 @@ import io.github.kebasaa.littlewardrobes.domain.ids.FixedIds
 import io.github.kebasaa.littlewardrobes.domain.ids.uuidV7
 import java.io.File
 import java.time.LocalDate
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -142,6 +146,22 @@ class ProfileRepositoryTest {
         pregnancies.close(pregnancy)
         assertEquals(listOf(keyOf(child.id)), profiles.state.first().profiles.map { it.key })
         assertEquals(child, profiles.currentChild.first())
+    }
+
+    /** Else the app would go to the welcome screen in between, and from there to the list. */
+    @Test
+    fun aBirthAndItsUndoGoFromOneProfileStraightToTheOther() = runBlocking {
+        val pregnancy = pregnancies.create(PregnancyDetails()).id
+        val baby = FixedIds.expectedBaby(pregnancy, 1)
+        profiles.state.map { state -> state.profiles.map { it.key.id } }.distinctUntilChanged()
+            .test(timeout = 10.seconds) {
+                assertEquals(listOf(pregnancy), awaitItem())
+                pregnancies.recordBirth(pregnancy, mapOf(1 to BabyBirth(details.birthDate)))
+                assertEquals(listOf(baby), awaitItem())
+                pregnancies.undoBirth(pregnancy)
+                assertEquals(listOf(pregnancy), awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
     }
 
     /** "Baby" becomes "Baby 1" when a second baby is added to the pregnancy. */
