@@ -48,7 +48,7 @@ If you let Google create the app signing key instead, the app from Play has a di
    Images:
    - the icon, 512 × 512 PNG with alpha, at most 1 MB: `images/icon.png`, the card of `img/logo.png` filled to a square (Play rounds the corners);
    - the feature graphic, 1024 × 500 PNG without alpha: `images/featureGraphic.png`, made from the same drawing;
-   - 2 to 8 phone screenshots, better at least 4 with 1080 pixels or more on the short side: PNG or JPEG without alpha, upright, the long side at most 2.3 times the short one. They show an **invented** child and no photos of real people. They go into `images/phoneScreenshots/`, which F-Droid reads too.
+   - 2 to 8 phone screenshots, better at least 4 with 1080 pixels or more on the short side: PNG or JPEG without alpha, upright, the long side at most 2.3 times the short one. They show an **invented** child and no photos of real people. They are in `images/phoneScreenshots/`, which F-Droid reads too: `1.png` to `6.png`, to be uploaded in this order (children, wardrobe, growth, timeline, milestones, essentials). For new ones, cut off the status bar and the navigation bar.
 
    Category: Parenting. Contact email (Store settings → Contact details): required, shown publicly. Privacy policy URL: `https://github.com/kebasaa/LittleWardrobes/blob/main/PRIVACY.md`.
 6. **Internal testing first.** Test and release → Testing → Internal testing → Create release, upload the `.aab` from the GitHub Release, add yourself and the other parent as testers by email, and install through the opt-in link. Check that it installs over the GitHub APK if you used the same key.
