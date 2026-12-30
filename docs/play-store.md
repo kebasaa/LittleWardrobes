@@ -17,42 +17,42 @@ The `versionCode` in `app/build.gradle.kts` must go up with every upload to Play
 
 Play re-signs every app it delivers with its "app signing key" (Play App Signing, required for new apps). You sign the bundle you upload with an "upload key".
 
-Recommended: **give Google the existing release key as the app signing key** ("Use existing app signing key from Java keystore" when you set up Play App Signing; the Console gives you the `pepk` tool and the command). Then the app from Play, from GitHub and from F-Droid (if F-Droid publishes the developer's own signed APK, `docs/f-droid.md`) all have the same signature. A phone can update from any of them without losing data.
+Recommended: **give Google the existing release key as the app signing key** (Google makes a key of its own by default. Change that before the first upload: "Your steps", step 3). Then the app from Play, from GitHub and from F-Droid (if F-Droid publishes the developer's own signed APK, `docs/f-droid.md`) all have the same signature. A phone can update from any of them without losing data.
 
 The workflow signs the bundle with that same key, so it is also the upload key. Google allows this but advises a separate upload key: if the release key ever leaked, someone could upload a bundle in your name, and you could no longer change the key that phones trust. A separate upload key can be reset by Google support if it is lost; the app signing key cannot. If you want a separate upload key later:
 
 1. Create it with `keytool`, as for the release key.
-2. In the Play Console: Setup → App signing → "Request upload key reset" (or register it when you first set up Play App Signing).
-3. Ask the supervisor for a workflow change that signs the bundle with it (new secrets; the APK stays signed with the release key).
+2. In the Play Console, on the page of step 3 below, under "Upload key certificate": "Request upload key reset".
+3. Change the workflow so that it signs the bundle with it (new secrets; the APK stays signed with the release key).
 
 If you let Google create the app signing key instead, the app from Play has a different signature from the GitHub and F-Droid APKs: a phone then has to uninstall one to install the other, and loses its data unless it exported it first.
 
 ## Your steps
 
-1. **Developer account.** Create a Google Play developer account at <https://play.google.com/console/signup> (one-time fee, USD 25). Choose a personal account. Google verifies your identity and, for a personal account, may ask to verify a phone number and address. The developer name and email are public on the store page.
+1. **Developer account.** Create a Google Play developer account at <https://play.google.com/console/signup> (one-time fee, USD 25). Choose a personal account. Google verifies your identity and, for a personal account, may ask to verify a phone number and address. The store shows the developer name, **and also your legal name, your country and the developer email**; this cannot be turned off. Google asks for an organisation account for "health apps, such as medical apps". Whether it counts this app as one because of the pregnancy record is not known before the review ("Health apps declaration" below).
 2. **Create the app.** Name "Little Wardrobes", default language English (United States), app, free. Free apps can never be made paid later. Decided by the user on 2026-12-23: the app is free, with voluntary donations that unlock nothing.
 
-   The app has a page "Support this app" (WP-13.1), in the overflow menu and behind a button in About, in every version, also the one from Play. Its three buttons open GitHub Sponsors, Buy Me a Coffee and PayPal in the browser. The app never asks for a donation by itself. The user decided this on Google's community guidance that donations may bypass Play's billing if they unlock nothing. Google's own pages, read on 2026-12-30, do not mention donations to the developer of an app:
+   The app has a page "Support this app" in the overflow menu and behind a button in About, in every version, also the one from Play. Its three buttons open GitHub Sponsors, Buy Me a Coffee and PayPal in the browser. The app never asks for a donation by itself. The user decided this on Google's community guidance that donations may bypass Play's billing if they unlock nothing. Google's own pages, read on 2026-12-30, do not mention donations to the developer of an app:
 
    - The [Payments policy](https://support.google.com/googleplay/android-developer/answer/9858738) forbids buttons and links in an app that lead to another payment method. Its exceptions include peer-to-peer payments and tax-exempt donations, which donations to a private developer normally are not.
    - The [FAQ](https://support.google.com/googleplay/android-developer/answer/10281818) counts a tip from a user to a creator as a peer-to-peer payment if it unlocks nothing and 100 % of it goes to the creator. It does not say whether an app's developer is such a creator, or whether the fee of a payment service counts against the 100 %.
 
    So Google may object. Then take out the line `SUPPORT` in `OverflowDestination` (`ui/navigation/Destinations.kt`) and the button in About (`ui/about/AboutScreen.kt`), with their checks in `SupportScreenTest` and `AppShellTest`; nothing else depends on them. The links on GitHub and F-Droid can stay. The store texts never mention donations.
-3. **Play App Signing.** Set it up as above, before the first upload.
-4. **Fill in "App content".** Answers below.
-5. **Store listing.** From `fastlane/metadata/android/en-US/`:
+3. **Play App Signing.** Before the first upload: Protected with Play → Play Store distribution → "Go to Play app signing & Protected with Play" → Play Store protection → "Manage Play app signing" → "Change key" → "Provide a copy of your app signing key", then follow the instructions there. Google allows this only until a release reaches open testing or production, and it is best done first: every version that Play has delivered before has Google's key.
+4. **Fill in "App content"** (Monitor and improve → Policy and programs → App content). Answers below.
+5. **Store listing** (Grow users → Store presence → Main store listing). From `fastlane/metadata/android/en-US/`:
    - title (`title.txt`, at most 30 characters);
    - short description (`short_description.txt`, at most 80);
    - full description (`full_description.txt`, at most 4000).
 
    Images:
-   - an icon, 512 × 512 PNG: from `img/logo.png`;
-   - a feature graphic, 1024 × 500: a crop of `img/banner.png`;
-   - at least two phone screenshots, taken by hand on a phone or emulator.
+   - the icon, 512 × 512 PNG with alpha, at most 1 MB: `images/icon.png`, the card of `img/logo.png` filled to a square (Play rounds the corners);
+   - the feature graphic, 1024 × 500 PNG without alpha: `images/featureGraphic.png`, made from the same drawing;
+   - 2 to 8 phone screenshots, better at least 4 with 1080 pixels or more on the short side: PNG or JPEG without alpha, upright, the long side at most 2.3 times the short one. They show an **invented** child and no photos of real people. They go into `images/phoneScreenshots/`, which F-Droid reads too.
 
-   Category: Parenting. Contact email: required, shown publicly. Privacy policy URL: `https://github.com/kebasaa/LittleWardrobes/blob/main/PRIVACY.md`.
-6. **Internal testing first.** Testing → Internal testing → Create release, upload the `.aab` from the GitHub Release, add yourself and the other parent as testers by email, and install through the opt-in link. Check that it installs over the GitHub APK if you used the same key.
-7. **Closed testing.** A personal developer account created after 13 November 2023 must run a closed test with at least 12 testers who stay opted in for 14 days in a row before it can apply for production access. Check the numbers in the Console (Dashboard → "Apply for production"); they have changed before.
+   Category: Parenting. Contact email (Store settings → Contact details): required, shown publicly. Privacy policy URL: `https://github.com/kebasaa/LittleWardrobes/blob/main/PRIVACY.md`.
+6. **Internal testing first.** Test and release → Testing → Internal testing → Create release, upload the `.aab` from the GitHub Release, add yourself and the other parent as testers by email, and install through the opt-in link. Check that it installs over the GitHub APK if you used the same key.
+7. **Closed testing** (Test and release → Testing → Closed testing). A personal developer account created after 13 November 2023 must run a closed test with at least 12 testers who stay opted in for 14 days in a row before it can apply for production access. Check the numbers in the Console (Dashboard → "Apply for production"); they have changed before.
 8. **Production.** Apply for production access (Google asks a few questions about the test), then create a production release with the same bundle or a newer one. A first review can take several days.
 
 Every later version: raise `versionCode` and `versionName`, publish the GitHub Release, upload its `.aab` to a track, add release notes (the fastlane changelog `changelogs/<versionCode>.txt` has them).
@@ -114,7 +114,14 @@ Re-check this if Google's FAQ changes its view of Android backup. In that case d
 
 ### Health apps declaration
 
-If the Console asks for the health apps declaration (App content → Health apps): the app records growth measurements, milestones and pregnancy check-ups that the parents enter. Tick the features that describe this, e.g. "Health and fitness tracking" or "Reproductive and sexual health" for the pregnancy record. Do not tick anything medical: it is not a medical device, makes no diagnosis, and says so in the app (B6 disclaimer) and on the store page. It uses no Health Connect data.
+Every app has to fill it in (App content → Health apps), also for a closed test. The app records growth measurements, milestones and pregnancy check-ups that the parents enter. Google's list has neither the growth of children nor a pregnancy record, so the closest entries are:
+
+- Health and fitness → **Activity and Fitness**, which includes tracking weight: for the growth charts;
+- Medical → **Reproductive and Sexual Health**: for the pregnancy record. It is listed under "Medical", but it is the truthful answer. "Period Tracking" does not fit: the app tracks no cycle and predicts nothing about one.
+
+Not "Medical Device Apps" (only for regulated ones), and not "Clinical Decision Support": the app assesses nothing. The app says that its comparisons are "not a medical assessment" and that it "gives no medical advice". Google also wants the sentence "not a medical device and does not diagnose, treat, cure, or prevent any medical condition" in the description of a health app, and `full_description.txt` has it. The app uses no Health Connect data.
+
+If Google then asks for an organisation account, there are three ways: get one, leave the pregnancy part out of the Play version, or stay with GitHub and F-Droid.
 
 ### Government, financial, news
 

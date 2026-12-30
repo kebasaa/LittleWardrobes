@@ -37,17 +37,17 @@ The full [privacy policy](PRIVACY.md) says what is stored, what goes where, and 
 
 ## A note on health information
 
-Growth percentiles and milestone comparisons are for information only, and pregnancy check-ups are shown exactly as you enter them, without any assessment. Children develop at different paces, and the median is not a target. Little Wardrobes is not a medical device and does not give diagnoses; talk to your doctor, midwife or paediatrician if you have concerns.
+Growth percentiles and milestone comparisons are for information only, and pregnancy check-ups are shown exactly as you enter them, without any assessment. Children develop at different paces, and the median is not a target. Little Wardrobes is not a medical device and does not diagnose, treat, cure, or prevent any medical condition; talk to your doctor, midwife or paediatrician if you have concerns.
 
 ## Project status
 
-Little Wardrobes is **in beta**. Version 0.9, the first one, is for testing and has not been released yet; 1.0 follows once testing is done.
+Little Wardrobes is **in beta**. Version 0.9, the first one, is a pre-release for testing; 1.0 follows once testing is done.
 
 Built with: Kotlin, Jetpack Compose, Room (SQLite), Android 8.0 or newer.
 
 ## Getting the app
 
-The app is built only by GitHub Actions, never on a local PC, and only when a release is published or a build is started by hand. No release is out yet; the first will be version 0.9, and 1.0 follows once it has been tested.
+The app is built only by GitHub Actions, never on a local PC, and only when a release is published or a build is started by hand. The first one is version 0.9, a pre-release for testing; 1.0 follows once it has been tested.
 
 - **Releases.** Every published [release](../../releases) has the APK attached under **Assets** (`LittleWardrobes-<version>-release.apk`). This is the one to use. The App Bundle next to it (`.aab`) is for Google Play only and cannot be installed directly.
 - **Test builds.** A build started by hand (**Actions** → **Android app** → **Run workflow**) offers a debug APK (`LittleWardrobes-<version>-debug.apk`) on the run's page under **Artifacts**. You need to be signed in to GitHub to download it. The debug app is called the same but is a separate app (`io.github.kebasaa.littlewardrobes.debug`): it installs next to the release, with its own data.

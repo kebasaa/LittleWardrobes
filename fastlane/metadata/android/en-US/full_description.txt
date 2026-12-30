@@ -23,7 +23,7 @@ Little Wardrobes keeps track of the clothes and everyday essentials you have for
 </ul>
 
 <b>Health information</b>
-Growth percentiles and milestone ages are for information only. Little Wardrobes is not a medical device and does not give diagnoses; talk to your doctor, midwife or paediatrician if you have concerns.
+Growth percentiles and milestone ages are for information only. Little Wardrobes is not a medical device and does not diagnose, treat, cure, or prevent any medical condition; talk to your doctor, midwife or paediatrician if you have concerns.
 
 The growth and milestone data come from the World Health Organization (WHO), the US Centers for Disease Control and Prevention (CDC) and Ertem et al. (2018); the app lists the sources under About. None of them has endorsed this app.
 
