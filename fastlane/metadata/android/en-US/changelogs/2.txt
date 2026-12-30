@@ -1,0 +1,1 @@
+Fixed: in the growth chart, the first letter of the line "Estimate" was cut off.

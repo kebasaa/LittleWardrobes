@@ -7,7 +7,7 @@
 Little Wardrobes is an Android app for parents. It keeps track of the clothes and everyday essentials you have for every child and what you still need, which sizes fit now and which come next, and how each child grows and develops. The pregnancy, measurements, milestones and photos come together in one timeline of their childhood. Your data stays on your own phones: no account, no server, no tracking.
 
 > [!IMPORTANT]
-> **This is beta software.** Version 0.9 is for testing: things can still go wrong, and things can still change. Make an export regularly (menu **⋮** → **Backup & export** → **Export**) and keep the file in a safe place. Please report problems under [Issues](../../issues).
+> **This is beta software.** The 0.9 versions are for testing: things can still go wrong, and things can still change. Make an export regularly (menu **⋮** → **Backup & export** → **Export**) and keep the file in a safe place. Please report problems under [Issues](../../issues).
 
 ## What it does
 
@@ -41,13 +41,13 @@ Growth percentiles and milestone comparisons are for information only, and pregn
 
 ## Project status
 
-Little Wardrobes is **in beta**. Version 0.9, the first one, is a pre-release for testing; 1.0 follows once testing is done.
+Little Wardrobes is **in beta**. The 0.9 versions are pre-releases for testing; 1.0 follows once testing is done.
 
 Built with: Kotlin, Jetpack Compose, Room (SQLite), Android 8.0 or newer.
 
 ## Getting the app
 
-The app is built only by GitHub Actions, never on a local PC, and only when a release is published or a build is started by hand. The first one is version 0.9, a pre-release for testing; 1.0 follows once it has been tested.
+The app is built only by GitHub Actions, never on a local PC, and only when a release is published or a build is started by hand. The 0.9 versions are pre-releases for testing; 1.0 follows once they have been tested.
 
 - **Releases.** Every published [release](../../releases) has the APK attached under **Assets** (`LittleWardrobes-<version>-release.apk`). This is the one to use. The App Bundle next to it (`.aab`) is for Google Play only and cannot be installed directly.
 - **Test builds.** A build started by hand (**Actions** → **Android app** → **Run workflow**) offers a debug APK (`LittleWardrobes-<version>-debug.apk`) on the run's page under **Artifacts**. You need to be signed in to GitHub to download it. The debug app is called the same but is a separate app (`io.github.kebasaa.littlewardrobes.debug`): it installs next to the release, with its own data.

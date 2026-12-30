@@ -29,8 +29,8 @@ android {
         applicationId = "io.github.kebasaa.littlewardrobes"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.9"
+        versionCode = 2
+        versionName = "0.9.1"
         buildConfigField("String", "RELEASE_DATE", "\"$releaseDate\"")
     }
 
