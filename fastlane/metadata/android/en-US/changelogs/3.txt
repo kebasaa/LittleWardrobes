@@ -1,0 +1,2 @@
+- New first chart in the growth tab: weight by height, with the WHO curves
+- Fixed: in the growth chart, the first letter of the line "Estimate" was cut off

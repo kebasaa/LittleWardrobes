@@ -1,6 +1,6 @@
 # Publishing Little Wardrobes on Google Play
 
-What the Play Console asks for, with the answers that are true for this app (version 0.9.1, December 2026), and the steps only the developer can take. The answers follow the code; if the app changes (a new permission, a library that talks to the network), check them again. Google changes its forms now and then: what the Console shows wins over this file.
+What the Play Console asks for, with the answers that are true for this app (version 0.9.2, December 2026), and the steps only the developer can take. The answers follow the code; if the app changes (a new permission, a library that talks to the network), check them again. Google changes its forms now and then: what the Console shows wins over this file.
 
 ## What the build gives you
 

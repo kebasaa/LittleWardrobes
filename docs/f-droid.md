@@ -75,7 +75,7 @@ So:
 - `AllowedAPKSigningKeys` is the SHA-256 of the release certificate, in lower case without colons:
 
   ```sh
-  apksigner verify --print-certs LittleWardrobes-0.9.1-release.apk | grep SHA-256
+  apksigner verify --print-certs LittleWardrobes-0.9.2-release.apk | grep SHA-256
   ```
 
   or `keytool -list -v -keystore littlewardrobes-release.jks -alias littlewardrobes` (SHA256 line, colons removed).
@@ -109,9 +109,9 @@ Repo: https://github.com/kebasaa/LittleWardrobes.git
 Binaries: https://github.com/kebasaa/LittleWardrobes/releases/download/v%v/LittleWardrobes-%v-release.apk
 
 Builds:
-  - versionName: '0.9.1'
-    versionCode: 2
-    commit: <the full 40-character commit hash that tag v0.9.1 points to>
+  - versionName: '0.9.2'
+    versionCode: 3
+    commit: <the full 40-character commit hash that tag v0.9.2 points to>
     subdir: app
     sudo:
       - echo "deb https://deb.debian.org/debian bookworm main" > /etc/apt/sources.list.d/bookworm.list
@@ -125,8 +125,8 @@ AllowedAPKSigningKeys: <sha-256 of the release certificate, lower case>
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
-CurrentVersion: '0.9.1'
-CurrentVersionCode: 2
+CurrentVersion: '0.9.2'
+CurrentVersionCode: 3
 ```
 
 Notes:
@@ -142,7 +142,7 @@ Notes:
 Before submitting:
 
 1. Make the repository public on GitHub.
-2. Publish the release `v0.9.1` (the workflow attaches the signed APK). Check that the tag points at the commit that was built.
+2. Publish the release `v0.9.2` (the workflow attaches the signed APK). Check that the tag points at the commit that was built.
 3. Add the store graphics to fastlane (<https://f-droid.org/docs/All_About_Descriptions_Graphics_and_Screenshots/>):
    - `fastlane/metadata/android/en-US/images/icon.png` (512 × 512, from `img/logo.png`);
    - `fastlane/metadata/android/en-US/images/phoneScreenshots/1.png`, `2.png` …;
