@@ -67,10 +67,15 @@ jobs:
           # --continue: one run shows every failure, and builds the APK also if a test fails.
           gradle $tasks --stacktrace --continue
 
+      # The files of a run count towards the account's storage for GitHub Actions (500 MB on the free plan), so they
+      # go after a week. If it is full, only the upload fails: the run still says whether the tests passed, and a
+      # release still gets its APK and App Bundle, which do not count.
       - name: Test reports
         if: always()
         uses: actions/upload-artifact@v7
+        continue-on-error: true
         with:
+          retention-days: 7
           name: test-reports
           path: app/build/reports/tests/
           if-no-files-found: ignore
@@ -78,7 +83,9 @@ jobs:
       - name: Lint report
         if: always()
         uses: actions/upload-artifact@v7
+        continue-on-error: true
         with:
+          retention-days: 7
           name: lint-report
           path: app/build/reports/lint-results-*.html
           if-no-files-found: ignore
@@ -88,7 +95,9 @@ jobs:
       - name: Room schemas
         if: always()
         uses: actions/upload-artifact@v7
+        continue-on-error: true
         with:
+          retention-days: 7
           name: room-schemas
           path: app/schemas/
           if-no-files-found: ignore
@@ -143,7 +152,9 @@ jobs:
       - name: Upload the debug APK
         if: ${{ !cancelled() && steps.apk.outputs.debug != '' }}
         uses: actions/upload-artifact@v7
+        continue-on-error: true
         with:
+          retention-days: 7
           path: ${{ steps.apk.outputs.debug }}
           archive: false
           if-no-files-found: error
@@ -151,7 +162,9 @@ jobs:
       - name: Upload the release APK
         if: steps.apk.outputs.release != ''
         uses: actions/upload-artifact@v7
+        continue-on-error: true
         with:
+          retention-days: 7
           path: ${{ steps.apk.outputs.release }}
           archive: false
           if-no-files-found: error
@@ -159,7 +172,9 @@ jobs:
       - name: Upload the App Bundle
         if: steps.apk.outputs.aab != ''
         uses: actions/upload-artifact@v7
+        continue-on-error: true
         with:
+          retention-days: 7
           path: ${{ steps.apk.outputs.aab }}
           archive: false
           if-no-files-found: error
