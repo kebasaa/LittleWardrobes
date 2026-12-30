@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import io.github.kebasaa.littlewardrobes.LittleWardrobesApp
@@ -38,6 +39,7 @@ import io.github.kebasaa.littlewardrobes.data.repo.ProfileKind
 import io.github.kebasaa.littlewardrobes.data.repo.TimelineEventDetails
 import io.github.kebasaa.littlewardrobes.data.repo.details
 import io.github.kebasaa.littlewardrobes.notifications.PhotoReminderNotification
+import io.github.kebasaa.littlewardrobes.ui.children.HomeViewModel
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
 import io.github.kebasaa.littlewardrobes.ui.children.launchApp
 import io.github.kebasaa.littlewardrobes.ui.children.waitFor
@@ -331,8 +333,14 @@ class PhotosAndEventsTest {
             compose.scrollTo(button(R.string.pregnancy_entry_add))
             runBlocking { app.container.profiles.select(ProfileKey(ProfileKind.PREGNANCY, pregnancy)) }
             val anna = app.addChild("Anna").id
-            // Until the app lists her: a reminder is only ever of a child it knows.
-            runBlocking { app.container.profiles.state.first { it.profiles.size == 2 } }
+            // Until the screens know her: a reminder is only ever of a child they list. They read the database by
+            // themselves, so it is not enough that the repository has her.
+            var home: HomeViewModel? = null
+            scenario.onActivity { home = ViewModelProvider(it, HomeViewModel.Factory)[HomeViewModel::class.java] }
+            compose.waitUntil(timeoutMillis = 10_000) {
+                compose.waitForIdle()
+                home?.state?.value?.profiles?.size == 2
+            }
             compose.waitForIdle()
             scenario.onActivity { activity ->
                 Instrumentation().callActivityOnNewIntent(activity, PhotoReminderNotification.intent(app, anna))
