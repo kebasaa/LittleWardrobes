@@ -3,6 +3,7 @@ package io.github.kebasaa.littlewardrobes.ui.about
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import io.github.kebasaa.littlewardrobes.ui.support.SupportRoute
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -15,6 +16,9 @@ data object AboutRoute
  */
 fun NavGraphBuilder.aboutGraph(navController: NavController) {
     composable<AboutRoute> {
-        AboutScreen(onBack = { navController.navigateUp() })
+        AboutScreen(
+            onBack = { navController.navigateUp() },
+            onSupport = { navController.navigate(SupportRoute) { launchSingleTop = true } },
+        )
     }
 }

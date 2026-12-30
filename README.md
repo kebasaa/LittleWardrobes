@@ -6,6 +6,9 @@
 
 Little Wardrobes is an Android app for parents. It keeps track of the clothes and everyday essentials you have for every child and what you still need, which sizes fit now and which come next, and how each child grows and develops. The pregnancy, measurements, milestones and photos come together in one timeline of their childhood. Your data stays on your own phones: no account, no server, no tracking.
 
+> [!IMPORTANT]
+> **This is beta software.** Version 0.9 is for testing: things can still go wrong, and things can still change. Make an export regularly (menu **⋮** → **Backup & export** → **Export**) and keep the file in a safe place. Please report problems under [Issues](../../issues).
+
 ## What it does
 
 - **A wardrobe for each child.** Clothes are organised by size, with all seasons on one page and what is worn now on top, and a count of what you have and what you want: "4 of 6" means two to go. Pick from an illustrated catalogue of children's clothing, or add, rename and annotate items and categories yourself. Sizes work in EU/Swiss lengths or by age.
@@ -38,7 +41,7 @@ Growth percentiles and milestone comparisons are for information only, and pregn
 
 ## Project status
 
-Little Wardrobes is **being prepared for its first version, 0.9**, and has not been released yet. The full product specification, technical design and build roadmap are in [work_plan.md](work_plan.md).
+Little Wardrobes is **in beta**. Version 0.9, the first one, is for testing and has not been released yet; 1.0 follows once testing is done. The full product specification, technical design and build roadmap are in [work_plan.md](work_plan.md).
 
 Built with: Kotlin, Jetpack Compose, Room (SQLite), Android 8.0 or newer.
 
@@ -110,6 +113,14 @@ The reference data comes from the publications below. Names, descriptions and te
 - **Milestones: "half of the children by about …"** (median ages) for 19 milestones. Ertem IO, Krishnamurthy V, Mulaudzi MC, et al. (2018). Similarities and differences in child development from birth to age 3 years by sex and across four countries: a cross-sectional, observational study. *Lancet Global Health* 6(3): e279–e291. <https://doi.org/10.1016/S2214-109X(18)30003-2>. © The Authors, licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the app shows a selection of the medians for all children.
 
 Other credits: the font of names and headings is [Fredoka](https://github.com/google/fonts/tree/main/ofl/fredoka), © 2016 The Fredoka Project Authors (SIL Open Font License 1.1, [text](licenses/Fredoka-OFL.txt)); icons are [Material Symbols](https://github.com/google/material-design-icons) by Google (Apache License 2.0). The app is built with Kotlin, Android Jetpack (AndroidX), Coil, Vico, Media3 and ZXing, all under the Apache License 2.0.
+
+## Support the project
+
+Little Wardrobes is free, has no ads, and is complete for everyone. If you like it and want to help it along, you can make a donation. Donations are voluntary and unlock nothing.
+
+[![Donate with GitHub Sponsors](https://img.shields.io/badge/GitHub_Sponsors-donate-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/kebasaa)
+[![Donate with Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-donate-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/kebasaa)
+[![Donate with PayPal](https://img.shields.io/badge/PayPal-donate-003087?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/kebasaa)
 
 ## Licence
 

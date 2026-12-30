@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The "Support this app" screen. Its title is menu_support in strings.xml. -->
+<resources>
+    <string name="support_free">Little Wardrobes is free, has no ads, and is complete for everyone.</string>
+    <string name="support_voluntary">If you like it and want to help it along, you can make a donation. Donations are voluntary and unlock nothing: the app stays the same for you either way. Thank you!</string>
+    <!-- The names of the donation services -->
+    <string name="support_github_sponsors">GitHub Sponsors</string>
+    <string name="support_buy_me_a_coffee">Buy Me a Coffee</string>
+    <string name="support_paypal">PayPal</string>
+    <string name="support_opens_browser">These pages open in your browser.</string>
+</resources>

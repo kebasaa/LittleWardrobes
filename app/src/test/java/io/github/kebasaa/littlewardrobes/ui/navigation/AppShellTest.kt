@@ -91,6 +91,7 @@ class AppShellTest {
             R.string.menu_backup,
             R.string.menu_remove_child,
             R.string.menu_settings,
+            R.string.menu_support,
             R.string.menu_about,
         ).forEach { compose.onNodeWithText(text(it)).assertIsDisplayed() }
     }

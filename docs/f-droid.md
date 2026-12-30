@@ -96,6 +96,10 @@ AuthorName: kebasaa
 SourceCode: https://github.com/kebasaa/LittleWardrobes
 IssueTracker: https://github.com/kebasaa/LittleWardrobes/issues
 Changelog: https://github.com/kebasaa/LittleWardrobes/releases
+Donate:
+  - https://github.com/sponsors/kebasaa
+  - https://buymeacoffee.com/kebasaa
+  - https://paypal.me/kebasaa
 
 AutoName: Little Wardrobes
 

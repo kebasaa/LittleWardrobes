@@ -1,6 +1,5 @@
 package io.github.kebasaa.littlewardrobes.ui.about
 
-import android.content.ActivityNotFoundException
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -17,7 +16,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -25,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.kebasaa.littlewardrobes.BuildConfig
 import io.github.kebasaa.littlewardrobes.R
+import io.github.kebasaa.littlewardrobes.ui.common.LinkButton
 import io.github.kebasaa.littlewardrobes.ui.common.SecondaryScreenScaffold
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -33,7 +32,7 @@ import java.time.format.FormatStyle
 
 /** Version, release date, licence, the privacy promise (work_plan.md GEN-07) and the sources of the reference data. */
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
+fun AboutScreen(onBack: () -> Unit, onSupport: () -> Unit) {
     SecondaryScreenScaffold(title = stringResource(R.string.about_title), onBack = onBack) { padding ->
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -67,6 +66,9 @@ fun AboutScreen(onBack: () -> Unit) {
             AboutParagraph(R.string.about_privacy_title, R.string.about_privacy)
             PrivacyPolicyLink()
             AboutParagraph(R.string.about_license_title, R.string.about_license)
+            TextButton(onClick = onSupport, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.menu_support))
+            }
             AboutParagraph(R.string.about_sources_title, R.string.about_sources_intro)
             Sources()
             AboutParagraph(R.string.about_credits_title, R.string.about_credits)
@@ -93,22 +95,11 @@ private fun AboutParagraph(@StringRes title: Int, @StringRes body: Int) {
  */
 @Composable
 private fun PrivacyPolicyLink() {
-    val uriHandler = LocalUriHandler.current
-    TextButton(
-        onClick = {
-            // A phone without a browser has nothing to open it with.
-            try {
-                uriHandler.openUri(PRIVACY_POLICY_URL)
-            } catch (e: IllegalArgumentException) {
-                // Compose reports a missing browser this way.
-            } catch (e: ActivityNotFoundException) {
-                // Older versions of Compose let this through.
-            }
-        },
+    LinkButton(
+        text = stringResource(R.string.about_privacy_policy),
+        url = PRIVACY_POLICY_URL,
         modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text(stringResource(R.string.about_privacy_policy))
-    }
+    )
 }
 
 internal const val PRIVACY_POLICY_URL = "https://github.com/kebasaa/LittleWardrobes/blob/main/PRIVACY.md"

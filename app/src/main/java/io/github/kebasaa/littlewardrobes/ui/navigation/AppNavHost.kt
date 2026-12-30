@@ -15,6 +15,7 @@ import io.github.kebasaa.littlewardrobes.ui.milestones.milestonesGraph
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.pregnancyGraph
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.tabs.pregnancyTabsGraph
 import io.github.kebasaa.littlewardrobes.ui.settings.settingsGraph
+import io.github.kebasaa.littlewardrobes.ui.support.supportGraph
 import io.github.kebasaa.littlewardrobes.ui.sync.householdGraph
 import io.github.kebasaa.littlewardrobes.ui.timeline.timelineGraph
 import io.github.kebasaa.littlewardrobes.ui.transfer.transferGraph
@@ -47,6 +48,7 @@ fun AppNavHost(
         settingsGraph(navController)
         backupGraph(navController)
         householdGraph(navController)
+        supportGraph(navController)
         aboutGraph(navController)
     }
 }

@@ -30,7 +30,14 @@ If you let Google create the app signing key instead, the app from Play has a di
 ## Your steps
 
 1. **Developer account.** Create a Google Play developer account at <https://play.google.com/console/signup> (one-time fee, USD 25). Choose a personal account. Google verifies your identity and, for a personal account, may ask to verify a phone number and address. The developer name and email are public on the store page.
-2. **Create the app.** Name "Little Wardrobes", default language English (United States), app, free. Free apps can never be made paid later. Decided by the user on 2026-12-23: the app is free, with voluntary donations that unlock nothing. The donation link goes on the GitHub page, not into the app, unless Google's Payments policy is first checked for donations to an app's developer.
+2. **Create the app.** Name "Little Wardrobes", default language English (United States), app, free. Free apps can never be made paid later. Decided by the user on 2026-12-23: the app is free, with voluntary donations that unlock nothing.
+
+   The app has a page "Support this app" (WP-13.1), in the overflow menu and behind a button in About, in every version, also the one from Play. Its three buttons open GitHub Sponsors, Buy Me a Coffee and PayPal in the browser. The app never asks for a donation by itself. The user decided this on Google's community guidance that donations may bypass Play's billing if they unlock nothing. Google's own pages, read on 2026-12-30, do not mention donations to the developer of an app:
+
+   - The [Payments policy](https://support.google.com/googleplay/android-developer/answer/9858738) forbids buttons and links in an app that lead to another payment method. Its exceptions include peer-to-peer payments and tax-exempt donations, which donations to a private developer normally are not.
+   - The [FAQ](https://support.google.com/googleplay/android-developer/answer/10281818) counts a tip from a user to a creator as a peer-to-peer payment if it unlocks nothing and 100 % of it goes to the creator. It does not say whether an app's developer is such a creator, or whether the fee of a payment service counts against the 100 %.
+
+   So Google may object. Then take out the line `SUPPORT` in `OverflowDestination` (`ui/navigation/Destinations.kt`) and the button in About (`ui/about/AboutScreen.kt`), with their checks in `SupportScreenTest` and `AppShellTest`; nothing else depends on them. The links on GitHub and F-Droid can stay. The store texts never mention donations.
 3. **Play App Signing.** Set it up as above, before the first upload.
 4. **Fill in "App content".** Answers below.
 5. **Store listing.** From `fastlane/metadata/android/en-US/`:

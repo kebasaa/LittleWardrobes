@@ -9,6 +9,7 @@ import io.github.kebasaa.littlewardrobes.ui.pregnancy.tabs.PregnancyGrowthRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.tabs.PregnancyMilestonesRoute
 import io.github.kebasaa.littlewardrobes.ui.pregnancy.tabs.PregnancyWardrobeRoute
 import io.github.kebasaa.littlewardrobes.ui.settings.SettingsRoute
+import io.github.kebasaa.littlewardrobes.ui.support.SupportRoute
 import kotlinx.serialization.Serializable
 
 // Routes of the shell's entry points. They live here because the bottom bar and the overflow
@@ -57,5 +58,6 @@ enum class OverflowDestination(val route: Any, @param:StringRes val labelRes: In
     HOUSEHOLD(HouseholdRoute, R.string.menu_household),
     BACKUP(BackupRoute, R.string.menu_backup),
     SETTINGS(SettingsRoute, R.string.menu_settings),
+    SUPPORT(SupportRoute, R.string.menu_support),
     ABOUT(AboutRoute, R.string.menu_about),
 }
