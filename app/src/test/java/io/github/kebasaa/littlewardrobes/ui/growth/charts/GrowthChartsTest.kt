@@ -145,6 +145,7 @@ class GrowthChartsTest {
     }
 
     /** GRO-05: the weight by height comes first, then the values by age. */
+    @OptIn(ExperimentalTestApi::class)
     @Test
     fun theWeightByHeightIsTheFirstChart() {
         val anna = app.addChildWithBirthWeight("Anna", lengthCm = 50.5).id
