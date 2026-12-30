@@ -1,2 +1,8 @@
-- New first chart in the growth tab: weight by height, with the WHO curves
-- Fixed: in the growth chart, the first letter of the line "Estimate" was cut off
+First public beta of Little Wardrobes.
+- Clothes, shoes and essentials for each child, by size, with what is still missing
+- Growth charts over the WHO curves, with a PDF report
+- Pregnancy, milestones, photos and videos in one timeline
+- Hand-me-downs between children
+- Encrypted sync between your family's phones over your own Wi-Fi
+- Export and import of everything
+This is a test version: please export your data regularly.
