@@ -155,11 +155,12 @@ class GrowthChartsTest {
             val main = app.mainChart(values = 2)
             compose.waitFor(tab(R.string.growth_tab_main) and isSelected()).assertIsDisplayed()
             compose.waitFor(main).assertIsDisplayed()
-            compose.waitFor(estimateByHeight(HeightTable.LENGTH, 68.5, 7.9)).assertIsDisplayed()
-            // Both numbers are read out.
+            val latest = estimateByHeight(HeightTable.LENGTH, 68.5, 7.9)
+            compose.waitFor(latest).assertIsDisplayed()
+            // Both numbers are read out with it. The list below has them too, but without the percentile.
             val height = valueRead(R.string.growth_height, R.string.growth_value_cm, "68.5")
             val weight = valueRead(R.string.growth_weight, R.string.growth_value_kg, "7.9")
-            compose.waitFor(height and weight).assertIsDisplayed()
+            compose.waitFor(latest and height and weight).assertIsDisplayed()
             compose.waitFor(hasText(text(R.string.common_comparison_disclaimer)))
 
             // The height without a weight is not among them.
