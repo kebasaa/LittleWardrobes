@@ -5,16 +5,19 @@ import io.github.kebasaa.littlewardrobes.domain.growth.GrowthIndicator
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthTable
+import io.github.kebasaa.littlewardrobes.domain.growth.HeightTable
 import io.github.kebasaa.littlewardrobes.domain.growth.Lms
+import io.github.kebasaa.littlewardrobes.domain.growth.WeightForHeight
 import io.github.kebasaa.littlewardrobes.reference.sizes.CsvRow
 import io.github.kebasaa.littlewardrobes.reference.sizes.CsvTable
+import kotlin.math.abs
 
 /**
  * Reads the WHO growth tables of `assets/reference/growth` (work_plan.md B5; sources and licence in
  * the `SOURCES.md` there).
  */
 object GrowthReferenceLoader {
-    /** Reads eight files, so call it off the main thread. */
+    /** Reads twelve files, so call it off the main thread. */
     fun load(assets: AssetManager): GrowthReference = load { file ->
         assets.open("reference/$file").bufferedReader().use { it.readText() }
     }
@@ -24,7 +27,7 @@ object GrowthReferenceLoader {
      * the text of a file, named from `assets/reference` on.
      */
     internal fun load(read: (file: String) -> String): GrowthReference = GrowthReference(
-        GrowthIndicator.entries.associateWith { indicator ->
+        tables = GrowthIndicator.entries.associateWith { indicator ->
             GrowthSex.entries.associateWith { sex ->
                 val name = "${fileName(indicator)}_${fileName(sex)}"
                 val standards = "growth/who_${name}_0_5y.csv"
@@ -40,6 +43,18 @@ object GrowthReferenceLoader {
                 )
             }
         },
+        weightForHeight = WeightForHeight(
+            HeightTable.entries.associateWith { table ->
+                GrowthSex.entries.associateWith { sex ->
+                    val (measured, ages) = when (table) {
+                        HeightTable.LENGTH -> "length" to "0_2y"
+                        HeightTable.HEIGHT -> "height" to "2_5y"
+                    }
+                    val file = "growth/who_weight_for_${measured}_${fileName(sex)}_$ages.csv"
+                    parse(file, read(file), "${measured}_cm", table)
+                }
+            },
+        ),
     )
 
     private fun fileName(indicator: GrowthIndicator): String = when (indicator) {
@@ -57,15 +72,29 @@ object GrowthReferenceLoader {
         CsvTable.parse(file, csv, listOf(ageColumn, "L", "M", "S")).rows.mapIndexed { index, row ->
             val age = row.int(ageColumn)
             if (age != firstAge + index) row.fail("$ageColumn is $age, expected ${firstAge + index}")
-            val lms = Lms(l = row.number("L"), m = row.number("M"), s = row.number("S"))
-            if (lms.m <= 0) row.fail("M is not above 0: ${lms.m}")
-            if (lms.s <= 0) row.fail("S is not above 0: ${lms.s}")
-            // The values at 3 SD below and above the median must exist (see Lms).
-            if (lms.valueAt(-3.0, restricted = true) == null || lms.valueAt(3.0, restricted = true) == null) {
-                row.fail("L and S do not go together: ${lms.l}, ${lms.s}")
-            }
-            lms
+            row.lms()
         }
+
+    /** The heights must be those of the [table], one every millimetre. */
+    private fun parse(file: String, csv: String, heightColumn: String, table: HeightTable): List<Lms> =
+        CsvTable.parse(file, csv, listOf(heightColumn, "L", "M", "S")).rows.mapIndexed { index, row ->
+            val expected = table.heightAt(index)
+            if (abs(row.number(heightColumn) - expected) > 0.001) {
+                row.fail("$heightColumn is ${row.text(heightColumn)}, expected $expected")
+            }
+            row.lms()
+        }
+
+    private fun CsvRow.lms(): Lms {
+        val lms = Lms(l = number("L"), m = number("M"), s = number("S"))
+        if (lms.m <= 0) fail("M is not above 0: ${lms.m}")
+        if (lms.s <= 0) fail("S is not above 0: ${lms.s}")
+        // The values at 3 SD below and above the median must exist (see Lms).
+        if (lms.valueAt(-3.0, restricted = true) == null || lms.valueAt(3.0, restricted = true) == null) {
+            fail("L and S do not go together: ${lms.l}, ${lms.s}")
+        }
+        return lms
+    }
 
     private fun CsvRow.number(column: String): Double =
         text(column).toDoubleOrNull()?.takeIf { it.isFinite() } ?: fail("$column is not a number: ${text(column)}")

@@ -77,7 +77,11 @@ class GrowthTable(
  *
  * Plain numbers without Android, safe to use from any thread.
  */
-class GrowthReference(private val tables: Map<GrowthIndicator, Map<GrowthSex, GrowthTable>>) {
+class GrowthReference(
+    private val tables: Map<GrowthIndicator, Map<GrowthSex, GrowthTable>>,
+    /** Weight by height instead of by age, up to 5 years. */
+    val weightForHeight: WeightForHeight,
+) {
     init {
         GrowthIndicator.entries.forEach { indicator ->
             GrowthSex.entries.forEach { sex ->
@@ -102,12 +106,7 @@ class GrowthReference(private val tables: Map<GrowthIndicator, Map<GrowthSex, Gr
         val month = months.toInt()
         val before = table.byMonth[month - FIRST_MONTH_OF_REFERENCE]
         val after = table.byMonth[month + 1 - FIRST_MONTH_OF_REFERENCE]
-        val part = months - month
-        return Lms(
-            l = before.l + part * (after.l - before.l),
-            m = before.m + part * (after.m - before.m),
-            s = before.s + part * (after.s - before.s),
-        )
+        return before.towards(after, part = months - month)
     }
 
     /**
@@ -165,6 +164,9 @@ class GrowthReference(private val tables: Map<GrowthIndicator, Map<GrowthSex, Gr
     companion object {
         /** The WHO's month: 365.25 / 12 days. */
         const val DAYS_PER_MONTH = 30.4375
+
+        /** The last day below 2 years: until then the WHO measured the children lying down. */
+        const val LAST_DAY_OF_LENGTH = 730
 
         /** The last day below 60 months, the end of the WHO Child Growth Standards. */
         const val LAST_DAY_OF_STANDARDS = 1826

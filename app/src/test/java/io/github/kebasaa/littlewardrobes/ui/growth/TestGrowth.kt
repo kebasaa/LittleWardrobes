@@ -80,7 +80,11 @@ fun hasClickLabel(label: String): SemanticsMatcher =
         it.config.getOrNull(SemanticsActions.OnClick)?.label == label
     }
 
-/** The chart, by what TalkBack reads. */
+/** The main chart, the weight by height, by what TalkBack reads. */
+internal fun LittleWardrobesApp.mainChart(values: Int): SemanticsMatcher =
+    hasContentDescription(resources.getQuantityString(R.plurals.growth_main_description, values, values))
+
+/** A chart by age, by what TalkBack reads. */
 internal fun LittleWardrobesApp.chart(quantity: Quantity, range: AgeRange, values: Int): SemanticsMatcher =
     hasContentDescription(
         resources.getQuantityString(

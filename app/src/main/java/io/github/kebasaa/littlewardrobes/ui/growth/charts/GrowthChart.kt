@@ -11,6 +11,7 @@ import io.github.kebasaa.littlewardrobes.domain.growth.GrowthIndicator
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthPoint
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthReference
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex
+import io.github.kebasaa.littlewardrobes.domain.growth.HeightTable
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.Quantity
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.birthDetails
 import java.time.LocalDate
@@ -73,6 +74,10 @@ internal data class GrowthDot(
     val value: Double,
     /** [ageDays] is the corrected age (GRO-07). */
     val corrected: Boolean = false,
+    /** Only in the main chart: the height of the same day, which [value] is the weight for. */
+    val heightCm: Double? = null,
+    /** Only in the main chart: what it is compared with; null if the age has no place there. */
+    val heightTable: HeightTable? = null,
 ) {
     /** The age as it is drawn: in the WHO's months. */
     val months: Double get() = monthsOf(ageDays)
@@ -80,6 +85,9 @@ internal data class GrowthDot(
     /** Tells the dots of a chart apart; the same for height and weight of one measurement. */
     val key: String get() = measurementId ?: "birth"
 }
+
+/** The value if it can be drawn. */
+internal fun Quantity.drawable(details: MeasurementDetails): Double? = of(details)?.takeIf { it > 0 && it.isFinite() }
 
 internal fun monthsOf(ageDays: Int): Double = ageDays / GrowthReference.DAYS_PER_MONTH
 
@@ -110,15 +118,12 @@ internal fun growthDots(
 ): List<GrowthDot> {
     val birthDate = child.birthDate ?: return emptyList()
     val ages = basis ?: AgeBasis(birthDate)
-    fun drawable(details: MeasurementDetails): Double? =
-        quantity.of(details)?.takeIf { it > 0 && it.isFinite() }
-
-    val atBirth = child.birthDetails?.let { drawable(it) }?.let { value ->
+    val atBirth = child.birthDetails?.let { quantity.drawable(it) }?.let { value ->
         ages.ageDaysOn(birthDate)
             ?.let { GrowthDot(measurementId = null, date = birthDate, ageDays = it, value = value) }
     }
     val measured = measurements.mapNotNull { measurement ->
-        val value = drawable(measurement.details)
+        val value = quantity.drawable(measurement.details)
         val ageDays = ages.ageDaysOn(measurement.date)
         if (value == null || ageDays == null) {
             null
@@ -130,37 +135,89 @@ internal fun growthDots(
     return (listOfNotNull(atBirth) + measured.asReversed()).sortedBy { it.ageDays }
 }
 
-/** What a chart is asked to show. */
+/** What a chart is asked to show: one value by age, or the weight by height. */
+internal sealed interface PlotRequest {
+    /** Whose curves: one or both, see `growthSexes`. */
+    val sexes: List<GrowthSex>
+}
+
+/** A calculated chart, whatever is below it: ages, or heights in the main chart. */
+internal sealed interface PlottedChart {
+    val request: PlotRequest
+
+    val hasCurves: Boolean
+
+    /** For each sex the percentiles from the lowest to the highest. */
+    val lines: List<PlotLine>
+
+    /** The child's values, the earliest first. */
+    val dots: List<GrowthDot>
+
+    /** What is written below the chart. */
+    val bottom: ValueAxis
+
+    /** What is written beside the chart. */
+    val axis: ValueAxis
+
+    /** By [GrowthDot.key], in the order of the sexes; none without WHO curves for the value. */
+    val percentiles: Map<String, List<Double>>
+
+    /** Where one of the [dots] is, in the units of the axes. */
+    fun place(dot: GrowthDot): LinePoint
+}
+
+/** The line of a percentile as it is drawn. [points] are never empty and go from the left to the right. */
+internal class PlotLine(val sex: GrowthSex, val percentile: Double, val points: List<LinePoint>)
+
+/** What a chart by age is asked to show. */
 internal data class ChartRequest(
     /** Null for a [quantity] without curves. */
     val indicator: GrowthIndicator?,
-    /** Whose curves: one or both, see `growthSexes`. */
-    val sexes: List<GrowthSex>,
+    override val sexes: List<GrowthSex>,
     val range: AgeRange,
     /** All of the child's values from [growthDots], whatever the [range]. */
     val dots: List<GrowthDot>,
     val quantity: Quantity = checkNotNull(indicator).quantity,
-)
+) : PlotRequest
 
 /** The line of a percentile. [points] are never empty. */
 internal data class ChartCurve(val sex: GrowthSex, val percentile: Double, val points: List<GrowthPoint>)
 
-/** The values written beside the chart: from [min] to [max], both multiples of [step]. */
+/** The values written beside or below a chart: from [min] to [max], in steps of [step]. */
 internal data class ValueAxis(val min: Double, val max: Double, val step: Double)
 
-/** Everything to draw of a chart, and the percentiles of the child's values. */
+/** Everything to draw of a chart by age, and the percentiles of the child's values. */
 internal data class GrowthChart(
-    val request: ChartRequest,
+    override val request: ChartRequest,
     /** Where the chart ends. */
     val endMonths: Int,
     /** For each sex the percentiles from the lowest to the highest; none for a value without curves. */
     val curves: List<ChartCurve>,
     /** The child's values within the range, the earliest first. */
-    val dots: List<GrowthDot>,
-    val axis: ValueAxis,
+    override val dots: List<GrowthDot>,
+    override val axis: ValueAxis,
     /** By [GrowthDot.key], in the order of the sexes; none at ages without WHO curves. */
-    val percentiles: Map<String, List<Double>>,
-)
+    override val percentiles: Map<String, List<Double>>,
+) : PlottedChart {
+    override val hasCurves: Boolean get() = curves.isNotEmpty()
+
+    /** Ages are in months, so that the labels are at round numbers. */
+    override val bottom: ValueAxis
+        get() = ValueAxis(min = 0.0, max = endMonths.toDouble(), step = request.range.tickMonths.toDouble())
+
+    override val lines: List<PlotLine>
+        get() = curves.map { curve ->
+            PlotLine(curve.sex, curve.percentile, curve.points.map { LinePoint(monthsOf(it.ageDays), it.value) })
+        }
+
+    override fun place(dot: GrowthDot): LinePoint = LinePoint(dot.months, dot.value)
+}
+
+/** Calculates either kind of chart. Not for the main thread. */
+internal fun GrowthReference.plottedChart(request: PlotRequest): PlottedChart = when (request) {
+    is ChartRequest -> chart(request)
+    is WeightForHeightRequest -> weightForHeightChart(request)
+}
 
 /** Calculates a chart. Some thousand values at most, but not for the main thread. */
 internal fun GrowthReference.chart(request: ChartRequest): GrowthChart {
@@ -201,9 +258,6 @@ private fun endMonths(range: AgeRange, dots: List<GrowthDot>): Int {
     return maxOf(range.months, ceil(last.months / 12).toInt() * 12)
 }
 
-/** The last day of the WHO's curves for children measured lying down. */
-private const val LAST_DAY_OF_LENGTH = 730
-
 /** More points than that make no visible difference on a phone. */
 private const val POINTS_PER_CURVE = 180
 
@@ -220,8 +274,8 @@ private fun GrowthReference.chartCurve(
 ): List<GrowthPoint> {
     val stepDays = (lastDay / POINTS_PER_CURVE).coerceAtLeast(1)
     return listOf(
-        0..LAST_DAY_OF_LENGTH,
-        LAST_DAY_OF_LENGTH + 1..GrowthReference.LAST_DAY_OF_STANDARDS,
+        0..GrowthReference.LAST_DAY_OF_LENGTH,
+        GrowthReference.LAST_DAY_OF_LENGTH + 1..GrowthReference.LAST_DAY_OF_STANDARDS,
         GrowthReference.LAST_DAY_OF_STANDARDS + 1..lastAgeDays(indicator),
     ).flatMap { days ->
         curve(indicator, sex, percentile, days.first, minOf(days.last, lastDay), stepDays)

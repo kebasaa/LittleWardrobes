@@ -71,17 +71,20 @@ import kotlinx.coroutines.withContext
 
 /** Calculates the charts, off the main thread. */
 class GrowthChartsViewModel(private val reference: Deferred<GrowthReference>) : ViewModel() {
-    private val latest = mutableMapOf<Quantity, GrowthChart>()
+    /** By the value it shows; null for the main chart. */
+    private val latest = mutableMapOf<Quantity?, PlottedChart>()
 
     /** The chart if it was the last one calculated, e.g. when it is scrolled into view again. */
-    internal fun latest(request: ChartRequest): GrowthChart? =
+    internal fun latest(request: PlotRequest): PlottedChart? =
         latest[request.quantity]?.takeIf { it.request == request }
 
     /** Call it on the main thread. */
-    internal suspend fun chart(request: ChartRequest): GrowthChart =
+    internal suspend fun chart(request: PlotRequest): PlottedChart =
         latest(request)
-            ?: withContext(Dispatchers.Default) { reference.await().chart(request) }
+            ?: withContext(Dispatchers.Default) { reference.await().plottedChart(request) }
                 .also { latest[request.quantity] = it }
+
+    private val PlotRequest.quantity: Quantity? get() = (this as? ChartRequest)?.quantity
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
@@ -92,11 +95,32 @@ class GrowthChartsViewModel(private val reference: Deferred<GrowthReference>) : 
     }
 }
 
+/** The charts, in the order of their tabs. */
+internal enum class ChartTab(
+    /** What the chart shows by age; null for the main one, the weight by height. */
+    val quantity: Quantity?,
+    @param:StringRes val label: Int,
+) {
+    MAIN(null, R.string.growth_tab_main),
+    HEIGHT(Quantity.HEIGHT, R.string.growth_height),
+    WEIGHT(Quantity.WEIGHT, R.string.growth_weight),
+    HEAD(Quantity.HEAD, R.string.growth_tab_head),
+    FOOT(Quantity.FOOT, R.string.growth_tab_foot),
+    ;
+
+    companion object {
+        /** The main chart is always there: without a value it says what to enter. */
+        fun of(measured: Set<Quantity>): List<ChartTab> =
+            entries.filter { it.quantity == null || it.quantity in measured }
+    }
+}
+
 /**
- * The child's height and weight over the WHO's growth curves (GRO-04, GRO-05), joined by a line, and the head
- * circumference and the foot length as they were entered. There is one chart at a time: the tabs or a swipe to the
- * side lead to the others. Above it is one of the values with its percentile: the latest until another is tapped, or
- * chosen with the arrows. If a value is on no curve, it says why; it shows nothing as long as nothing was measured.
+ * The child's weight by height, and the height and the weight by age, over the WHO's growth curves (GRO-04, GRO-05),
+ * joined by a line, and the head circumference and the foot length as they were entered. There is one chart at a
+ * time, the weight by height first: the tabs or a swipe to the side lead to the others. Above it is one of the
+ * values with its percentile: the latest until another is tapped, or chosen with the arrows. If a value is on no
+ * curve, it says why; it shows nothing as long as nothing was measured.
  *
  * @param onOpen shows the screen of a route.
  */
@@ -116,33 +140,43 @@ fun GrowthCharts(
             .associateWith { growthDots(child, measurements, it, if (it.indicator == null) null else basis) }
     }
     if (dots.isEmpty()) return
+    val pairs = remember(child, state.measurements, basis) {
+        weightForHeightDots(child, state.measurements.map { it.measurement }, basis)
+    }
 
     // Null: what fits the child's values best.
     var chosenRange by rememberSaveable { mutableStateOf<AgeRange?>(null) }
     var chosenDot by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val quantities = dots.keys.toList()
-    val pager = rememberPagerState { quantities.size }
+    val tabs = ChartTab.of(dots.keys)
+    fun dotsOf(tab: ChartTab): List<GrowthDot> = if (tab.quantity == null) pairs else dots.getValue(tab.quantity)
+    val pager = rememberPagerState { tabs.size }
     val scope = rememberCoroutineScope()
     // The pager notices only with its next layout that there is a chart less.
-    val page = pager.targetPage.coerceIn(quantities.indices)
-    val quantity = quantities[page]
+    val page = pager.targetPage.coerceIn(tabs.indices)
+    val tab = tabs[page]
     // From all of them, so that the ages stay when switching between them.
     val range = chosenRange
         ?: AgeRange.reaching(dots.values.mapNotNull { it.lastOrNull()?.ageDays }.maxOrNull() ?: 0)
     val sexes = growthSexes(child.gender, child.referenceSex)
     // All of them, so that the next one is there when the parents swipe.
-    val charts = quantities.map { shown ->
+    val charts = tabs.map { shown ->
         key(shown) {
-            val values = dots.getValue(shown)
+            val values = dotsOf(shown)
             if (values.isEmpty()) {
                 null
             } else {
-                viewModel.chartOf(ChartRequest(shown.indicator, sexes, range, values, shown))
+                viewModel.chartOf(
+                    if (shown.quantity == null) {
+                        WeightForHeightRequest(sexes, values)
+                    } else {
+                        ChartRequest(shown.quantity.indicator, sexes, range, values, shown.quantity)
+                    },
+                )
             }
         }
     }
-    fun selectedIn(chart: GrowthChart): GrowthDot? =
+    fun selectedIn(chart: PlottedChart): GrowthDot? =
         chart.dots.find { it.key == chosenDot } ?: chart.dots.lastOrNull()
 
     val chart = charts[page]
@@ -152,14 +186,12 @@ fun GrowthCharts(
     val isThere = selected != null && (entry != null || selected.measurementId == null)
 
     Column(Modifier.fillMaxWidth()) {
-        if (quantities.size > 1) {
-            TextTabs(
-                options = quantities,
-                selected = quantity,
-                onSelect = { scope.launch { pager.animateScrollToPage(quantities.indexOf(it)) } },
-                modifier = Modifier.fillMaxWidth(),
-            ) { stringResource(it.tabLabel) }
-        }
+        TextTabs(
+            options = tabs,
+            selected = tab,
+            onSelect = { scope.launch { pager.animateScrollToPage(tabs.indexOf(it)) } },
+            modifier = Modifier.fillMaxWidth(),
+        ) { stringResource(it.label) }
         Column(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -183,21 +215,33 @@ fun GrowthCharts(
                     },
                 )
             }
-            ChartTitle(quantity) {
-                if (dots.getValue(quantity).isNotEmpty()) RangeMenu(range, onChange = { chosenRange = it })
+            ChartTitle(tab.quantity) {
+                when {
+                    dotsOf(tab).isEmpty() -> Unit
+                    // Heights instead of ages, which fit the child by themselves. The room stays, so that the
+                    // chart does not move up and down while swiping.
+                    tab.quantity == null -> Spacer(Modifier.height(48.dp))
+                    else -> RangeMenu(range, onChange = { chosenRange = it })
+                }
             }
             HorizontalPager(
                 state = pager,
                 // Asked for a chart that has just gone, too: the pager learns of it only afterwards.
-                key = { index -> quantities.getOrNull(index)?.name ?: index },
+                key = { index -> tabs.getOrNull(index)?.name ?: index },
                 pageSpacing = 16.dp,
                 verticalAlignment = Alignment.Top,
             ) { index ->
-                val shown = quantities.getOrNull(index)
+                val shown = tabs.getOrNull(index)
                 if (shown != null) {
                     val shownChart = charts.getOrNull(index)
-                    if (dots.getValue(shown).isEmpty()) {
-                        ValuesWithoutChart(shown)
+                    if (dotsOf(shown).isEmpty()) {
+                        InPlaceOfChart(
+                            if (shown.quantity == null) {
+                                R.string.growth_main_empty
+                            } else {
+                                shown.quantity.withoutCurves ?: R.string.growth_before_due_date
+                            },
+                        )
                     } else {
                         ChartPage(
                             chart = shownChart,
@@ -207,7 +251,14 @@ fun GrowthCharts(
                     }
                 }
             }
-            if (chart != null && chart.curves.isNotEmpty()) CurvesLegend(sexes)
+            if (chart != null && chart.hasCurves) CurvesLegend(sexes)
+            if (chart is WeightForHeightChart && chart.hasStep) {
+                Text(
+                    text = stringResource(R.string.growth_main_step),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         if (entry != null && isThere) {
             // The photos of one value have nothing to do with those of the next.
@@ -217,30 +268,22 @@ fun GrowthCharts(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
-            val isCorrected = basis != null && basis.isCorrected && quantity.indicator != null
+            // The weight by height does not depend on the age.
+            val isCorrected = basis != null && basis.isCorrected && tab.quantity?.indicator != null
             if (basis != null && isCorrected) CorrectedAgeNote(basis)
             if (chart != null) ComparisonDisclaimer(corrected = isCorrected)
         }
     }
 }
 
-/** The short name on a tab. */
-@get:StringRes
-private val Quantity.tabLabel: Int
-    get() = when (this) {
-        Quantity.HEIGHT, Quantity.WEIGHT -> label
-        Quantity.HEAD -> R.string.growth_tab_head
-        Quantity.FOOT -> R.string.growth_tab_foot
-    }
-
 /**
- * In place of the chart while there are only values that are not compared: from before the due date of a child born
- * early. They are in the list, and can be exported.
+ * In place of the chart: what the main one needs, or while there are only values that are not compared, from before
+ * the due date of a child born early. They are in the list, and can be exported.
  */
 @Composable
-private fun ValuesWithoutChart(quantity: Quantity) {
+private fun InPlaceOfChart(@StringRes text: Int) {
     Text(
-        text = stringResource(quantity.withoutCurves ?: R.string.growth_before_due_date),
+        text = stringResource(text),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -248,18 +291,18 @@ private fun ValuesWithoutChart(quantity: Quantity) {
 
 /** Keeps the chart before while the next one is calculated; null until there is one. */
 @Composable
-private fun GrowthChartsViewModel.chartOf(request: ChartRequest): GrowthChart? {
+private fun GrowthChartsViewModel.chartOf(request: PlotRequest): PlottedChart? {
     val calculated by produceState(initialValue = latest(request), request) { value = chart(request) }
     return calculated
 }
 
 /** One chart, with its room while it is calculated. */
 @Composable
-private fun ChartPage(chart: GrowthChart?, selected: GrowthDot?, onSelect: (GrowthDot) -> Unit) {
+private fun ChartPage(chart: PlottedChart?, selected: GrowthDot?, onSelect: (GrowthDot) -> Unit) {
     val height = (250 + 30 * LocalDensity.current.fontScale.coerceIn(1f, 2f)).dp
     if (chart == null) {
         Spacer(Modifier.height(height))
-    } else if (chart.curves.isEmpty() && chart.dots.isEmpty()) {
+    } else if (!chart.hasCurves && chart.dots.isEmpty()) {
         // Vico cannot draw a chart without any line: no curves, and no value at the ages that were chosen.
         Box(Modifier.fillMaxWidth().height(height)) {
             Text(
@@ -320,9 +363,9 @@ private fun RangeMenu(range: AgeRange, onChange: (AgeRange) -> Unit) {
     }
 }
 
-/** "Height in cm" above the chart, and the ages at the end of the row. */
+/** "Height in cm" above the chart, and the ages at the end of the row. Without a [quantity] it is the main chart. */
 @Composable
-private fun ChartTitle(quantity: Quantity, ages: @Composable () -> Unit) {
+private fun ChartTitle(quantity: Quantity?, ages: @Composable () -> Unit) {
     // With large text the ages go to a second row.
     FlowRow(
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -330,11 +373,15 @@ private fun ChartTitle(quantity: Quantity, ages: @Composable () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(
-            text = stringResource(
-                R.string.growth_chart_title,
-                stringResource(quantity.label),
-                stringResource(quantity.unit),
-            ),
+            text = if (quantity == null) {
+                stringResource(R.string.growth_main_title)
+            } else {
+                stringResource(
+                    R.string.growth_chart_title,
+                    stringResource(quantity.label),
+                    stringResource(quantity.unit),
+                )
+            },
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -403,17 +450,21 @@ private fun LegendEntry(sex: GrowthSex, style: CurveStyle) {
  */
 @Composable
 private fun Modifier.chartSemantics(
-    chart: GrowthChart,
+    chart: PlottedChart,
     selected: GrowthDot?,
     onSelect: (GrowthDot) -> Unit,
 ): Modifier {
-    val description = pluralStringResource(
-        R.plurals.growth_chart_description,
-        chart.dots.size,
-        stringResource(chart.request.quantity.label),
-        stringResource(chart.request.range.label),
-        chart.dots.size,
-    )
+    val description = when (chart) {
+        is GrowthChart -> pluralStringResource(
+            R.plurals.growth_chart_description,
+            chart.dots.size,
+            stringResource(chart.request.quantity.label),
+            stringResource(chart.request.range.label),
+            chart.dots.size,
+        )
+        is WeightForHeightChart ->
+            pluralStringResource(R.plurals.growth_main_description, chart.dots.size, chart.dots.size)
+    }
     val index = chart.dots.indexOfFirst { it.key == selected?.key }
     val actions = listOf(
         stringResource(R.string.growth_chart_earlier) to chart.dots.getOrNull(index - 1),

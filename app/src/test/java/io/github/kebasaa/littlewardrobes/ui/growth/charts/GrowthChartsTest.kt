@@ -32,6 +32,7 @@ import io.github.kebasaa.littlewardrobes.domain.growth.GrowthIndicator.WEIGHT_FO
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex.BOY
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex.GIRL
+import io.github.kebasaa.littlewardrobes.domain.growth.HeightTable
 import io.github.kebasaa.littlewardrobes.domain.growth.growthAgeInDays
 import io.github.kebasaa.littlewardrobes.ui.children.addChild
 import io.github.kebasaa.littlewardrobes.ui.children.launchApp
@@ -42,6 +43,7 @@ import io.github.kebasaa.littlewardrobes.ui.growth.addMeasurement
 import io.github.kebasaa.littlewardrobes.ui.growth.addPhoto
 import io.github.kebasaa.littlewardrobes.ui.growth.chart
 import io.github.kebasaa.littlewardrobes.ui.growth.hasClickLabel
+import io.github.kebasaa.littlewardrobes.ui.growth.mainChart
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.Quantity
 import io.github.kebasaa.littlewardrobes.ui.growth.scrollTo
 import java.time.LocalDate
@@ -87,6 +89,24 @@ class GrowthChartsTest {
         )
     }
 
+    /** The same in the main chart, for a weight at a height. */
+    private fun estimateByHeight(table: HeightTable, height: Double, weight: Double): SemanticsMatcher {
+        val growth = runBlocking { app.container.growthReference.await() }
+        val percentile = growth.weightForHeight.percentile(table, GIRL, height, weight)!!
+        return hasContentDescription(
+            text(R.string.common_estimate, percentileText(app.resources, percentile)),
+            substring = true,
+        )
+    }
+
+    private fun tab(@StringRes label: Int): SemanticsMatcher = hasText(text(label)) and isSelectable()
+
+    /** The tab opens on the main chart. */
+    private fun openTab(@StringRes label: Int) {
+        compose.waitFor(tab(label)).performClick()
+        compose.waitFor(tab(label) and isSelected())
+    }
+
     private fun start(test: () -> Unit) {
         compose.launchApp().use {
             compose.waitForWardrobe()
@@ -110,12 +130,75 @@ class GrowthChartsTest {
             assertNoChart()
             compose.onNode(button(R.string.growth_add_measurement)).performClick()
             compose.waitFor(hasText(text(R.string.growth_height)) and hasSetTextAction()).performTextInput("68.5")
+            compose.onNode(hasText(text(R.string.growth_weight)) and hasSetTextAction())
+                .performScrollTo()
+                .performTextInput("7.9")
             compose.waitFor(button(R.string.growth_save)).performScrollTo().performClick()
+            compose.waitFor(app.mainChart(values = 1)).assertIsDisplayed()
 
             // The form suggests today.
+            openTab(R.string.growth_height)
             val range = AgeRange.reaching(growthAgeInDays(LocalDate.of(2025, 1, 10), LocalDate.now())!!)
             compose.waitFor(app.chart(Quantity.HEIGHT, range, values = 1)).assertIsDisplayed()
             compose.waitFor(hasText(text(R.string.common_comparison_disclaimer)))
+        }
+    }
+
+    /** GRO-05: the weight by height comes first, then the values by age. */
+    @Test
+    fun theWeightByHeightIsTheFirstChart() {
+        val anna = app.addChildWithBirthWeight("Anna", lengthCm = 50.5).id
+        app.addMeasurement(anna, early, height = 54.0)
+        app.addMeasurement(anna, late, height = 68.5, weight = 7.9)
+        start {
+            val main = app.mainChart(values = 2)
+            compose.waitFor(tab(R.string.growth_tab_main) and isSelected()).assertIsDisplayed()
+            compose.waitFor(main).assertIsDisplayed()
+            compose.waitFor(estimateByHeight(HeightTable.LENGTH, 68.5, 7.9)).assertIsDisplayed()
+            // Both numbers are read out.
+            val height = valueRead(R.string.growth_height, R.string.growth_value_cm, "68.5")
+            val weight = valueRead(R.string.growth_weight, R.string.growth_value_kg, "7.9")
+            compose.waitFor(height and weight).assertIsDisplayed()
+            compose.waitFor(hasText(text(R.string.common_comparison_disclaimer)))
+
+            // The height without a weight is not among them.
+            compose.onNode(main).performCustomAccessibilityActionWithLabel(text(R.string.growth_chart_earlier))
+            compose.waitFor(estimateByHeight(HeightTable.LENGTH, 50.5, 3.4)).assertIsDisplayed()
+            compose.waitFor(hasClickLabel(text(R.string.growth_chart_open_profile))).assertIsDisplayed()
+        }
+    }
+
+    /** "Height 68.5 cm" */
+    private fun valueRead(@StringRes name: Int, @StringRes unit: Int, number: String): SemanticsMatcher =
+        hasContentDescription(text(R.string.growth_value_description, text(name), text(unit, number)), substring = true)
+
+    @Test
+    fun withoutAPairTheMainChartSaysWhatToEnter() {
+        val anna = app.addChildWithBirthWeight("Anna").id
+        app.addMeasurement(anna, late, height = 68.5)
+        start {
+            compose.waitFor(hasText(text(R.string.growth_main_empty))).assertIsDisplayed()
+            assertNoChart()
+            openTab(R.string.growth_height)
+            compose.waitFor(estimate(HEIGHT_FOR_AGE, 205, 68.5)).assertIsDisplayed()
+            openTab(R.string.growth_tab_main)
+            compose.waitFor(hasText(text(R.string.growth_main_empty))).assertIsDisplayed()
+        }
+    }
+
+    /** The WHO's weights by height end at 5 years. */
+    @Test
+    fun fromFiveYearsOnTheMainChartHasOnlyThePoints() {
+        val child = runBlocking {
+            app.container.children.create(
+                ChildDetails(birthDate = LocalDate.of(2012, 1, 10), gender = Gender.BOY, name = "Ben"),
+            )
+        }
+        app.addMeasurement(child.id, LocalDate.of(2018, 1, 10), height = 116.0, weight = 21.0)
+        start {
+            compose.waitFor(app.mainChart(values = 1)).assertIsDisplayed()
+            compose.waitFor(hasContentDescription(text(R.string.growth_main_no_curve), substring = true))
+                .assertIsDisplayed()
         }
     }
 
@@ -128,12 +211,13 @@ class GrowthChartsTest {
             app.container.measurements.create(anna, MeasurementDetails(late, headCm = 43.0, footCm = 10.5), emptyList())
         }
         start {
+            openTab(R.string.growth_height)
             compose.waitFor(app.chart(Quantity.HEIGHT, AgeRange.ONE_YEAR, values = 1)).assertIsDisplayed()
-            compose.onNode(hasText(text(R.string.growth_tab_head)) and isSelectable()).performClick()
+            openTab(R.string.growth_tab_head)
             compose.waitFor(app.chart(Quantity.HEAD, AgeRange.ONE_YEAR, values = 2)).assertIsDisplayed()
             compose.waitFor(asEntered(R.string.growth_chart_as_entered_head)).assertIsDisplayed()
 
-            compose.onNode(hasText(text(R.string.growth_tab_foot)) and isSelectable()).performClick()
+            openTab(R.string.growth_tab_foot)
             compose.waitFor(app.chart(Quantity.FOOT, AgeRange.ONE_YEAR, values = 1)).assertIsDisplayed()
             compose.waitFor(asEntered(R.string.growth_chart_as_entered_foot)).assertIsDisplayed()
         }
@@ -148,6 +232,7 @@ class GrowthChartsTest {
         val details = MeasurementDetails(LocalDate.of(2026, 3, 10), footCm = 12.5)
         runBlocking { app.container.measurements.create(anna, details, emptyList()) }
         start {
+            openTab(R.string.growth_tab_foot)
             compose.waitFor(app.chart(Quantity.FOOT, AgeRange.TWO_YEARS, values = 1)).assertIsDisplayed()
             val twoYears = text(R.string.growth_chart_range_2)
             compose.waitFor(described(R.string.growth_chart_range_description, twoYears)).performClick()
@@ -163,6 +248,7 @@ class GrowthChartsTest {
         app.addMeasurement(anna, early, height = 54.0)
         app.addMeasurement(anna, late, height = 68.5, photos = listOf(app.addPhoto("aa")))
         start {
+            openTab(R.string.growth_height)
             val chart = app.chart(Quantity.HEIGHT, AgeRange.ONE_YEAR, values = 2)
             compose.waitFor(estimate(HEIGHT_FOR_AGE, 205, 68.5)).assertIsDisplayed()
             compose.waitFor(chart)
@@ -188,20 +274,24 @@ class GrowthChartsTest {
     fun theBirthWeightLeadsToTheProfile() {
         app.addChildWithBirthWeight("Anna")
         start {
+            openTab(R.string.growth_weight)
             compose.waitFor(estimate(WEIGHT_FOR_AGE, 0, 3.4)).assertIsDisplayed()
             compose.onNode(hasClickLabel(text(R.string.growth_chart_open_profile))).performClick()
             compose.waitFor(hasText(text(R.string.child_form_title_edit))).assertIsDisplayed()
         }
     }
 
-    /** Without any measurement: the height comes first, and both charts have their point. */
+    /** Without any measurement: all three charts have their point. */
     @Test
     fun theBirthLengthIsInTheHeightChart() {
         app.addChildWithBirthWeight("Anna", lengthCm = 50.5)
         start {
+            compose.waitFor(app.mainChart(values = 1)).assertIsDisplayed()
+            compose.waitFor(estimateByHeight(HeightTable.LENGTH, 50.5, 3.4)).assertIsDisplayed()
+            openTab(R.string.growth_height)
             compose.waitFor(app.chart(Quantity.HEIGHT, AgeRange.ONE_YEAR, values = 1)).assertIsDisplayed()
             compose.waitFor(estimate(HEIGHT_FOR_AGE, 0, 50.5)).assertIsDisplayed()
-            compose.onNode(hasText(text(R.string.growth_weight)) and isSelectable()).performClick()
+            openTab(R.string.growth_weight)
             compose.waitFor(estimate(WEIGHT_FOR_AGE, 0, 3.4)).assertIsDisplayed()
         }
     }
@@ -211,8 +301,9 @@ class GrowthChartsTest {
         val anna = app.addChildWithBirthWeight("Anna").id
         app.addMeasurement(anna, late, height = 68.5, weight = 7.9)
         start {
+            openTab(R.string.growth_height)
             compose.waitFor(app.chart(Quantity.HEIGHT, AgeRange.ONE_YEAR, values = 1))
-            compose.onNode(hasText(text(R.string.growth_weight)) and isSelectable()).performClick()
+            openTab(R.string.growth_weight)
             compose.waitFor(app.chart(Quantity.WEIGHT, AgeRange.ONE_YEAR, values = 2))
             compose.waitFor(estimate(WEIGHT_FOR_AGE, 205, 7.9))
 
@@ -223,18 +314,20 @@ class GrowthChartsTest {
         }
     }
 
-    /** GRO-05: a swipe leads to the other chart, and the tabs above follow. */
+    /** GRO-05: a swipe leads to the next chart, and the tabs above follow. */
     @Test
-    fun aSwipeChangesBetweenHeightAndWeight() {
+    fun aSwipeChangesBetweenTheCharts() {
         val anna = app.addChildWithBirthWeight("Anna").id
         app.addMeasurement(anna, early, height = 54.0, weight = 4.3)
         app.addMeasurement(anna, late, height = 68.5, weight = 7.9)
         start {
             val height = app.chart(Quantity.HEIGHT, AgeRange.ONE_YEAR, values = 2)
             val weight = app.chart(Quantity.WEIGHT, AgeRange.ONE_YEAR, values = 3)
-            fun tab(@StringRes label: Int) = hasText(text(label)) and isSelectable()
 
-            compose.waitFor(height).performTouchInput { swipeLeft() }
+            compose.waitFor(app.mainChart(values = 2)).performTouchInput { swipeLeft() }
+            compose.waitFor(height).assertIsDisplayed()
+            compose.waitFor(tab(R.string.growth_height) and isSelected())
+            compose.onNode(height).performTouchInput { swipeLeft() }
             compose.waitFor(weight).assertIsDisplayed()
             compose.waitFor(tab(R.string.growth_weight) and isSelected())
             compose.waitFor(estimate(WEIGHT_FOR_AGE, 205, 7.9)).assertIsDisplayed()
@@ -243,6 +336,10 @@ class GrowthChartsTest {
             compose.waitFor(height).assertIsDisplayed()
             compose.waitFor(tab(R.string.growth_height) and isSelected())
             compose.waitFor(estimate(HEIGHT_FOR_AGE, 205, 68.5)).assertIsDisplayed()
+
+            compose.onNode(height).performTouchInput { swipeRight() }
+            compose.waitFor(app.mainChart(values = 2)).assertIsDisplayed()
+            compose.waitFor(tab(R.string.growth_tab_main) and isSelected())
         }
     }
 
@@ -253,8 +350,7 @@ class GrowthChartsTest {
         app.addMeasurement(anna, early, height = 54.0)
         val weighed = app.addMeasurement(anna, late, weight = 7.9).id
         start {
-            compose.waitFor(app.chart(Quantity.HEIGHT, AgeRange.ONE_YEAR, values = 1))
-            compose.onNode(hasText(text(R.string.growth_weight)) and isSelectable()).performClick()
+            openTab(R.string.growth_weight)
             compose.waitFor(estimate(WEIGHT_FOR_AGE, 205, 7.9)).assertIsDisplayed()
 
             runBlocking { app.container.measurements.remove(weighed) }
@@ -278,6 +374,7 @@ class GrowthChartsTest {
         }
         app.addMeasurement(child.id, late, height = 68.5)
         start {
+            openTab(R.string.growth_height)
             compose.waitFor(estimate(HEIGHT_FOR_AGE, 205, 68.5, listOf(BOY, GIRL))).assertIsDisplayed()
             compose.waitFor(hasText(text(R.string.growth_chart_lines_both)))
         }
@@ -293,6 +390,7 @@ class GrowthChartsTest {
         }
         app.addMeasurement(child.id, LocalDate.of(2024, 1, 10), weight = 41.0)
         start {
+            openTab(R.string.growth_weight)
             compose.waitFor(app.chart(Quantity.WEIGHT, AgeRange.NINETEEN_YEARS, values = 1))
             compose.waitFor(hasContentDescription(text(R.string.growth_chart_no_curve), substring = true))
                 .assertIsDisplayed()

@@ -41,6 +41,13 @@ data class Lms(val l: Double, val m: Double, val s: Double) {
         return value.takeIf { it.isFinite() && it > 0 }
     }
 
+    /** The values between these and [next], as far as [part] says: 0 for these, 1 for the next. */
+    internal fun towards(next: Lms, part: Double): Lms = Lms(
+        l = l + part * (next.l - l),
+        m = m + part * (next.m - m),
+        s = s + part * (next.s - s),
+    )
+
     /** m * (1 + l * s * z)^(1 / l); not a number where the bracket is below 0. */
     private fun boxCox(z: Double): Double = m * if (l == 0.0) exp(s * z) else exp(ln1p(l * s * z) / l)
 

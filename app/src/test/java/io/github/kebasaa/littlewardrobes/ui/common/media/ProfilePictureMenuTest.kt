@@ -6,6 +6,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -123,6 +124,7 @@ class ProfilePictureMenuTest {
         app.addMeasurement(anna, day, head = 46.5, photos = listOf(photo))
         compose.launchApp().use {
             compose.waitFor(button(R.string.nav_growth)).performClick()
+            compose.waitFor(hasText(text(R.string.growth_tab_head)) and isSelectable()).performClick()
             // The chart shows it for the selected value, the list below for the measurement.
             val photos = compose.onAllNodes(thumbnail(R.string.media_picture_position))
             compose.waitUntil(timeoutMillis = 10_000) { photos.fetchSemanticsNodes().isNotEmpty() }

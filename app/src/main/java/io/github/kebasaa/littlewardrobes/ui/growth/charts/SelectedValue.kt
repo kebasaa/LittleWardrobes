@@ -30,6 +30,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kebasaa.littlewardrobes.R
@@ -45,18 +47,20 @@ import io.github.kebasaa.littlewardrobes.ui.growth.dateAndAge
 import io.github.kebasaa.littlewardrobes.ui.growth.dateAndCorrectedAge
 import io.github.kebasaa.littlewardrobes.ui.growth.formatDate
 import io.github.kebasaa.littlewardrobes.ui.growth.formatNumber
+import io.github.kebasaa.littlewardrobes.ui.growth.measurements.Quantity
 import io.github.kebasaa.littlewardrobes.ui.growth.measurements.valueText
 import java.time.LocalDate
 
 /**
  * The value selected in the chart, in large type: when it was measured, its percentile as an estimate, and the arrows
- * to the values before and after it. A tap opens the form it was entered in, on a phone that may change things.
+ * to the values before and after it. In the main chart it is the height and the weight of that day. A tap opens the
+ * form it was entered in, on a phone that may change things.
  *
  * @param entry the measurement it belongs to; null for the birth weight and length.
  */
 @Composable
 internal fun SelectedValue(
-    chart: GrowthChart,
+    chart: PlottedChart,
     dot: GrowthDot,
     entry: MeasurementEntry?,
     birthDate: LocalDate?,
@@ -65,8 +69,14 @@ internal fun SelectedValue(
     modifier: Modifier = Modifier,
     basis: AgeBasis? = null,
 ) {
-    val quantity = chart.request.quantity
-    val value = valueText(quantity, dot.value)
+    val values = when (chart) {
+        is GrowthChart -> listOf(chart.request.quantity to dot.value)
+        is WeightForHeightChart -> listOfNotNull(
+            dot.heightCm?.let { Quantity.HEIGHT to it },
+            Quantity.WEIGHT to dot.value,
+        )
+    }
+    val shown = values.map { (quantity, value) -> valueText(quantity, value) to formatNumber(value) }
     val date = if (entry == null) {
         stringResource(R.string.growth_date_age, formatDate(dot.date), stringResource(R.string.growth_at_birth))
     } else if (dot.corrected && basis != null) {
@@ -75,14 +85,13 @@ internal fun SelectedValue(
         dateAndAge(dot.date, birthDate)
     }
     val percentiles = percentilesText(LocalResources.current, chart.percentiles[dot.key].orEmpty())
-    val noCurve = stringResource(quantity.withoutCurves ?: R.string.growth_chart_no_curve)
+    val noCurve = stringResource(withoutPercentile(chart, dot))
     val note = entry?.measurement?.note?.takeIf { it.isNotBlank() }
-    val description = listOfNotNull(
-        stringResource(R.string.growth_value_description, stringResource(quantity.label), value),
-        date,
-        if (percentiles == null) noCurve else estimateText(percentiles),
-        note,
-    ).joinToString(", ")
+    val named = values.map { (quantity, value) ->
+        stringResource(R.string.growth_value_description, stringResource(quantity.label), valueText(quantity, value))
+    }
+    val comparison = if (percentiles == null) noCurve else estimateText(percentiles)
+    val description = (named + listOfNotNull(date, comparison, note)).joinToString(", ")
     val canOpen = LocalCanChange.current
     val open = if (canOpen) {
         Modifier.clickable(
@@ -111,8 +120,13 @@ internal fun SelectedValue(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = largeValue(value, formatNumber(dot.value)),
-                    style = MaterialTheme.typography.displaySmall,
+                    // Two values are a little smaller, so that they have room beside the arrows.
+                    text = largeValue(shown, unitSize = if (shown.size > 1) 20.sp else 24.sp),
+                    style = if (shown.size > 1) {
+                        MaterialTheme.typography.headlineLarge
+                    } else {
+                        MaterialTheme.typography.displaySmall
+                    },
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 if (canOpen) {
@@ -167,14 +181,26 @@ internal fun SelectedDetails(entry: MeasurementEntry, modifier: Modifier = Modif
     }
 }
 
-/** The [number] in [value] large, its unit smaller. */
-private fun largeValue(value: String, number: String): AnnotatedString = buildAnnotatedString {
-    append(value)
-    val unit = SpanStyle(fontSize = 24.sp, fontWeight = FontWeight.Medium)
-    val start = value.indexOf(number)
-    if (start > 0) addStyle(unit, 0, start)
-    val end = start + number.length
-    if (start >= 0 && end < value.length) addStyle(unit, end, value.length)
+/** Why there is no percentile. */
+@StringRes
+private fun withoutPercentile(chart: PlottedChart, dot: GrowthDot): Int = when (chart) {
+    is GrowthChart -> chart.request.quantity.withoutCurves ?: R.string.growth_chart_no_curve
+    is WeightForHeightChart ->
+        if (dot.isBeforeDueDate) R.string.growth_main_before_due_date else R.string.growth_main_no_curve
+}
+
+/** Each of the [values] with its number, which is large; the unit is smaller. */
+private fun largeValue(values: List<Pair<String, String>>, unitSize: TextUnit): AnnotatedString = buildAnnotatedString {
+    val small = SpanStyle(fontSize = unitSize, fontWeight = FontWeight.Medium)
+    values.forEachIndexed { index, (value, number) ->
+        if (index > 0) withStyle(small) { append(" · ") }
+        val offset = length
+        append(value)
+        val start = value.indexOf(number)
+        if (start > 0) addStyle(small, offset, offset + start)
+        val end = start + number.length
+        if (start >= 0 && end < value.length) addStyle(small, offset + end, offset + value.length)
+    }
 }
 
 /** To the value before or after; without a [target] there is none. */

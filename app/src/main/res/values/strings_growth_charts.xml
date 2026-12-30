@@ -15,6 +15,23 @@
     <!-- TalkBack, on the button that opens the menu of ages -->
     <string name="growth_chart_range_description">Ages shown: %1$s</string>
 
+    <!-- The main chart: the weight by height, whatever the age. "Main" is the first tab -->
+    <string name="growth_tab_main">Main</string>
+    <string name="growth_main_title">Weight in kg by height</string>
+    <string name="growth_main_height">Height in cm</string>
+    <!-- In place of the chart as long as no measurement has both -->
+    <string name="growth_main_empty">This chart shows weight by height. Enter both in the same measurement, and the first point appears here. The birth weight and birth length count too.</string>
+    <!-- In place of the percentile -->
+    <string name="growth_main_no_curve">The WHO has curves of weight by height only for 45 to 120 cm and up to 5 years.</string>
+    <string name="growth_main_before_due_date">From before the due date, where the comparison with the WHO curves starts. Shown as you entered it.</string>
+    <!-- Below the chart -->
+    <string name="growth_main_step">The small step in the curves is part of them: the WHO measured children lying down until 2 years, and standing from then on.</string>
+    <!-- TalkBack cannot read the chart -->
+    <plurals name="growth_main_description">
+        <item quantity="one">Chart: weight by height, with %1$d value. All values are in the list below.</item>
+        <item quantity="other">Chart: weight by height, with %1$d values. All values are in the list below.</item>
+    </plurals>
+
     <!-- The tabs above the chart, beside "Height" and "Weight" -->
     <string name="growth_tab_head">Head</string>
     <string name="growth_tab_foot">Foot</string>

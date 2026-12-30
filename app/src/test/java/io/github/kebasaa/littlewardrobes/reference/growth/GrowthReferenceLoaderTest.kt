@@ -2,6 +2,7 @@ package io.github.kebasaa.littlewardrobes.reference.growth
 
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthIndicator.HEIGHT_FOR_AGE
 import io.github.kebasaa.littlewardrobes.domain.growth.GrowthSex.BOY
+import io.github.kebasaa.littlewardrobes.domain.growth.HeightTable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -12,15 +13,25 @@ class GrowthReferenceLoaderTest {
     private val days = (0..1826).map { "$it,1,50,0.04" }
     private val months = (60..62).map { "$it,1,${it + 50},0.04" }
 
-    /** Loads tables that are all alike, made of [days] and [months]. */
-    private fun load(days: List<String> = this.days, months: List<String> = this.months) =
-        GrowthReferenceLoader.load { file ->
-            if ("who2007_" in file) {
-                "age_months,L,M,S\n" + months.joinToString("\n")
-            } else {
-                "age_days,L,M,S\n" + days.joinToString("\n")
-            }
+    /** Every millimetre from 45 to 110 cm and from 65 to 120 cm. */
+    private val lengths = (450..1100).map { "${it / 10.0},1,${it / 100.0},0.08" }
+    private val heights = (650..1200).map { "${it / 10.0},1,${it / 100.0},0.08" }
+
+    /** Loads tables that are all alike, made of the rows above. */
+    private fun load(
+        days: List<String> = this.days,
+        months: List<String> = this.months,
+        lengths: List<String> = this.lengths,
+        heights: List<String> = this.heights,
+    ) = GrowthReferenceLoader.load { file ->
+        val (column, rows) = when {
+            "who2007_" in file -> "age_months" to months
+            "weight_for_length" in file -> "length_cm" to lengths
+            "weight_for_height" in file -> "height_cm" to heights
+            else -> "age_days" to days
         }
+        "$column,L,M,S\n" + rows.joinToString("\n")
+    }
 
     private fun assertRejected(message: String, load: () -> Unit) {
         val error = assertThrows(IllegalArgumentException::class.java) { load() }
@@ -35,6 +46,21 @@ class GrowthReferenceLoaderTest {
         // The last month is 62, and is not over before day 62 * 30.4375 = 1887.1.
         assertEquals(1887, growth.lastAgeDays(HEIGHT_FOR_AGE))
         assertEquals(50 + 1887 / 30.4375, growth.valueAtZScore(HEIGHT_FOR_AGE, BOY, 1887, 0.0)!!, 1e-9)
+    }
+
+    @Test
+    fun readsTheTablesByHeight() {
+        val growth = load().weightForHeight
+        assertEquals(4.5, growth.weightAtPercentile(HeightTable.LENGTH, BOY, 45.0, 50.0)!!, 1e-9)
+        assertEquals(12.0, growth.weightAtPercentile(HeightTable.HEIGHT, BOY, 120.0, 50.0)!!, 1e-9)
+    }
+
+    @Test
+    fun rejectsMissingHeights() {
+        assertRejected("length_cm is 45.1, expected 45.0") { load(lengths = lengths.drop(1)) }
+        assertRejected("height_cm is 65.2, expected 65.1") { load(heights = heights.filterIndexed { i, _ -> i != 1 }) }
+        assertRejected("650 heights for LENGTH") { load(lengths = lengths.dropLast(1)) }
+        assertRejected("S is not above 0") { load(heights = listOf("65,1,7.4,0") + heights.drop(1)) }
     }
 
     @Test
