@@ -15,11 +15,12 @@ The inclusion policy (<https://f-droid.org/docs/Inclusion_Policy/>) asks for:
 - A unique application ID: `io.github.kebasaa.littlewardrobes`.
 - A public repository with release tags, actively maintained. F-Droid normally expects about six months of public development; for a newer app, say why in the merge request.
 
-Anti-features (<https://f-droid.org/docs/Anti-Features/>) are labels F-Droid shows for things users may want to avoid. None applies:
+Anti-features (<https://f-droid.org/docs/Anti-Features/>) are labels F-Droid shows for things users may want to avoid. None should apply, with one point to raise in the merge request (the last one):
 
 - no ads, no tracking;
 - no non-free network service: sync is only between the household's own phones on the local network;
-- no non-free assets: the WHO tables are GPL-3.0 and CC BY 4.0, the icons are Material Symbols under Apache 2.0, and the font Fredoka is under the SIL Open Font License 1.1 (`licenses/Fredoka-OFL.txt`).
+- no non-free assets: the WHO's growth tables are GPL-3.0 and its fetal growth charts CC BY 4.0, the median ages of milestones (Ertem et al.) are CC BY 4.0, the CDC's checklist ages are in the public domain, the icons are Material Symbols under Apache 2.0, and the font Fredoka is under the SIL Open Font License 1.1 (`licenses/Fredoka-OFL.txt`);
+- **to raise:** the WHO's windows for six motor milestones have no free licence. The app has only the 54 ages as bare numbers, taken without asking the WHO, on the view that single measured facts are not protected by copyright (`app/src/main/assets/reference/milestones/SOURCES.md`, "Decision"). F-Droid may see it differently. The values can be taken out, and the app works without them.
 
 ## How F-Droid builds it
 

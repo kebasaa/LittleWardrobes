@@ -41,7 +41,7 @@ Growth percentiles and milestone comparisons are for information only, and pregn
 
 ## Project status
 
-Little Wardrobes is **in beta**. Version 0.9, the first one, is for testing and has not been released yet; 1.0 follows once testing is done. The full product specification, technical design and build roadmap are in [work_plan.md](work_plan.md).
+Little Wardrobes is **in beta**. Version 0.9, the first one, is for testing and has not been released yet; 1.0 follows once testing is done.
 
 Built with: Kotlin, Jetpack Compose, Room (SQLite), Android 8.0 or newer.
 
