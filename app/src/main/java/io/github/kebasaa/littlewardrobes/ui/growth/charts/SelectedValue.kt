@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -102,7 +101,7 @@ internal fun SelectedValue(
         Column(
             Modifier
                 .weight(1f)
-                .clip(MaterialTheme.shapes.medium)
+                // Not clipped to rounded corners: the text begins at the edge, and they would cut its last line.
                 .then(open)
                 // One label for all of it, read out when another value is selected.
                 .clearAndSetSemantics {
